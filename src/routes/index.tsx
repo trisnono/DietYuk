@@ -1,18 +1,19 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import { DashboardView } from "@/components/dashboard/DashboardView";
+import { LandingPageView } from "@/components/landing/LandingPageView";
 import { AppShell } from "@/components/layout/AppShell";
-import { OnboardingView } from "@/components/onboarding/OnboardingView";
 import { useDietYuk } from "@/context/dietyuk-context";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DietYuk — Dashboard & Peta Streak" },
+      { title: "DietYuk — Diet Menyenangkan Bareng Bestie & AI" },
       {
         name: "description",
         content:
-          "Setor 3 foto progres harian (Pagi Fuel Up, Siang Balanced & Move, Malam Mindful Closing), auto-unlock hari berikutnya, dan gabung circle DietYuk Bestie+.",
+          "Diet santai tanpa timbang gramasi dan tanpa rasa bersalah. Cukup jepret 3 foto piring sehari bareng Yukie AI dan circle suportif di kotamu.",
       },
     ],
   }),
@@ -20,25 +21,44 @@ export const Route = createFileRoute("/")({
 });
 
 function IndexPage() {
-  const { db, hydrated } = useDietYuk();
+  const navigate = useNavigate();
+  const { db, hydrated, authUser } = useDietYuk();
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (authUser) {
+      if (!db.user.onboardingCompleted) {
+        // Kalau sudah login dan belum onboarding, arahkan ke "/onboarding"
+        navigate({ to: "/onboarding" });
+      }
+      // Kalau sudah login dan sudah onboarding, tetap di Beranda (tampilkan Dashboard)
+    }
+  }, [hydrated, authUser, db.user.onboardingCompleted, navigate]);
 
   if (!hydrated) {
     return (
-      <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-6">
+      <div className="min-h-dvh bg-white flex items-center justify-center p-6 text-[#1A1A1A]">
         <div className="text-center space-y-2">
-          <div className="mx-auto w-12 h-12 rounded-2xl dy-grad grid place-items-center text-white font-display font-extrabold text-xl animate-pulse">
+          <div className="mx-auto w-10 h-10 rounded-xl bg-[#5A8F6E] grid place-items-center text-white font-display font-bold text-lg animate-pulse">
             D
           </div>
-          <p className="text-xs font-semibold text-slate-500">Menyiapkan DietYuk...</p>
+          <p className="text-xs text-[#8A8A8A]">Menyiapkan DietYuk...</p>
         </div>
       </div>
     );
   }
 
-  if (!db.user.onboardingCompleted) {
-    return <OnboardingView />;
+  // Kalau belum login, tetap di Landing Page
+  if (!authUser) {
+    return <LandingPageView />;
   }
 
+  // Kalau sudah login dan belum onboarding, tunggu redirect ke /onboarding
+  if (!db.user.onboardingCompleted) {
+    return null;
+  }
+
+  // Kalau sudah login dan sudah onboarding, arahkan ke Dashboard
   return (
     <AppShell>
       <DashboardView />

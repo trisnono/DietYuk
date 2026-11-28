@@ -19,14 +19,28 @@ export const Route = createFileRoute("/onboarding")({
 
 function OnboardingPage() {
   const navigate = useNavigate();
-  const { db, hydrated } = useDietYuk();
+  const { db, hydrated, authUser } = useDietYuk();
+
+  const isProfileComplete = Boolean(
+    db.user.heightCm && db.user.weightKg && db.user.targetWeightKg && db.user.goal,
+  );
 
   useEffect(() => {
-    if (hydrated && db.user.onboardingCompleted) {
-      // Jika sudah pernah isi onboarding, langsung masuk ke Beranda
+    if (!hydrated) return;
+    // "/onboarding" tidak boleh diakses kalau belum login, redirect ke "/login"
+    if (!authUser) {
+      navigate({ to: "/login" });
+      return;
+    }
+    // Jika sudah pernah isi onboarding dan profil lengkap, langsung masuk ke Beranda
+    if (db.user.onboardingCompleted && isProfileComplete) {
       navigate({ to: "/" });
     }
-  }, [hydrated, db.user.onboardingCompleted, navigate]);
+  }, [hydrated, authUser, db.user.onboardingCompleted, isProfileComplete, navigate]);
+
+  if (!hydrated || !authUser) {
+    return null;
+  }
 
   return <OnboardingView onDone={() => navigate({ to: "/" })} />;
 }

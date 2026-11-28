@@ -116,6 +116,7 @@ interface DietYukContextValue {
   logout: () => Promise<void>;
   refreshLeaderboard: () => Promise<void>;
   completeOnboarding: (payload: OnboardingPayload) => void;
+  skipOnboarding: (partial?: Partial<UserProfile>) => void;
   updateFullProfile: (patch: Partial<UserProfile>) => Promise<void>;
   recordWeightProgress: (newWeightKg: number, note?: string) => Promise<void>;
   uploadAvatarImage: (file: File) => Promise<{ ok: boolean; url?: string; message: string }>;
@@ -391,6 +392,21 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       void syncProfileToSupabase(next.user);
       void syncYukieToSupabase(next.yukie);
       return next;
+    });
+  }, []);
+
+  const skipOnboarding = useCallback((partial?: Partial<UserProfile>) => {
+    setDb((prev) => {
+      const nextUser: UserProfile = {
+        ...prev.user,
+        ...(partial || {}),
+        onboardingCompleted: true,
+      };
+      void syncProfileToSupabase(nextUser);
+      return {
+        ...prev,
+        user: nextUser,
+      };
     });
   }, []);
 
@@ -942,6 +958,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       logout,
       refreshLeaderboard,
       completeOnboarding,
+      skipOnboarding,
       updateFullProfile,
       recordWeightProgress,
       uploadAvatarImage,
@@ -991,6 +1008,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       logout,
       refreshLeaderboard,
       completeOnboarding,
+      skipOnboarding,
       updateFullProfile,
       recordWeightProgress,
       uploadAvatarImage,

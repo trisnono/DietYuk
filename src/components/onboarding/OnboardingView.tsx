@@ -71,7 +71,7 @@ const DIET_OPTIONS: Array<{ id: DietType; label: string; desc: string }> = [
 ];
 
 export function OnboardingView({ onDone }: OnboardingViewProps) {
-  const { db, completeOnboarding } = useDietYuk();
+  const { db, completeOnboarding, skipOnboarding } = useDietYuk();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
@@ -218,6 +218,19 @@ export function OnboardingView({ onDone }: OnboardingViewProps) {
     onDone?.();
   };
 
+  const handleSkip = () => {
+    const trimmedName = fullName.trim();
+    skipOnboarding(
+      trimmedName
+        ? {
+            fullName: trimmedName,
+            name: trimmedName.split(" ")[0] || trimmedName,
+          }
+        : undefined,
+    );
+    onDone?.();
+  };
+
   const progressPercent = step === 1 ? 25 : step === 2 ? 50 : step === 3 ? 75 : 100;
 
   return (
@@ -238,9 +251,18 @@ export function OnboardingView({ onDone }: OnboardingViewProps) {
               </p>
             </div>
 
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
-              {progressPercent}%
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSkip}
+                className="text-xs font-medium text-[#8A8A8A] hover:text-[#1A1A1A] px-2.5 py-1 rounded-lg border border-transparent hover:border-[#EDEDED] transition"
+              >
+                Lewati
+              </button>
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
+                {progressPercent}%
+              </span>
+            </div>
           </div>
 
           <div className="w-full h-1.5 rounded-full bg-[#EDEDED] overflow-hidden">
@@ -723,10 +745,26 @@ export function OnboardingView({ onDone }: OnboardingViewProps) {
               Kembali
             </button>
           ) : (
-            <div />
+            <button
+              type="button"
+              onClick={handleSkip}
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#8A8A8A] hover:text-[#1A1A1A] border border-[#EDEDED] transition inline-flex items-center gap-1.5"
+            >
+              Lewati untuk Sekarang
+            </button>
           )}
 
           <div className="flex items-center gap-2">
+            {step > 1 && step < 4 && (
+              <button
+                type="button"
+                onClick={handleSkip}
+                className="px-3 py-2 rounded-xl text-xs font-semibold text-[#8A8A8A] hover:text-[#1A1A1A] transition"
+              >
+                Lewati
+              </button>
+            )}
+
             {step === 3 && (
               <button
                 type="button"
