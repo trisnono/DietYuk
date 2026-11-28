@@ -382,3 +382,101 @@
   }
 }
 
+/* Realistic Female Athlete Motions */
+@keyframes dy-avatar-twist {
+  0% {
+    transform: rotate(0deg) scaleX(1);
+  }
+  25% {
+    transform: rotate(-10deg) scaleX(0.92);
+  }
+  50% {
+    transform: rotate(0deg) scaleX(1);
+  }
+  75% {
+    transform: rotate(10deg) scaleX(0.92);
+  }
+  100% {
+    transform: rotate(0deg) scaleX(1);
+  }
+}
+
+@keyframes dy-avatar-arm-l {
+  0% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-18deg) translateY(-2px);
+  }
+  50% {
+    transform: rotate(0deg);
+  }
+  75% {
+    transform: rotate(14deg) translateY(-2px);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes dy-avatar-arm-r {
+  0% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-14deg) translateY(-2px);
+  }
+  50% {
+    transform: rotate(0deg);
+  }
+  75% {
+    transform: rotate(18deg) translateY(-2px);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes dy-avatar-squat {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  45% {
+    transform: translateY(24px) scaleY(0.85);
+  }
+  55% {
+    transform: translateY(24px) scaleY(0.85);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes dy-avatar-jack {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-8px) scale(1.04);
+  }
+  70% {
+    transform: translateY(0) scale(0.97);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dy-avatar-breathe {
+  0% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.02) translateY(-1px);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+
