@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useDietYuk } from "@/context/dietyuk-context";
+import { TodayMealTracker } from "@/components/track/TodayMealTracker";
 import { toast } from "sonner";
 
 interface ProgramTabProps {
@@ -94,6 +95,9 @@ export function ProgramTab({ onGoToTrack, onGoToSaya }: ProgramTabProps) {
           <Crown className="w-20 h-20 text-[#F5C24D]/25" />
         </div>
       </div>
+
+      {/* Piring Nutrisi Hari Ini (Terintegrasi Langsung) */}
+      <TodayMealTracker standalone={false} />
 
       {/* Progress Header: Latihan Tubuh Penuh */}
       <div className="flex items-center justify-between pt-1">

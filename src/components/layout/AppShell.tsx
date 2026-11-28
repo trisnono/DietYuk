@@ -30,7 +30,7 @@ export function AppShell({
 
   const navItems: NavItem[] = [
     { to: "/", label: "Hari Ini", icon: Home },
-    { to: "/track", label: "Progres", icon: Camera, badge: progressRatioLabel },
+    { to: "/track", label: "Catat Piring", icon: Camera, badge: progressRatioLabel },
     { to: "/yukie", label: "Yukie AI", icon: Bot },
     { to: "/profile", label: "Profil", icon: User },
   ];
