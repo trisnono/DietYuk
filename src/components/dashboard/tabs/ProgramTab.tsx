@@ -133,6 +133,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
 
   // Completed workouts storage (persisted across sessions)
   const [completedWorkoutDays, setCompletedWorkoutDays] = useState<number[]>(() => {
+    if (typeof window === "undefined") return [1];
     try {
       const saved = localStorage.getItem("dietyuk_completed_workout_days");
       return saved ? JSON.parse(saved) : [1]; // Day 1 completed by default
@@ -145,10 +146,12 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
     setCompletedWorkoutDays((prev) => {
       if (prev.includes(day)) return prev;
       const next = [...prev, day];
-      try {
-        localStorage.setItem("dietyuk_completed_workout_days", JSON.stringify(next));
-      } catch {
-        // noop
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("dietyuk_completed_workout_days", JSON.stringify(next));
+        } catch {
+          // noop
+        }
       }
       return next;
     });
@@ -197,21 +200,32 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
     return () => clearInterval(timer);
   }, [isTimerRunning, playingWorkout, currentExIndex]);
 
-  const activeTodayPlan = WORKOUT_PLANS[activeDay.dayNumber - 1] || WORKOUT_PLANS[0];
-  const isTodayWorkoutDone = completedWorkoutDays.includes(activeTodayPlan.day);
+  const activeDayNumber = activeDay?.dayNumber ?? 1;
+  const activeTodayPlan =
+    WORKOUT_PLANS[activeDayNumber - 1] ??
+    WORKOUT_PLANS[0] ?? {
+      day: 1,
+      title: "Full Body Fat Burn Kickoff",
+      focus: "Kardio pembakar kalori tinggi",
+      durationMinutes: 15,
+      calories: 180,
+      isRest: false,
+      exercises: [],
+    };
+  const isTodayWorkoutDone = (completedWorkoutDays || []).includes(activeTodayPlan.day);
 
   // Total stats
-  const totalBurnedCalories = completedWorkoutDays.reduce((sum, day) => {
+  const totalBurnedCalories = (completedWorkoutDays || []).reduce((sum, day) => {
     const plan = WORKOUT_PLANS[day - 1];
     return sum + (plan ? plan.calories : 0);
   }, 0);
 
-  const totalWorkoutMinutes = completedWorkoutDays.reduce((sum, day) => {
+  const totalWorkoutMinutes = (completedWorkoutDays || []).reduce((sum, day) => {
     const plan = WORKOUT_PLANS[day - 1];
     return sum + (plan ? plan.durationMinutes : 0);
   }, 0);
 
-  const completionPercentage = Math.round((completedWorkoutDays.length / 30) * 100);
+  const completionPercentage = Math.round(((completedWorkoutDays || []).length / 30) * 100);
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-300">
@@ -600,7 +614,11 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
               </div>
               <button
                 onClick={() => {
-                  if (confirm("Ingin menghentikan latihan saat ini?")) {
+                  const shouldExit =
+                    typeof window !== "undefined" && window.confirm
+                      ? window.confirm("Ingin menghentikan latihan saat ini?")
+                      : true;
+                  if (shouldExit) {
                     setPlayingWorkout(null);
                     setIsTimerRunning(false);
                   }

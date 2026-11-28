@@ -6,14 +6,24 @@ import { ProgramTab } from "./tabs/ProgramTab";
 import { LaporkanTab } from "./tabs/LaporkanTab";
 import { SayaTab } from "./tabs/SayaTab";
 
-export type DashboardTab = "program" | "latihan" | "nutrisi" | "laporkan" | "saya";
+export type DashboardTab =
+  | "program"
+  | "latihan"
+  | "nutrisi"
+  | "laporkan"
+  | "saya"
+  | "resep"
+  | "temukan";
 
 interface DashboardViewProps {
   initialTab?: DashboardTab;
 }
 
 export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
-  const [activeTab, setActiveTab] = useState<DashboardTab>(initialTab);
+  // Normalize legacy tab names
+  const normalizedInitial =
+    initialTab === "resep" ? "nutrisi" : initialTab === "temukan" ? "latihan" : initialTab;
+  const [activeTab, setActiveTab] = useState<DashboardTab>(normalizedInitial);
 
   const navItems = [
     { id: "program" as const, label: "Program 30H", icon: Flame },
@@ -29,7 +39,10 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
       <div className="hidden sm:flex items-center justify-center p-1.5 mb-6 bg-[#F4F4F5] rounded-full border border-neutral-200/80 shadow-xs">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive = activeTab === item.id;
+          const isActive =
+            activeTab === item.id ||
+            (item.id === "latihan" && activeTab === "temukan") ||
+            (item.id === "nutrisi" && activeTab === "resep");
           return (
             <button
               key={item.id}
@@ -55,8 +68,8 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
             onGoToLatihan={() => setActiveTab("latihan")}
           />
         )}
-        {activeTab === "latihan" && <TemukanTab />}
-        {activeTab === "nutrisi" && (
+        {(activeTab === "latihan" || activeTab === "temukan") && <TemukanTab />}
+        {(activeTab === "nutrisi" || activeTab === "resep") && (
           <ResepTab
             onSelectDayAction={() => {
               setActiveTab("program");
@@ -75,7 +88,10 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
         <ul className="grid grid-cols-5 items-center">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = activeTab === item.id;
+            const isActive =
+              activeTab === item.id ||
+              (item.id === "latihan" && activeTab === "temukan") ||
+              (item.id === "nutrisi" && activeTab === "resep");
 
             return (
               <li key={item.id} className="text-center">

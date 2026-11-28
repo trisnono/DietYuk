@@ -91,6 +91,7 @@ export function ResepTab({ onSelectDayAction }: ResepTabProps) {
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const [showShoppingList, setShowShoppingList] = useState(false);
   const [checkedGroceries, setCheckedGroceries] = useState<Record<string, boolean>>(() => {
+    if (typeof window === "undefined") return {};
     try {
       const saved = localStorage.getItem("dietyuk_groceries");
       return saved ? JSON.parse(saved) : {};
@@ -102,10 +103,12 @@ export function ResepTab({ onSelectDayAction }: ResepTabProps) {
   const toggleGrocery = (id: string) => {
     setCheckedGroceries((prev) => {
       const next = { ...prev, [id]: !prev[id] };
-      try {
-        localStorage.setItem("dietyuk_groceries", JSON.stringify(next));
-      } catch {
-        // noop
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("dietyuk_groceries", JSON.stringify(next));
+        } catch {
+          // noop
+        }
       }
       return next;
     });
