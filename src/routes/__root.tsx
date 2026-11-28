@@ -52,6 +52,16 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-2 text-sm text-muted-foreground">
           Ada kendala teknis sebentar. Coba muat ulang atau balik ke beranda ya.
         </p>
+        {error && (
+          <details className="mt-4 text-left">
+            <summary className="text-xs text-muted-foreground cursor-pointer hover:underline text-center">
+              Lihat detail kendala teknis
+            </summary>
+            <pre className="mt-2 p-3 bg-muted rounded-lg text-[11px] text-destructive overflow-auto max-h-40 whitespace-pre-wrap font-mono">
+              {error instanceof Error ? `${error.name}: ${error.message}` : String(error)}
+            </pre>
+          </details>
+        )}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {

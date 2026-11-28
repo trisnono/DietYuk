@@ -37,7 +37,15 @@ function IndexPage() {
 
   // Jika belum menyelesaikan assessment awal, tampilkan AssessmentFunnel interaktif
   if (!db.user.onboardingCompleted) {
-    return <AssessmentFunnel onComplete={() => window.scrollTo({ top: 0, behavior: "smooth" })} />;
+    return (
+      <AssessmentFunnel
+        onComplete={() => {
+          if (typeof window !== "undefined") {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        }}
+      />
+    );
   }
 
   // Jika sudah menyelesaikan assessment, langsung tampilkan Dashboard

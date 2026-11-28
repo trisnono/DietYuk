@@ -128,14 +128,8 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
   const dailyCalories = useMemo(() => {
     const goal: HealthGoal =
       targetWeightKg < weightKg ? "turun_berat" : targetWeightKg > weightKg ? "naik_berat" : "jaga_berat";
-    return calculateDailyCalorieTarget(
-      weightKg,
-      heightCm,
-      age,
-      gender,
-      "cukup_aktif",
-      goal
-    );
+    const bmr = calculateBmr(weightKg, heightCm, age, gender);
+    return calculateDailyCalorieTarget(bmr, "cukup_aktif", goal);
   }, [weightKg, targetWeightKg, heightCm, age, gender]);
 
   const weightDiff = Math.abs(weightKg - targetWeightKg);
@@ -171,11 +165,12 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
 
   // BMI status badge
   const bmiCategory = useMemo(() => {
-    if (calculatedBmi < 18.5) return { label: "Di bawah ideal", color: "text-sky-500", barPos: 15 };
-    if (calculatedBmi <= 24.9) return { label: "Ideal & Keren", color: "text-emerald-500", barPos: 40 };
-    if (calculatedBmi <= 29.9) return { label: "Kelebihan Sedikit", color: "text-amber-500", barPos: 65 };
+    const val = calculatedBmi.bmi;
+    if (val < 18.5) return { label: "Di bawah ideal", color: "text-sky-500", barPos: 15 };
+    if (val <= 24.9) return { label: "Ideal & Keren", color: "text-emerald-500", barPos: 40 };
+    if (val <= 29.9) return { label: "Kelebihan Sedikit", color: "text-amber-500", barPos: 65 };
     return { label: "Perlu Penyesuaian", color: "text-rose-500", barPos: 90 };
-  }, [calculatedBmi]);
+  }, [calculatedBmi.bmi]);
 
   const totalSteps = 15;
   const progressPercent = step === 0 ? 0 : Math.min(100, Math.round((step / totalSteps) * 100));
@@ -208,7 +203,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
       dietType: dietType === "vegetarian" ? "vegetarian" : "tidak_ada",
       activityLevel: "cukup_aktif",
       whatsappNumber: whatsapp.trim() || "",
-      bmi: calculatedBmi,
+      bmi: calculatedBmi.bmi,
       dailyCalorieTarget: dailyCalories,
     });
 
@@ -256,7 +251,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
               onClick={handleNext}
               className="text-xs font-semibold text-neutral-400 hover:text-neutral-700 px-2 py-1"
             >
-              melewatkan
+              Lewati
             </button>
           </header>
         )}
@@ -872,7 +867,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
 
               {/* BMI Gauge Box (Seperti di Screenshot) */}
               <div className="w-full bg-neutral-50 rounded-2xl p-4 border border-neutral-200/80 shadow-sm text-center">
-                <div className="text-2xl font-black text-[#111827]">{calculatedBmi}</div>
+                <div className="text-2xl font-black text-[#111827]">{calculatedBmi.bmi}</div>
                 <div className="text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2">
                   BMI Saat Ini
                 </div>
@@ -881,7 +876,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                 <div className="w-full h-2.5 rounded-full bg-gradient-to-r from-sky-400 via-emerald-400 via-amber-400 to-rose-400 relative mb-3">
                   <div
                     className="absolute -top-1 w-2 h-4.5 bg-black rounded-full shadow transition-all duration-200"
-                    style={{ left: `${Math.min(95, Math.max(5, (calculatedBmi / 35) * 100))}%` }}
+                    style={{ left: `${Math.min(95, Math.max(5, (calculatedBmi.bmi / 35) * 100))}%` }}
                   />
                 </div>
 
@@ -945,7 +940,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
 
               {/* Target Info */}
               <div className="w-full bg-neutral-50 rounded-2xl p-4 border border-neutral-200/80 shadow-sm text-center">
-                <div className="text-xl font-black text-[#111827]">{targetBmi}</div>
+                <div className="text-xl font-black text-[#111827]">{targetBmi.bmi}</div>
                 <div className="text-xs font-bold text-neutral-400 uppercase tracking-wider mb-1">
                   Target BMI
                 </div>
