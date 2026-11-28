@@ -131,10 +131,11 @@ interface ProgramTabProps {
 }
 
 export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTabProps) {
-  const { db, activeDay } = useDietYuk();
+  const { db, activeDay, setPlanPreviewTier } = useDietYuk();
   const [selectedDayPlan, setSelectedDayPlan] = useState<WorkoutDayPlan | null>(null);
   const [showPromoModal, setShowPromoModal] = useState(false);
   const [showNutritionSection, setShowNutritionSection] = useState(false);
+  const [selectedPlanCycle, setSelectedPlanCycle] = useState<"monthly" | "quarterly" | "annual">("monthly");
 
   // Completed workouts storage (persisted across sessions)
   const [completedWorkoutDays, setCompletedWorkoutDays] = useState<number[]>(() => {
@@ -401,20 +402,20 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
       <div className="relative overflow-hidden rounded-3xl bg-[#141416] text-white p-5 shadow-sm border border-neutral-800 flex items-center justify-between">
         <div className="space-y-1 max-w-[70%]">
           <span className="text-[10px] font-black uppercase tracking-widest text-[#F5C24D] bg-[#F5C24D]/10 px-2 py-0.5 rounded-md">
-            Program Personalisasi
+            Mulai Rp 29.000 / Bulan
           </span>
           <h3 className="text-base sm:text-lg font-black text-white">
-            Ingin Jadwal Olahraga Khusus Berat Badan Anda?
+            Langganan Program Latihan & Yukie AI
           </h3>
           <p className="text-[11px] text-neutral-400">
-            Dapatkan panduan Yukie AI dan koreksi postur olahraga tanpa batas.
+            Dapatkan rekomendasi intensitas olahraga sesuai target IMT/BMI Anda.
           </p>
         </div>
         <button
           onClick={() => setShowPromoModal(true)}
           className="px-4 py-2 rounded-full bg-gradient-to-r from-[#F5C24D] to-[#E3A824] hover:brightness-110 text-[#141416] text-xs font-black shrink-0 transition"
         >
-          Lihat VIP
+          Pilih Paket
         </button>
       </div>
 
@@ -889,14 +890,14 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
         </div>
       )}
 
-      {/* Promo VIP Modal */}
+      {/* Modal: Pilihan Paket Berlangganan PRO (Bulanan, 3 Bulan, 1 Tahun) */}
       {showPromoModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-[#141416] text-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-neutral-800 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in duration-200">
+          <div className="bg-[#141416] text-white w-full max-w-md rounded-3xl p-6 shadow-2xl border border-neutral-800 space-y-4 max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[#F5C24D]">
+              <div className="flex items-center gap-2 text-[#F5C24D]">
                 <Crown className="w-5 h-5 fill-current" />
-                <span className="text-sm font-bold tracking-wider">DIETYUK PRO</span>
+                <span className="text-sm font-extrabold tracking-wider">DIETYUK PRO VIP</span>
               </div>
               <button
                 onClick={() => setShowPromoModal(false)}
@@ -905,27 +906,144 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                 <X className="w-4 h-4" />
               </button>
             </div>
+
             <div className="space-y-1">
-              <h3 className="text-xl font-black">Paket Latihan & Diet Personal</h3>
+              <h3 className="text-xl font-black text-white">Pilih Paket Berlangganan</h3>
               <p className="text-xs text-neutral-400">
-                Dapatkan rekomendasi intensitas olahraga disesuaikan dengan IMT/BMI, bimbingan Yukie AI, serta resep diet defisit kalori.
+                Akses program latihan terarah, bimbingan Yukie AI WhatsApp, dan komunitas VIP.
               </p>
             </div>
-            <div className="p-4 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-1">
-              <p className="text-xs text-neutral-400">Paket 1 Tahun (Diskon 74%)</p>
-              <p className="text-xl font-extrabold text-[#F5C24D]">Rp 179.000 / tahun</p>
-              <p className="text-[10px] text-neutral-500">Setara Rp 3.442/minggu</p>
+
+            {/* Pilihan 3 Paket: Bulanan, 3 Bulan, 1 Tahun */}
+            <div className="space-y-2.5 pt-1">
+              {/* Opsi 1: Paket Bulanan (Utama Sesuai Permintaan) */}
+              <div
+                onClick={() => setSelectedPlanCycle("monthly")}
+                className={`p-4 rounded-2xl border cursor-pointer transition flex items-center justify-between gap-3 ${
+                  selectedPlanCycle === "monthly"
+                    ? "bg-amber-400/10 border-[#F5C24D] ring-1 ring-[#F5C24D]/50"
+                    : "bg-neutral-900 border-neutral-800 hover:border-neutral-700"
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-sm text-white">Paket Bulanan</span>
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300">
+                      Fleksibel
+                    </span>
+                  </div>
+                  <p className="text-xs text-neutral-400">
+                    Bebas stop kapan saja • Cuma <strong>Rp 967/hari</strong>
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-lg font-black text-[#F5C24D]">Rp 29.000</p>
+                  <p className="text-[10px] text-neutral-500">/ bulan</p>
+                </div>
+              </div>
+
+              {/* Opsi 2: Paket 3 Bulan */}
+              <div
+                onClick={() => setSelectedPlanCycle("quarterly")}
+                className={`p-4 rounded-2xl border cursor-pointer transition flex items-center justify-between gap-3 ${
+                  selectedPlanCycle === "quarterly"
+                    ? "bg-amber-400/10 border-[#F5C24D] ring-1 ring-[#F5C24D]/50"
+                    : "bg-neutral-900 border-neutral-800 hover:border-neutral-700"
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-sm text-white">Paket 3 Bulan</span>
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
+                      Hemat 33%
+                    </span>
+                  </div>
+                  <p className="text-xs text-neutral-400">
+                    Setara <strong>Rp 19.667/bln</strong> (Total Rp 59.000)
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-lg font-black text-[#F5C24D]">Rp 59.000</p>
+                  <p className="text-[10px] text-neutral-500">/ 3 bulan</p>
+                </div>
+              </div>
+
+              {/* Opsi 3: Paket 1 Tahun */}
+              <div
+                onClick={() => setSelectedPlanCycle("annual")}
+                className={`p-4 rounded-2xl border cursor-pointer transition flex items-center justify-between gap-3 ${
+                  selectedPlanCycle === "annual"
+                    ? "bg-amber-400/10 border-[#F5C24D] ring-1 ring-[#F5C24D]/50"
+                    : "bg-neutral-900 border-neutral-800 hover:border-neutral-700"
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-sm text-white">Paket 1 Tahun</span>
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-[#F5C24D]/20 text-[#F5C24D]">
+                      Diskon 74%
+                    </span>
+                  </div>
+                  <p className="text-xs text-neutral-400">
+                    Setara <strong>Rp 3.442/minggu</strong> (Hemat Rp 511.000)
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-lg font-black text-[#F5C24D]">Rp 179.000</p>
+                  <p className="text-[10px] text-neutral-500">/ tahun</p>
+                </div>
+              </div>
             </div>
-            <button
-              onClick={() => {
-                setShowPromoModal(false);
-                toast.success("Mengarahkan ke halaman aktivasi...");
-                if (onGoToSaya) onGoToSaya();
-              }}
-              className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#F5C24D] to-[#E3A824] text-[#141416] text-xs font-black hover:brightness-110 transition"
-            >
-              Klaim Penawaran Ini Sekarang
-            </button>
+
+            {/* Benefit Bulanan / VIP */}
+            <div className="p-3 bg-neutral-900/80 rounded-2xl border border-neutral-800 space-y-1.5 text-xs text-neutral-300">
+              <span className="font-bold text-white block">Termasuk di Semua Paket PRO:</span>
+              <p className="flex items-center gap-1.5 text-neutral-300 text-[11px]">
+                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                Semua Program Latihan Olahraga 30 Hari & Timer Interaktif
+              </p>
+              <p className="flex items-center gap-1.5 text-neutral-300 text-[11px]">
+                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                Semua Persona Yukie AI WhatsApp Coach (Suportif, Sassy, Kalem)
+              </p>
+              <p className="flex items-center gap-1.5 text-neutral-300 text-[11px]">
+                <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                Fitur Komunitas Diet Bareng & Lencana VIP Emas
+              </p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-2 pt-1">
+              <button
+                onClick={() => {
+                  const cycle = selectedPlanCycle === "quarterly" ? "quarterly" : "monthly";
+                  setPlanPreviewTier("bestie_plus", cycle);
+                  setShowPromoModal(false);
+                  const label =
+                    selectedPlanCycle === "monthly"
+                      ? "Paket Bulanan (Rp 29.000)"
+                      : selectedPlanCycle === "quarterly"
+                      ? "Paket 3 Bulan (Rp 59.000)"
+                      : "Paket 1 Tahun VIP (Rp 179.000)";
+                  toast.success(`Selamat! ${label} berhasil diaktifkan 🎉`);
+                }}
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#F5C24D] to-[#E3A824] hover:brightness-110 active:scale-98 text-[#141416] text-xs font-black tracking-wide shadow-lg transition"
+              >
+                {selectedPlanCycle === "monthly"
+                  ? "Aktifkan Paket Bulanan (Rp 29.000 / bln)"
+                  : selectedPlanCycle === "quarterly"
+                  ? "Aktifkan Paket 3 Bulan (Rp 59.000)"
+                  : "Aktifkan Paket 1 Tahun (Rp 179.000)"}
+              </button>
+
+              <Link
+                to="/bestie"
+                onClick={() => setShowPromoModal(false)}
+                className="w-full py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white text-xs font-bold text-center block transition"
+              >
+                Lihat Rincian Faktur & Pembayaran QRIS
+              </Link>
+            </div>
           </div>
         </div>
       )}
