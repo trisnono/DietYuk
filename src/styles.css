@@ -252,3 +252,133 @@
 .dy-delay-4 {
   animation-delay: 0.2s;
 }
+
+/* ==========================================================================
+   Workout Exercise Motion Simulation Keyframes
+   ========================================================================== */
+@keyframes dy-torso-twist {
+  0% {
+    transform: rotate(0deg) scaleX(1);
+  }
+  25% {
+    transform: rotate(-14deg) scaleX(0.88);
+  }
+  50% {
+    transform: rotate(0deg) scaleX(1);
+  }
+  75% {
+    transform: rotate(14deg) scaleX(0.88);
+  }
+  100% {
+    transform: rotate(0deg) scaleX(1);
+  }
+}
+
+@keyframes dy-arm-circle {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  50% {
+    transform: translateY(-4px) scaleY(1.08);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes dy-bicycle-pedal {
+  0% {
+    transform: rotate(0deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-6deg) translateY(-3px);
+  }
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+}
+
+@keyframes dy-squat-cycle {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  45% {
+    transform: translateY(22px) scaleY(0.84);
+  }
+  55% {
+    transform: translateY(22px) scaleY(0.84);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+@keyframes dy-climber-stride {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(6px) translateY(-2px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes dy-hip-dip {
+  0% {
+    transform: rotate(0deg) translateY(0);
+  }
+  30% {
+    transform: rotate(5deg) translateY(4px);
+  }
+  70% {
+    transform: rotate(-5deg) translateY(4px);
+  }
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+}
+
+@keyframes dy-jumping-jack {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-10px) scale(1.05);
+  }
+  70% {
+    transform: translateY(0) scale(0.96);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dy-breath-pulse {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(0.82);
+    opacity: 0.5;
+  }
+}
+
+@keyframes dy-stretch-pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03) translateY(-2px);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+

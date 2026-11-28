@@ -26,6 +26,7 @@ import {
 import { useDietYuk } from "@/context/dietyuk-context";
 import { TodayMealTracker } from "@/components/track/TodayMealTracker";
 import { playWorkoutAudio } from "@/lib/workout-sound";
+import { ExerciseSimulationPlayer } from "./ExerciseSimulationPlayer";
 import { toast } from "sonner";
 
 interface ExerciseStep {
@@ -647,7 +648,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
       {/* Modal: Interactive Workout Player (Countdown Timer, Audio & Rest Intervals) */}
       {playingWorkout && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div className="bg-[#121214] text-white w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border border-neutral-800 space-y-5">
+          <div className="bg-[#121214] text-white w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl border border-neutral-800 space-y-4 max-h-[94vh] overflow-y-auto">
             {/* Player Header with Sound & Low-Impact Toggles */}
             <div className="flex items-center justify-between">
               <div>
@@ -713,7 +714,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
               </button>
             </div>
 
-            {/* Display: Rest Period or Active Exercise */}
+            {/* Display: Rest Period or Active Exercise with Simulation Player */}
             {isResting ? (
               <div className="text-center space-y-4 py-3 animate-in zoom-in-95 duration-200">
                 <div className="relative w-44 h-44 mx-auto rounded-full bg-cyan-950/40 border-4 border-cyan-400/80 flex flex-col items-center justify-center shadow-lg shadow-cyan-500/10">
@@ -746,32 +747,15 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                 </button>
               </div>
             ) : (
-              <div className="text-center space-y-4 py-2">
-                <div className="relative w-44 h-44 mx-auto rounded-full bg-neutral-900 border-4 border-indigo-500/60 flex flex-col items-center justify-center shadow-inner">
-                  <span className="text-5xl font-black font-display tracking-tight text-white">
-                    {secondsLeft}
-                  </span>
-                  <span className="text-xs font-bold text-neutral-400 uppercase tracking-widest mt-1">
-                    Detik
-                  </span>
-                  {isTimerRunning && (
-                    <span className="absolute -bottom-2 px-2.5 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-black uppercase">
-                      Latihan Aktif
-                    </span>
-                  )}
-                </div>
-
-                <div className="space-y-1">
-                  <h2 className="text-xl sm:text-2xl font-black text-amber-300">
-                    {playingWorkout.exercises[currentExIndex]?.name}
-                  </h2>
-                  <p className="text-xs text-neutral-300 max-w-xs mx-auto leading-relaxed">
-                    {isLowImpact
-                      ? `[Ramah Sendi] Lakukan dengan tempo stabil dan pijakan kaki mantap tanpa hentakan lompatan.`
-                      : playingWorkout.exercises[currentExIndex]?.guide}
-                  </p>
-                </div>
-              </div>
+              <ExerciseSimulationPlayer
+                exerciseName={playingWorkout.exercises[currentExIndex]?.name || ""}
+                isPlaying={isTimerRunning}
+                secondsLeft={secondsLeft}
+                totalSeconds={playingWorkout.exercises[currentExIndex]?.seconds || 40}
+                isLowImpact={isLowImpact}
+                guide={playingWorkout.exercises[currentExIndex]?.guide}
+                onTogglePlay={() => setIsTimerRunning(!isTimerRunning)}
+              />
             )}
 
             {/* Next exercise preview */}
