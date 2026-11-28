@@ -238,3 +238,35 @@
 .dy-unlock-pulse {
   animation: dy-unlock-pulse 1.8s ease-in-out infinite;
 }
+
+/* Modern Smooth Scroll & Reveal Animations */
+@keyframes dy-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dy-scroll-fade {
+  animation: dy-fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dy-delay-1 {
+  animation-delay: 0.05s;
+}
+
+.dy-delay-2 {
+  animation-delay: 0.1s;
+}
+
+.dy-delay-3 {
+  animation-delay: 0.15s;
+}
+
+.dy-delay-4 {
+  animation-delay: 0.2s;
+}
