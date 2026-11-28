@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Crown,
@@ -18,9 +18,14 @@ import {
   Activity,
   CheckCircle2,
   Utensils,
+  Volume2,
+  VolumeX,
+  Shield,
+  FastForward,
 } from "lucide-react";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { TodayMealTracker } from "@/components/track/TodayMealTracker";
+import { playWorkoutAudio } from "@/lib/workout-sound";
 import { toast } from "sonner";
 
 interface ExerciseStep {
@@ -157,19 +162,37 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
     });
   };
 
-  // Workout Player State
+  // Workout Player State & Audio / Rest Intervals
   const [playingWorkout, setPlayingWorkout] = useState<WorkoutDayPlan | null>(null);
   const [currentExIndex, setCurrentExIndex] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(30);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [isResting, setIsResting] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [isLowImpact, setIsLowImpact] = useState(false);
   const [workoutFinishedCelebration, setWorkoutFinishedCelebration] = useState<WorkoutDayPlan | null>(null);
+
+  const REST_DURATION = 15; // 15 detik jeda istirahat antar gerakan
 
   const startWorkoutPlayer = (plan: WorkoutDayPlan) => {
     setSelectedDayPlan(null);
     setPlayingWorkout(plan);
     setCurrentExIndex(0);
+    setIsResting(false);
     setSecondsLeft(plan.exercises[0]?.seconds || 30);
     setIsTimerRunning(true);
+    if (soundEnabled) playWorkoutAudio("start");
+  };
+
+  const skipRest = () => {
+    if (!playingWorkout || !isResting) return;
+    const nextIdx = currentExIndex + 1;
+    if (nextIdx < playingWorkout.exercises.length) {
+      setIsResting(false);
+      setCurrentExIndex(nextIdx);
+      setSecondsLeft(playingWorkout.exercises[nextIdx].seconds);
+      if (soundEnabled) playWorkoutAudio("start");
+    }
   };
 
   useEffect(() => {
@@ -177,20 +200,42 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
 
     const timer = setInterval(() => {
       setSecondsLeft((prev) => {
+        // Countdown sound for last 3 seconds
+        if ((prev === 3 || prev === 2 || prev === 1) && soundEnabled) {
+          playWorkoutAudio("countdown");
+        }
+
         if (prev <= 1) {
-          if (currentExIndex < playingWorkout.exercises.length - 1) {
+          // If we are currently in rest mode, transition to next exercise
+          if (isResting) {
             const nextIdx = currentExIndex + 1;
-            setCurrentExIndex(nextIdx);
-            return playingWorkout.exercises[nextIdx].seconds;
-          } else {
-            // Workout finished!
-            setIsTimerRunning(false);
-            const finishedPlan = playingWorkout;
-            setPlayingWorkout(null);
-            markWorkoutCompleted(finishedPlan.day);
-            setWorkoutFinishedCelebration(finishedPlan);
-            toast.success(`Selamat! Latihan Hari ${finishedPlan.day} berhasil diselesaikan 🎉`);
-            return 0;
+            if (nextIdx < playingWorkout.exercises.length) {
+              setIsResting(false);
+              setCurrentExIndex(nextIdx);
+              if (soundEnabled) playWorkoutAudio("start");
+              return playingWorkout.exercises[nextIdx].seconds;
+            }
+          }
+
+          // If we just finished an exercise
+          if (!isResting) {
+            // Check if there are more exercises ahead
+            if (currentExIndex < playingWorkout.exercises.length - 1) {
+              // Trigger 15-second rest
+              setIsResting(true);
+              if (soundEnabled) playWorkoutAudio("rest");
+              return REST_DURATION;
+            } else {
+              // Workout finished completely!
+              setIsTimerRunning(false);
+              const finishedPlan = playingWorkout;
+              setPlayingWorkout(null);
+              markWorkoutCompleted(finishedPlan.day);
+              setWorkoutFinishedCelebration(finishedPlan);
+              if (soundEnabled) playWorkoutAudio("finish");
+              toast.success(`Selamat! Latihan Hari ${finishedPlan.day} berhasil diselesaikan 🎉`);
+              return 0;
+            }
           }
         }
         return prev - 1;
@@ -198,7 +243,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isTimerRunning, playingWorkout, currentExIndex]);
+  }, [isTimerRunning, playingWorkout, currentExIndex, isResting, soundEnabled]);
 
   const activeDayNumber = activeDay?.dayNumber ?? 1;
   const activeTodayPlan =
@@ -598,62 +643,135 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
         </div>
       )}
 
-      {/* Modal: Interactive Workout Player (Countdown Timer & Moves) */}
+      {/* Modal: Interactive Workout Player (Countdown Timer, Audio & Rest Intervals) */}
       {playingWorkout && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
-          <div className="bg-[#121214] text-white w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border border-neutral-800 space-y-6">
-            {/* Player Header */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-in fade-in duration-200">
+          <div className="bg-[#121214] text-white w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border border-neutral-800 space-y-5">
+            {/* Player Header with Sound & Low-Impact Toggles */}
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-md">
-                  Hari {playingWorkout.day} • Gerakan {currentExIndex + 1} dari {playingWorkout.exercises.length}
+                  Hari {playingWorkout.day} • {isResting ? "Jeda Istirahat" : `Gerakan ${currentExIndex + 1} dari ${playingWorkout.exercises.length}`}
                 </span>
                 <h3 className="text-lg font-black text-white mt-1">
                   {playingWorkout.title}
                 </h3>
               </div>
+
+              <div className="flex items-center gap-2">
+                {/* Audio Sound Toggle */}
+                <button
+                  onClick={() => {
+                    const next = !soundEnabled;
+                    setSoundEnabled(next);
+                    toast(next ? "Suara latihan diaktifkan 🔔" : "Suara dimatikan 🔇");
+                  }}
+                  className={`p-2 rounded-xl transition ${
+                    soundEnabled ? "bg-indigo-600/30 text-indigo-300" : "bg-neutral-800 text-neutral-500"
+                  }`}
+                  title={soundEnabled ? "Matikan Suara" : "Aktifkan Suara Beep"}
+                >
+                  {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                </button>
+
+                {/* Close Button */}
+                <button
+                  onClick={() => {
+                    const shouldExit =
+                      typeof window !== "undefined" && window.confirm
+                        ? window.confirm("Ingin menghentikan latihan saat ini?")
+                        : true;
+                    if (shouldExit) {
+                      setPlayingWorkout(null);
+                      setIsTimerRunning(false);
+                      setIsResting(false);
+                    }
+                  }}
+                  className="w-8 h-8 rounded-full bg-neutral-800 grid place-items-center text-neutral-400 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Low-Impact Joint-Friendly Toggle */}
+            <div className="flex items-center justify-between p-2.5 rounded-2xl bg-neutral-900/90 border border-neutral-800 text-xs">
+              <span className="text-neutral-400 flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-emerald-400" />
+                Mode Ramah Sendi (Tanpa Lompatan)
+              </span>
               <button
-                onClick={() => {
-                  const shouldExit =
-                    typeof window !== "undefined" && window.confirm
-                      ? window.confirm("Ingin menghentikan latihan saat ini?")
-                      : true;
-                  if (shouldExit) {
-                    setPlayingWorkout(null);
-                    setIsTimerRunning(false);
-                  }
-                }}
-                className="w-8 h-8 rounded-full bg-neutral-800 grid place-items-center text-neutral-400 hover:text-white"
+                onClick={() => setIsLowImpact(!isLowImpact)}
+                className={`px-2.5 py-1 rounded-full font-bold text-[10px] transition ${
+                  isLowImpact
+                    ? "bg-emerald-500 text-black font-extrabold"
+                    : "bg-neutral-800 text-neutral-400 hover:text-white"
+                }`}
               >
-                <X className="w-4 h-4" />
+                {isLowImpact ? "AKTIF" : "NONAKTIF"}
               </button>
             </div>
 
-            {/* Current Exercise Display & Animated Timer */}
-            <div className="text-center space-y-4 py-2">
-              <div className="relative w-44 h-44 mx-auto rounded-full bg-neutral-900 border-4 border-indigo-500/40 flex flex-col items-center justify-center shadow-inner">
-                <span className="text-5xl font-black font-display tracking-tight text-white">
-                  {secondsLeft}
-                </span>
-                <span className="text-xs font-bold text-neutral-400 uppercase tracking-widest mt-1">
-                  Detik
-                </span>
-                {isTimerRunning && (
-                  <span className="absolute -bottom-2 px-2.5 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-black uppercase">
-                    Aktif
+            {/* Display: Rest Period or Active Exercise */}
+            {isResting ? (
+              <div className="text-center space-y-4 py-3 animate-in zoom-in-95 duration-200">
+                <div className="relative w-44 h-44 mx-auto rounded-full bg-cyan-950/40 border-4 border-cyan-400/80 flex flex-col items-center justify-center shadow-lg shadow-cyan-500/10">
+                  <span className="text-5xl font-black font-display tracking-tight text-cyan-300">
+                    {secondsLeft}
                   </span>
-                )}
-              </div>
+                  <span className="text-xs font-bold text-cyan-400/80 uppercase tracking-widest mt-1">
+                    Detik Istirahat
+                  </span>
+                  <span className="absolute -bottom-2.5 px-3 py-0.5 rounded-full bg-cyan-400 text-black text-[10px] font-black uppercase shadow-xs">
+                    Tarik Napas & Minum 💧
+                  </span>
+                </div>
 
-              <div className="space-y-1">
-                <h2 className="text-xl sm:text-2xl font-black text-amber-300">
-                  {playingWorkout.exercises[currentExIndex]?.name}
-                </h2>
-                <p className="text-xs text-neutral-300 max-w-xs mx-auto leading-relaxed">
-                  {playingWorkout.exercises[currentExIndex]?.guide}
-                </p>
+                <div className="space-y-1">
+                  <h2 className="text-xl font-black text-cyan-200">
+                    Waktu Pemulihan Otot
+                  </h2>
+                  <p className="text-xs text-neutral-300 max-w-xs mx-auto leading-relaxed">
+                    Rilekskan otot, ambil napas dalam, dan bersiap untuk gerakan berikutnya.
+                  </p>
+                </div>
+
+                <button
+                  onClick={skipRest}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 text-xs font-bold transition border border-cyan-500/30"
+                >
+                  <FastForward className="w-3.5 h-3.5" />
+                  <span>Lewati Istirahat (Mulai Sekarang)</span>
+                </button>
               </div>
-            </div>
+            ) : (
+              <div className="text-center space-y-4 py-2">
+                <div className="relative w-44 h-44 mx-auto rounded-full bg-neutral-900 border-4 border-indigo-500/60 flex flex-col items-center justify-center shadow-inner">
+                  <span className="text-5xl font-black font-display tracking-tight text-white">
+                    {secondsLeft}
+                  </span>
+                  <span className="text-xs font-bold text-neutral-400 uppercase tracking-widest mt-1">
+                    Detik
+                  </span>
+                  {isTimerRunning && (
+                    <span className="absolute -bottom-2 px-2.5 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-black uppercase">
+                      Latihan Aktif
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <h2 className="text-xl sm:text-2xl font-black text-amber-300">
+                    {playingWorkout.exercises[currentExIndex]?.name}
+                  </h2>
+                  <p className="text-xs text-neutral-300 max-w-xs mx-auto leading-relaxed">
+                    {isLowImpact
+                      ? `[Ramah Sendi] Lakukan dengan tempo stabil dan pijakan kaki mantap tanpa hentakan lompatan.`
+                      : playingWorkout.exercises[currentExIndex]?.guide}
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* Next exercise preview */}
             {currentExIndex < playingWorkout.exercises.length - 1 && (
@@ -673,6 +791,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                   if (currentExIndex > 0) {
                     const prevIdx = currentExIndex - 1;
                     setCurrentExIndex(prevIdx);
+                    setIsResting(false);
                     setSecondsLeft(playingWorkout.exercises[prevIdx].seconds);
                   }
                 }}
@@ -704,6 +823,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                   if (currentExIndex < playingWorkout.exercises.length - 1) {
                     const nextIdx = currentExIndex + 1;
                     setCurrentExIndex(nextIdx);
+                    setIsResting(false);
                     setSecondsLeft(playingWorkout.exercises[nextIdx].seconds);
                   } else {
                     setIsTimerRunning(false);
@@ -711,6 +831,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                     setPlayingWorkout(null);
                     markWorkoutCompleted(finishedPlan.day);
                     setWorkoutFinishedCelebration(finishedPlan);
+                    if (soundEnabled) playWorkoutAudio("finish");
                   }
                 }}
                 className="p-3 rounded-2xl bg-neutral-800 text-neutral-300 hover:text-white transition"
