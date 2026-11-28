@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Bot, Camera, Crown, Flame, Home, LogIn, Shield, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { cn, getUserInitials } from "@/lib/utils";
 
@@ -33,7 +34,7 @@ export function AppShell({
   ];
 
   const isBestiePlus = db.user.planTier === "bestie_plus";
-  const isAdmin = db.user.role === "admin";
+  const isAdmin = Boolean(authUser && isAuthorizedAdminEmail(authUser.email));
   const initials = getUserInitials(db.user.name);
 
   return (
@@ -71,8 +72,8 @@ export function AppShell({
                   </p>
                 </div>
               </div>
-              <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-600 text-xs font-extrabold shrink-0">
-                <Flame className="w-3.5 h-3.5 fill-orange-500" />
+              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-slate-800 text-xs font-bold shrink-0">
+                <Flame className="w-3.5 h-3.5 fill-orange-500 text-orange-500" />
                 <span>{db.streak.currentStreak}</span>
               </div>
             </Link>
@@ -100,7 +101,7 @@ export function AppShell({
                           <Icon
                             className={cn(
                               "w-4 h-4",
-                              item.to === "/bestie" && !isActive && "text-amber-500",
+                              item.to === "/bestie" && !isActive && "text-slate-500",
                             )}
                           />
                           <span>{item.label}</span>
@@ -110,8 +111,8 @@ export function AppShell({
                             className={cn(
                               "text-[11px] font-bold px-2 py-0.5 rounded-full",
                               isActive
-                                ? "bg-white text-brand-700"
-                                : "bg-emerald-100 text-emerald-700",
+                                ? "bg-white text-indigo-700"
+                                : "bg-indigo-50 border border-indigo-100/60 text-indigo-700",
                             )}
                           >
                             {item.badge}
@@ -132,11 +133,11 @@ export function AppShell({
               className={cn(
                 "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition",
                 pathname.startsWith("/login")
-                  ? "bg-indigo-50 text-brand-700 font-bold"
+                  ? "bg-indigo-50 text-indigo-700 font-bold"
                   : "text-slate-600 hover:bg-slate-100",
               )}
             >
-              <LogIn className="w-4 h-4 text-brand-600 shrink-0" />
+              <LogIn className="w-4 h-4 text-indigo-600 shrink-0" />
               <span className="truncate">
                 {authUser ? `Akun (${authUser.email ?? db.user.name})` : "Masuk / Daftar"}
               </span>
@@ -148,7 +149,7 @@ export function AppShell({
                 className={cn(
                   "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition",
                   pathname.startsWith("/admin")
-                    ? "bg-slate-900 text-amber-300 font-bold"
+                    ? "bg-slate-900 text-white font-bold"
                     : "text-slate-600 hover:bg-slate-100",
                 )}
               >
@@ -179,7 +180,7 @@ export function AppShell({
 
             <div className="flex items-center gap-2 shrink-0">
               <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-600 text-xs font-extrabold"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-slate-800 text-xs font-bold"
                 title="Streak aktif"
               >
                 <Flame className="w-3.5 h-3.5 fill-orange-500 text-orange-500" />
@@ -259,14 +260,14 @@ export function AppShell({
                           <Icon
                             className={cn(
                               "w-5 h-5",
-                              item.to === "/bestie" && !isActive && "text-amber-500",
+                              item.to === "/bestie" && !isActive && "text-slate-500",
                             )}
                           />
                           {item.badge && (
                             <span
                               className={cn(
                                 "absolute -top-1.5 -right-3 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full leading-tight",
-                                isActive ? "bg-white text-brand-700" : "bg-emerald-500 text-white",
+                                isActive ? "bg-white text-indigo-700" : "bg-indigo-600 text-white",
                               )}
                             >
                               {item.badge}

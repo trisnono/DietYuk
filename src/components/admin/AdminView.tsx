@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { ADMIN_EMAIL, isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import { Button } from "@/components/ui/button";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { cn } from "@/lib/utils";
@@ -28,112 +29,32 @@ import {
 
 type AdminTab = "qris" | "members" | "moderation";
 
-const DEMO_MEMBERS: AdminMemberRecord[] = [
-  {
-    id: "usr_nadia_01",
-    name: "Nadia",
-    avatarEmoji: "🙋‍♀️",
-    city: "Sekitar Kamu",
-    role: "user",
-    planTier: "starter",
-    currentStreak: 6,
-  },
-  {
-    id: "usr_rara_02",
-    name: "Rara",
-    avatarEmoji: "🏃‍♀️",
-    city: "Sekitar Kamu",
-    role: "user",
-    planTier: "bestie_plus",
-    currentStreak: 14,
-  },
-  {
-    id: "usr_dimas_03",
-    name: "Dimas",
-    avatarEmoji: "🧔",
-    city: "Sekitar Kamu",
-    role: "user",
-    planTier: "bestie_plus",
-    currentStreak: 5,
-  },
-  {
-    id: "usr_sinta_04",
-    name: "Sinta (Anak Kos)",
-    avatarEmoji: "👩‍💻",
-    city: "Sekitar Kamu",
-    role: "user",
-    planTier: "bestie_plus",
-    currentStreak: 9,
-  },
-];
-
-const DEMO_QRIS_ORDERS: AdminQrisOrderRecord[] = [
-  {
-    id: "ORD-QRIS-901",
-    userId: "usr_nadia_01",
-    userName: "Nadia",
-    planCycle: "quarterly",
-    amountIdr: 59000,
-    status: "pending",
-    createdAt: "2026-11-28T13:40:00+07:00",
-    expiresAt: "2026-11-28T13:55:00+07:00",
-  },
-  {
-    id: "ORD-QRIS-882",
-    userId: "usr_rara_02",
-    userName: "Rara",
-    planCycle: "monthly",
-    amountIdr: 29000,
-    status: "paid",
-    createdAt: "2026-11-27T10:12:00+07:00",
-    expiresAt: "2026-11-27T10:27:00+07:00",
-  },
-];
-
 export function AdminView() {
   const {
     db,
     supabaseConfigured,
     authUser,
-    enterDemoAsAdmin,
-    exitAdminDemo,
     adminBroadcastMessage,
     adminDeleteCircleMessage,
     adminDeleteChallenge,
   } = useDietYuk();
 
   const [tab, setTab] = useState<AdminTab>("qris");
-  const [members, setMembers] = useState<AdminMemberRecord[]>(DEMO_MEMBERS);
-  const [orders, setOrders] = useState<AdminQrisOrderRecord[]>(() =>
-    db.activeOrder
-      ? [
-          {
-            id: db.activeOrder.id,
-            userId: db.user.id,
-            userName: db.user.name,
-            planCycle: db.activeOrder.planCycle,
-            amountIdr: db.activeOrder.amountIdr,
-            status: db.activeOrder.status,
-            createdAt: db.activeOrder.createdAt,
-            expiresAt: db.activeOrder.expiresAt,
-          },
-          ...DEMO_QRIS_ORDERS,
-        ]
-      : DEMO_QRIS_ORDERS,
-  );
+  const [members, setMembers] = useState<AdminMemberRecord[]>([]);
+  const [orders, setOrders] = useState<AdminQrisOrderRecord[]>([]);
   const [broadcastInput, setBroadcastInput] = useState("");
   const [loadingRemote, setLoadingRemote] = useState(false);
   const [adminNotice, setAdminNotice] = useState<string | null>(null);
 
-  const isAdmin = db.user.role === "admin";
+  const isAdmin = Boolean(authUser && isAuthorizedAdminEmail(authUser.email));
 
   const loadRemoteAdminData = async () => {
-    if (!supabaseConfigured || !authUser) return;
+    if (!supabaseConfigured || !authUser || !isAdmin) return;
     setLoadingRemote(true);
     const res = await fetchAdminOverviewFromSupabase();
     setLoadingRemote(false);
-    if (res.members.length > 0) setMembers(res.members);
-    if (res.orders.length > 0) setOrders(res.orders);
+    setMembers(res.members);
+    setOrders(res.orders);
   };
 
   useEffect(() => {
@@ -145,36 +66,40 @@ export function AdminView() {
 
   if (!isAdmin) {
     return (
-      <div className="max-w-lg mx-auto py-6">
-        <div className="rounded-3xl bg-slate-900 text-white p-6 shadow-xl space-y-4 text-center">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 grid place-items-center">
+      <div className="max-w-lg mx-auto py-8">
+        <div className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4 text-center">
+          <div className="mx-auto w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 grid place-items-center">
             <Shield className="w-7 h-7" />
           </div>
           <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300">
-              KHUSUS USER ADMIN
+            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+              AKSES TERBATAS
             </span>
-            <h1 className="mt-2 font-display font-extrabold text-xl">Panel Admin DietYuk</h1>
-            <p className="mt-1 text-xs text-slate-300 leading-relaxed">
-              Halaman ini digunakan oleh Admin untuk verifikasi pembayaran QRIS, kelola member
-              Bestie+, broadcast pengumuman, dan moderasi Diet Bareng.
+            <h1 className="mt-2 font-display font-extrabold text-xl text-slate-900">
+              Hanya Khusus Admin
+            </h1>
+            <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+              Halaman Admin hanya dapat diakses menggunakan akun <b>{ADMIN_EMAIL}</b>.
             </p>
+            {authUser?.email && (
+              <p className="mt-1.5 text-xs text-slate-500">
+                Akun aktif saat ini: <b>{authUser.email}</b>
+              </p>
+            )}
           </div>
 
-          <div className="space-y-2 pt-2">
-            <Button
-              type="button"
-              onClick={enterDemoAsAdmin}
-              className="w-full h-11 rounded-2xl dy-grad text-white font-extrabold text-xs"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              Masuk sebagai Admin (Demo)
-            </Button>
+          <div className="flex flex-col sm:flex-row gap-2 pt-2">
             <Link
               to="/login"
-              className="block w-full py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition"
+              className="flex-1 py-2.5 px-4 rounded-xl dy-grad text-xs font-bold text-white text-center transition"
             >
-              Login Akun Admin via Google / Email
+              Masuk Akun Admin
+            </Link>
+            <Link
+              to="/"
+              className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 text-center transition"
+            >
+              Kembali ke Beranda
             </Link>
           </div>
         </div>
@@ -259,15 +184,6 @@ export function AdminView() {
                 Refresh Supabase
               </Button>
             )}
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={exitAdminDemo}
-              className="h-9 rounded-xl bg-white/10 border-white/20 text-white hover:bg-white/20 text-xs font-bold"
-            >
-              Keluar Mode Admin
-            </Button>
           </div>
         </div>
 

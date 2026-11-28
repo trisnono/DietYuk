@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { createInitialDietYukState } from "@/config/dietyuk-constants";
+import { createInitialDietYukState, isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import {
   applyMissionPhoto,
@@ -30,8 +30,8 @@ import {
   fetchLeaderboardFromSupabase,
   fetchUserStateFromSupabase,
   logDietActionToSupabase,
+  resendVerificationEmail,
   sendCircleMessageToSupabase,
-  signInWithGoogleSupabase,
   signInWithSupabase,
   signOutFromSupabase,
   signUpWithSupabase,
@@ -86,14 +86,11 @@ interface DietYukContextValue {
   completedMissionsCount: number;
   progressRatioLabel: "0/3" | "1/3" | "2/3" | "3/3";
   loginWithEmail: (email: string, password: string) => Promise<SupabaseAuthResult>;
-  loginWithGoogle: (redirectPath?: string) => Promise<SupabaseAuthResult>;
   registerWithEmail: (email: string, password: string, name: string) => Promise<SupabaseAuthResult>;
+  resendVerification: (email: string) => Promise<SupabaseAuthResult>;
   logout: () => Promise<void>;
   refreshLeaderboard: () => Promise<void>;
   completeOnboarding: (payload: OnboardingPayload) => void;
-  enterDemoAsNadia: () => void;
-  enterDemoAsAdmin: () => void;
-  exitAdminDemo: () => void;
   reopenOnboarding: () => void;
   resetAllDemoData: (onboardingCompleted?: boolean) => void;
   selectYukiePersona: (persona: YukiePersonaId) => void;
@@ -141,30 +138,41 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [lastServerSyncAt, setLastServerSyncAt] = useState<string | null>(null);
 
-  const loadFromSupabaseSession = useCallback(async (userId: string, fallbackName = "Bestie") => {
-    let remote = await fetchUserStateFromSupabase(userId);
-    if (!remote) {
-      await bootstrapNewSupabaseUser(userId, fallbackName);
-      remote = await fetchUserStateFromSupabase(userId);
-    }
-    if (remote) {
-      setDb(remote);
-      setLastServerSyncAt(new Date().toISOString());
-    } else {
-      setDb((prev) => ({
-        ...prev,
-        user: {
-          ...prev.user,
-          id: userId,
-          name: fallbackName || prev.user.name,
-        },
-      }));
-    }
-    const lb = await fetchLeaderboardFromSupabase();
-    if (lb.length > 0) {
-      setLeaderboard(lb);
-    }
-  }, []);
+  const loadFromSupabaseSession = useCallback(
+    async (userId: string, fallbackName = "Bestie", userEmail?: string | null) => {
+      const resolvedRole: "admin" | "user" = isAuthorizedAdminEmail(userEmail) ? "admin" : "user";
+      let remote = await fetchUserStateFromSupabase(userId);
+      if (!remote) {
+        await bootstrapNewSupabaseUser(userId, fallbackName);
+        remote = await fetchUserStateFromSupabase(userId);
+      }
+      if (remote) {
+        setDb({
+          ...remote,
+          user: {
+            ...remote.user,
+            role: resolvedRole,
+          },
+        });
+        setLastServerSyncAt(new Date().toISOString());
+      } else {
+        setDb((prev) => ({
+          ...prev,
+          user: {
+            ...prev.user,
+            id: userId,
+            name: fallbackName || prev.user.name,
+            role: resolvedRole,
+          },
+        }));
+      }
+      const lb = await fetchLeaderboardFromSupabase();
+      if (lb.length > 0) {
+        setLeaderboard(lb);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     let active = true;
@@ -185,7 +193,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
           (sessionUser.user_metadata?.["name"] as string | undefined) ||
           sessionUser.email?.split("@")[0] ||
           "Bestie";
-        await loadFromSupabaseSession(sessionUser.id, metaName);
+        await loadFromSupabaseSession(sessionUser.id, metaName, sessionUser.email);
       }
 
       if (active) setHydrated(true);
@@ -205,7 +213,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
           (nextUser.user_metadata?.["name"] as string | undefined) ||
           nextUser.email?.split("@")[0] ||
           "Bestie";
-        void loadFromSupabaseSession(nextUser.id, metaName);
+        void loadFromSupabaseSession(nextUser.id, metaName, nextUser.email);
       }
     });
 
@@ -223,35 +231,39 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string): Promise<SupabaseAuthResult> => {
       const res = await signInWithSupabase(email, password);
       if (res.ok && res.userId) {
-        setAuthUser({ id: res.userId, email: res.email ?? email });
+        const resolvedEmail = res.email ?? email;
+        setAuthUser({ id: res.userId, email: resolvedEmail });
         await loadFromSupabaseSession(
           res.userId,
           res.displayName ?? email.split("@")[0] ?? "Bestie",
+          resolvedEmail,
         );
       }
       return res;
     },
     [loadFromSupabaseSession],
   );
-
-  const loginWithGoogle = useCallback(async (redirectPath = "/"): Promise<SupabaseAuthResult> => {
-    return signInWithGoogleSupabase(redirectPath);
-  }, []);
 
   const registerWithEmail = useCallback(
     async (email: string, password: string, name: string): Promise<SupabaseAuthResult> => {
       const res = await signUpWithSupabase(email, password, name);
       if (res.ok && res.userId && res.hasSession) {
-        setAuthUser({ id: res.userId, email: res.email ?? email });
+        const resolvedEmail = res.email ?? email;
+        setAuthUser({ id: res.userId, email: resolvedEmail });
         await loadFromSupabaseSession(
           res.userId,
           name.trim() || res.displayName || email.split("@")[0] || "Bestie",
+          resolvedEmail,
         );
       }
       return res;
     },
     [loadFromSupabaseSession],
   );
+
+  const resendVerification = useCallback(async (email: string): Promise<SupabaseAuthResult> => {
+    return await resendVerificationEmail(email);
+  }, []);
 
   const logout = useCallback(async () => {
     await signOutFromSupabase();
@@ -314,37 +326,6 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       void syncYukieToSupabase(next.yukie);
       return next;
     });
-  }, []);
-
-  const enterDemoAsNadia = useCallback(() => {
-    setDb(createDefaultState({ onboardingCompleted: true }));
-  }, []);
-
-  const enterDemoAsAdmin = useCallback(() => {
-    setDb((prev) => ({
-      ...createDefaultState({ onboardingCompleted: true }),
-      user: {
-        ...prev.user,
-        id: "usr_admin_01",
-        name: "Admin Yukie",
-        role: "admin",
-        planTier: "bestie_plus",
-        onboardingCompleted: true,
-        avatarEmoji: "🛡️",
-      },
-    }));
-  }, []);
-
-  const exitAdminDemo = useCallback(() => {
-    setDb((prev) => ({
-      ...prev,
-      user: {
-        ...prev.user,
-        role: "user",
-        name: prev.user.name === "Admin Yukie" ? "Nadia" : prev.user.name,
-        avatarEmoji: prev.user.avatarEmoji === "🛡️" ? "🙋‍♀️" : prev.user.avatarEmoji,
-      },
-    }));
   }, []);
 
   const reopenOnboarding = useCallback(() => {
@@ -830,14 +811,11 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       completedMissionsCount,
       progressRatioLabel,
       loginWithEmail,
-      loginWithGoogle,
       registerWithEmail,
+      resendVerification,
       logout,
       refreshLeaderboard,
       completeOnboarding,
-      enterDemoAsNadia,
-      enterDemoAsAdmin,
-      exitAdminDemo,
       reopenOnboarding,
       resetAllDemoData,
       selectYukiePersona,
@@ -878,14 +856,11 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       completedMissionsCount,
       progressRatioLabel,
       loginWithEmail,
-      loginWithGoogle,
       registerWithEmail,
+      resendVerification,
       logout,
       refreshLeaderboard,
       completeOnboarding,
-      enterDemoAsNadia,
-      enterDemoAsAdmin,
-      exitAdminDemo,
       reopenOnboarding,
       resetAllDemoData,
       selectYukiePersona,

@@ -337,9 +337,7 @@ SECURITY DEFINER
 SET search_path = ''
 STABLE
 AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND role = 'admin'
-  );
+  SELECT lower(COALESCE(auth.jwt() ->> 'email', '')) = 'trisnono@gmail.com';
 $$;
 
 DROP POLICY IF EXISTS "Admins view all profiles" ON public.profiles;

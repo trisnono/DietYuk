@@ -25,7 +25,7 @@ const SLOT_META: Record<
     emoji: "🌅",
     badge: "MISI 1 • PAGI",
     label: "Fuel Up",
-    accentBg: "bg-amber-50 border-amber-200 text-amber-700",
+    accentBg: "bg-slate-100 border-slate-200 text-slate-800",
     presets: [
       { emoji: "🍳", caption: "Roti gandum + telur ceplok + kopi item" },
       { emoji: "🥣", caption: "Bubur ayam setengah porsi tanpa kerupuk berlebih" },
@@ -36,7 +36,7 @@ const SLOT_META: Record<
     emoji: "☀️",
     badge: "MISI 2 • SIANG",
     label: "Balanced & Move",
-    accentBg: "bg-emerald-50 border-emerald-200 text-emerald-700",
+    accentBg: "bg-slate-100 border-slate-200 text-slate-800",
     presets: [
       { emoji: "🍛", caption: "Warteg 15rb: nasi setengah, sayur asem, telur dadar" },
       { emoji: "🥗", caption: "Nasi merah + ayam panggang + lalapan" },
@@ -47,7 +47,7 @@ const SLOT_META: Record<
     emoji: "🌙",
     badge: "MISI 3 • MALAM",
     label: "Mindful Closing",
-    accentBg: "bg-indigo-50 border-indigo-200 text-brand-700",
+    accentBg: "bg-slate-100 border-slate-200 text-slate-800",
     presets: [
       { emoji: "🍲", caption: "Sup ayam hangat + tahu rebus porsi santai" },
       { emoji: "🍉", caption: "Buah potong + greek yoghurt tanpa gula" },
@@ -56,7 +56,7 @@ const SLOT_META: Record<
   },
 };
 
-const CONFETTI_COLORS = ["#6366F1", "#10B981", "#F59E0B", "#F97316", "#EC4899"];
+const CONFETTI_COLORS = ["#4F46E5", "#6366F1", "#818CF8", "#0F172A", "#10B981"];
 
 export function TrackView({
   initialSlot,
@@ -219,9 +219,9 @@ export function TrackView({
                 </h2>
               </div>
 
-              <div className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-50 border border-orange-200 text-orange-600 font-extrabold text-sm shrink-0">
-                <Flame className="w-4 h-4 fill-orange-500" />
-                <span>{db.streak.currentStreak}</span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200/80 text-slate-800 font-bold text-xs shrink-0">
+                <Flame className="w-4 h-4 fill-orange-500 text-orange-500" />
+                <span>{db.streak.currentStreak} Hari</span>
               </div>
             </div>
 
@@ -234,11 +234,11 @@ export function TrackView({
                   {currentCount === 2 && "Tinggal 1 foto lagi buat Auto-Unlock Day berikutnya!"}
                   {currentCount === 3 && "Auto-Unlock aktif! Streak aman & level besok terbuka 🔓"}
                 </span>
-                <span className="text-brand-700 shrink-0 ml-2">{currentPercent}%</span>
+                <span className="text-indigo-600 shrink-0 ml-2">{currentPercent}%</span>
               </div>
               <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-brand-500 via-violet-500 to-mint transition-all duration-500"
+                  className="h-full rounded-full bg-indigo-600 transition-all duration-500"
                   style={{ width: `${currentPercent}%` }}
                 />
               </div>

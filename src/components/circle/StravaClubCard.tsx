@@ -89,7 +89,7 @@ export function StravaClubCard() {
   // Non-subscriber locked preview
   if (!isBestiePlus) {
     return (
-      <section className="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-900 to-orange-950/80 text-white p-5 sm:p-6 border border-orange-500/30 shadow-xl">
+      <section className="rounded-3xl bg-slate-900 text-white p-5 sm:p-6 border border-slate-800 shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2 max-w-xl">
             <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-[#FC4C02] text-white">
@@ -101,7 +101,7 @@ export function StravaClubCard() {
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
               Lari atau jalan kaki pakai Strava? Member <b>DietYuk Bestie+</b> bisa gabung{" "}
-              <span className="text-orange-300 font-bold">{strava.clubName}</span> (
+              <span className="text-white font-bold">{strava.clubName}</span> (
               {strava.clubMembersCount} member), auto-sync jarak ke misi harian, dan pamer pace
               langsung ke Group Chat!
             </p>
@@ -109,14 +109,14 @@ export function StravaClubCard() {
 
           <div className="shrink-0 flex flex-col gap-2 sm:items-end">
             <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs">
-              <p className="font-bold text-orange-300">🏅 Target Mingguan Club</p>
+              <p className="font-bold text-amber-300">🏅 Target Mingguan Club</p>
               <p className="text-slate-200 mt-0.5">15 KM / minggu • Pace Santai No Judge</p>
             </div>
             <Link
               to="/bestie"
-              className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-[#FC4C02] hover:bg-orange-600 text-white font-extrabold text-xs sm:text-sm text-center inline-flex items-center justify-center gap-1.5 shadow-lg shadow-orange-950/40 transition"
+              className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-extrabold text-xs sm:text-sm text-center inline-flex items-center justify-center gap-1.5 transition"
             >
-              <Crown className="w-4 h-4" />
+              <Crown className="w-4 h-4 text-amber-500" />
               Upgrade Bestie+ untuk Buka Strava
             </Link>
           </div>
@@ -127,7 +127,7 @@ export function StravaClubCard() {
 
   // Subscriber unlocked view
   return (
-    <section className="rounded-3xl bg-white border-2 border-orange-200/90 p-4 sm:p-5 shadow-xs space-y-4">
+    <section className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-2xl bg-[#FC4C02] text-white grid place-items-center shadow-md shadow-orange-500/25 shrink-0">

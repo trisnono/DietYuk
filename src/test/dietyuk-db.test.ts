@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createInitialDietYukState } from "@/config/dietyuk-constants";
+import { createInitialDietYukState, isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import {
   applyMissionPhoto,
@@ -14,31 +14,20 @@ import {
   shouldShowRenewalReminder,
   syncStravaWorkout,
 } from "@/services/dietyuk-db";
-import { signInWithGoogleSupabase } from "@/services/supabase-dietyuk";
 
 describe("DietYuk business rules & Supabase client", () => {
-  it("initializes Supabase client when configured or handles missing env gracefully", async () => {
+  it("initializes Supabase client & restricts admin access strictly to trisnono@gmail.com", () => {
     expect(typeof isSupabaseConfigured).toBe("boolean");
     if (!isSupabaseConfigured) {
       expect(supabase).toBeNull();
-      const res = await signInWithGoogleSupabase("/");
-      expect(res.ok).toBe(false);
     } else {
       expect(supabase).not.toBeNull();
-      const originalFetch = globalThis.fetch;
-      globalThis.fetch = (async () =>
-        new Response(JSON.stringify({ external: { google: false, email: true } }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        })) as typeof fetch;
-      try {
-        const res = await signInWithGoogleSupabase("/");
-        expect(res.ok).toBe(false);
-        expect(res.errorCode).toBe("provider_not_enabled");
-      } finally {
-        globalThis.fetch = originalFetch;
-      }
     }
+
+    expect(isAuthorizedAdminEmail("trisnono@gmail.com")).toBe(true);
+    expect(isAuthorizedAdminEmail("TRISNONO@GMAIL.COM")).toBe(true);
+    expect(isAuthorizedAdminEmail("trisnono70565@gmail.com")).toBe(false);
+    expect(isAuthorizedAdminEmail(null)).toBe(false);
   });
 
   it("initializes Nadia state with Day 1 completed and Day 2 active at 2/3", () => {

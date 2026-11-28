@@ -37,6 +37,66 @@ export interface LeaderboardEntry {
   longestStreak: number;
 }
 
+function formatAuthErrorMessage(rawMessage: string): string {
+  const lower = rawMessage.toLowerCase();
+  if (lower.includes("invalid login credentials")) {
+    return "Email atau password salah, atau akun belum terdaftar. Jika belum punya akun, pilih tab 'Daftar Baru'.";
+  }
+  if (
+    lower.includes("email not confirmed") ||
+    lower.includes("email link is invalid or has expired") ||
+    lower.includes("otp_expired")
+  ) {
+    return "Email belum diverifikasi atau link verifikasi telah kedaluwarsa. Silakan kirim ulang link verifikasi baru.";
+  }
+  if (lower.includes("user already registered")) {
+    return "Email ini sudah terdaftar. Silakan masuk di tab 'Masuk'.";
+  }
+  if (lower.includes("password should be at least")) {
+    return "Password minimal 6 karakter.";
+  }
+  if (lower.includes("unable to validate email")) {
+    return "Format email tidak valid. Periksa kembali alamat email kamu.";
+  }
+  return rawMessage;
+}
+
+export async function resendVerificationEmail(email: string): Promise<SupabaseAuthResult> {
+  if (!supabase || !isSupabaseConfigured) {
+    return {
+      ok: false,
+      errorCode: "not_configured",
+      message:
+        "Supabase belum dikonfigurasi. Isi VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY di .env.",
+    };
+  }
+
+  const emailRedirectTo =
+    typeof window !== "undefined" ? `${window.location.origin}/login` : undefined;
+
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.trim(),
+    options: {
+      ...(emailRedirectTo ? { emailRedirectTo } : {}),
+    },
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      errorCode: "auth_error",
+      message: formatAuthErrorMessage(error.message),
+    };
+  }
+
+  return {
+    ok: true,
+    message:
+      "Link verifikasi baru telah dikirim ke email kamu! Silakan cek kotak masuk atau folder spam.",
+  };
+}
+
 export async function signUpWithSupabase(
   email: string,
   password: string,
@@ -45,21 +105,30 @@ export async function signUpWithSupabase(
   if (!supabase || !isSupabaseConfigured) {
     return {
       ok: false,
+      errorCode: "not_configured",
       message:
         "Supabase belum dikonfigurasi. Isi VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY di .env.",
     };
   }
+
+  const emailRedirectTo =
+    typeof window !== "undefined" ? `${window.location.origin}/login` : undefined;
 
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
     options: {
       data: { name: name.trim() || "Bestie" },
+      ...(emailRedirectTo ? { emailRedirectTo } : {}),
     },
   });
 
   if (error) {
-    return { ok: false, message: error.message };
+    return {
+      ok: false,
+      errorCode: "auth_error",
+      message: formatAuthErrorMessage(error.message),
+    };
   }
 
   const displayName = name.trim() || email.split("@")[0] || "Bestie";
@@ -88,6 +157,7 @@ export async function signInWithSupabase(
   if (!supabase || !isSupabaseConfigured) {
     return {
       ok: false,
+      errorCode: "not_configured",
       message:
         "Supabase belum dikonfigurasi. Isi VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY di .env.",
     };
@@ -99,7 +169,11 @@ export async function signInWithSupabase(
   });
 
   if (error) {
-    return { ok: false, message: error.message };
+    return {
+      ok: false,
+      errorCode: "auth_error",
+      message: formatAuthErrorMessage(error.message),
+    };
   }
 
   const displayName =

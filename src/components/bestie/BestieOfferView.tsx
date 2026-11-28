@@ -58,13 +58,13 @@ export function BestieOfferView() {
     <div className="space-y-5 pb-4">
       {/* H-2 Renewal Alert */}
       {renewalAlert.show && (
-        <section className="rounded-3xl bg-gradient-to-r from-amber-500 to-orange-500 text-white p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="rounded-3xl bg-slate-900 text-white p-4 sm:p-5 border border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <BellRing className="w-5 h-5 shrink-0 mt-0.5" />
+            <BellRing className="w-5 h-5 shrink-0 mt-0.5 text-amber-300" />
             <div>
-              <p className="text-xs font-bold uppercase text-amber-100">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/20 mb-1">
                 Pengingat H-{renewalAlert.daysLeft}
-              </p>
+              </span>
               <p className="font-display font-extrabold text-base">
                 Bestie+ berakhir{" "}
                 {renewalAlert.daysLeft === 0 ? "hari ini" : `${renewalAlert.daysLeft} hari lagi`}
@@ -74,7 +74,7 @@ export function BestieOfferView() {
           <Button
             type="button"
             onClick={() => setCheckoutOpen(true)}
-            className="shrink-0 h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs"
+            className="shrink-0 h-10 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs"
           >
             Perpanjang via QRIS
           </Button>
@@ -111,7 +111,14 @@ export function BestieOfferView() {
             )}
           >
             <span>3 Bulan</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-orange-100 text-orange-600 font-extrabold">
+            <span
+              className={cn(
+                "text-[10px] px-1.5 py-0.5 rounded font-extrabold",
+                billingCycle === "quarterly"
+                  ? "bg-white/20 text-white"
+                  : "bg-slate-200 text-slate-700",
+              )}
+            >
               Hemat 33%
             </span>
           </button>
@@ -138,7 +145,7 @@ export function BestieOfferView() {
           <ul className="mt-4 space-y-2.5 text-sm text-slate-700 flex-1">
             {starterPlan.features.map((feat) => (
               <li key={feat} className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-mint shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                 <span>{feat}</span>
               </li>
             ))}
@@ -157,7 +164,7 @@ export function BestieOfferView() {
             ) : (
               <Link
                 to="/track"
-                className="block w-full py-3 rounded-2xl border border-brand-500 text-brand-600 font-bold text-sm text-center hover:bg-indigo-50 transition"
+                className="block w-full py-3 rounded-2xl border border-indigo-600 text-indigo-600 font-bold text-sm text-center hover:bg-indigo-50 transition"
               >
                 Lanjut Gratis
               </Link>
@@ -168,9 +175,9 @@ export function BestieOfferView() {
         {/* Bestie+ VIP */}
         <div className="rounded-3xl dy-vip-card text-white p-5 sm:p-6 flex flex-col shadow-lg">
           <div className="flex items-center justify-between gap-2">
-            <p className="font-bold text-sm text-emerald-300">DietYuk Bestie+ VIP</p>
+            <p className="font-bold text-sm text-indigo-300">DietYuk Bestie+ VIP</p>
             {isBestiePlus && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950">
+              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/10 text-amber-300">
                 <Crown className="w-3 h-3" /> AKTIF
               </span>
             )}
@@ -189,14 +196,14 @@ export function BestieOfferView() {
               {billingCycle === "monthly" ? "/ bulan" : "/ 3 bulan"}
             </span>
           </div>
-          <p className="mt-1 text-xs font-semibold text-emerald-400">
+          <p className="mt-1 text-xs font-semibold text-indigo-300">
             {bestiePlan.dailyEquivalentLabel}
           </p>
 
           <ul className="mt-4 space-y-2 text-sm text-slate-200 flex-1">
             {bestiePlan.features.map((feat) => (
               <li key={feat} className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
                 <span>{feat}</span>
               </li>
             ))}
@@ -206,7 +213,7 @@ export function BestieOfferView() {
             <Button
               type="button"
               onClick={() => setCheckoutOpen(true)}
-              className="w-full h-11 rounded-2xl bg-gradient-to-r from-violet-500 via-indigo-500 to-emerald-500 font-bold text-sm text-white hover:opacity-95"
+              className="w-full h-11 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-extrabold text-sm transition"
             >
               {isBestiePlus ? "Perpanjang via QRIS" : "Upgrade Bestie+ via QRIS"}
             </Button>

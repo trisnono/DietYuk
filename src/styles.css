@@ -40,17 +40,17 @@
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
 
-  /* DietYuk Brand Tokens (oklch) */
-  --color-brand-50: oklch(0.962 0.018 272.314);
-  --color-brand-100: oklch(0.93 0.034 272.788);
-  --color-brand-500: oklch(0.585 0.233 277.117);
-  --color-brand-600: oklch(0.511 0.262 276.966);
-  --color-brand-700: oklch(0.457 0.24 277.023);
-  --color-mint: oklch(0.696 0.17 162.48);
-  --color-wa: oklch(0.627 0.194 149.214);
-  --color-coral: oklch(0.705 0.213 47.604);
-  --color-amber-brand: oklch(0.769 0.188 70.08);
-  --color-vip-slate: oklch(0.208 0.042 265.755);
+  /* DietYuk Brand Tokens (oklch) - Clean & Unified Gen-Z Palette */
+  --color-brand-50: oklch(0.97 0.015 265);
+  --color-brand-100: oklch(0.94 0.03 265);
+  --color-brand-500: oklch(0.55 0.22 265);
+  --color-brand-600: oklch(0.48 0.24 265);
+  --color-brand-700: oklch(0.42 0.22 265);
+  --color-mint: oklch(0.65 0.16 160);
+  --color-wa: oklch(0.58 0.18 150);
+  --color-coral: oklch(0.65 0.19 35);
+  --color-amber-brand: oklch(0.75 0.16 75);
+  --color-vip-slate: oklch(0.18 0.03 265);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -165,11 +165,11 @@
 }
 
 .dy-grad {
-  background: linear-gradient(125deg, #6366f1 0%, #4f46e5 55%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
 }
 
 .dy-grad-text {
-  background: linear-gradient(105deg, #4f46e5 0%, #8b5cf6 55%, #10b981 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #4f46e5 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -177,9 +177,9 @@
 
 .dy-vip-card {
   background:
-    linear-gradient(#0f172a, #0f172a) padding-box,
-    linear-gradient(135deg, #8b5cf6, #10b981) border-box;
-  border: 2px solid transparent;
+    linear-gradient(#09090b, #09090b) padding-box,
+    linear-gradient(135deg, #4f46e5, #818cf8) border-box;
+  border: 1.5px solid transparent;
 }
 
 .dy-wa-bg {

@@ -44,7 +44,7 @@ const ROLE_OPTIONS: Array<{ id: UserProfile["activityRole"]; label: string }> = 
 ];
 
 export function OnboardingView({ onDone }: { onDone?: () => void }) {
-  const { db, completeOnboarding, enterDemoAsNadia } = useDietYuk();
+  const { db, completeOnboarding } = useDietYuk();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState(db.user.name || "Nadia");
@@ -83,20 +83,15 @@ export function OnboardingView({ onDone }: { onDone?: () => void }) {
     setCoords(res.coords);
   };
 
-  const handleQuickDemo = () => {
-    enterDemoAsNadia();
-    onDone?.();
-  };
-
   const activePersonaMeta = YUKIE_PERSONAS[selectedPersona];
 
   return (
-    <div className="min-h-dvh bg-gradient-to-br from-indigo-50 via-white to-emerald-50/60 flex items-center justify-center sm:p-6">
+    <div className="min-h-dvh bg-gradient-to-br from-indigo-50/50 via-white to-slate-50 flex items-center justify-center sm:p-6">
       <div className="w-full max-w-[460px] md:max-w-4xl lg:max-w-5xl min-h-dvh sm:min-h-[640px] bg-white sm:rounded-[2rem] sm:border sm:border-slate-200 sm:shadow-2xl sm:shadow-indigo-950/10 grid grid-cols-1 md:grid-cols-12 overflow-hidden relative">
         {/* Desktop/Tablet Left Brand Showcase Panel (md+) */}
         <aside className="hidden md:flex md:col-span-5 dy-grad text-white p-7 lg:p-9 flex-col justify-between relative overflow-hidden">
           <div className="pointer-events-none -top-16 -right-16 absolute w-56 h-56 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none bottom-0 -left-12 absolute w-48 h-48 rounded-full bg-emerald-400/20 blur-2xl" />
+          <div className="pointer-events-none bottom-0 -left-12 absolute w-48 h-48 rounded-full bg-indigo-300/20 blur-2xl" />
 
           <div className="relative z-10">
             <div className="flex items-center gap-2.5">
@@ -105,7 +100,7 @@ export function OnboardingView({ onDone }: { onDone?: () => void }) {
               </span>
               <div>
                 <span className="font-display font-extrabold text-xl">DietYuk</span>
-                <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-100 border border-emerald-300/30">
+                <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white border border-white/20">
                   with Yukie AI
                 </span>
               </div>
@@ -157,21 +152,9 @@ export function OnboardingView({ onDone }: { onDone?: () => void }) {
               <span className="hidden md:inline-block text-xs font-bold text-slate-500">
                 Setup Akun DietYuk
               </span>
-              <div className="flex items-center gap-3">
-                <Link
-                  to="/login"
-                  className="text-xs font-bold text-slate-700 hover:text-brand-600 underline"
-                >
-                  Masuk Google
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleQuickDemo}
-                  className="text-xs font-semibold text-brand-600 hover:underline"
-                >
-                  Pakai Akun Demo →
-                </button>
-              </div>
+              <Link to="/login" className="text-xs font-bold text-brand-600 hover:underline">
+                Masuk / Daftar
+              </Link>
             </div>
 
             <div className="mt-4 grid grid-cols-3 gap-2">

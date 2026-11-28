@@ -5,6 +5,12 @@ import type {
   YukiePersonaMeta,
 } from "@/types/dietyuk";
 
+export const ADMIN_EMAIL = "trisnono@gmail.com";
+
+export function isAuthorizedAdminEmail(email?: string | null): boolean {
+  return (email ?? "").trim().toLowerCase() === ADMIN_EMAIL;
+}
+
 export const YUKIE_PERSONAS: Record<YukiePersonaId, YukiePersonaMeta> = {
   bestie_suportif: {
     id: "bestie_suportif",
