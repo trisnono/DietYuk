@@ -33,7 +33,7 @@ export function LoginView() {
   const [resending, setResending] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
 
-  // Catch Supabase Auth redirect hash/query errors (e.g. otp_expired, access_denied)
+  // Catch Supabase Auth redirect hash/query errors
   useEffect(() => {
     if (typeof window === "undefined") return;
     const rawHash = window.location.hash || window.location.search;
@@ -49,7 +49,7 @@ export function LoginView() {
         setFeedback({
           ok: false,
           message:
-            "Link verifikasi email sudah kedaluwarsa atau sudah terpakai. Masukkan email kamu di bawah lalu klik 'Kirim Ulang Link Verifikasi', atau langsung login jika akun sudah aktif.",
+            "Tautan verifikasi email sudah kedaluwarsa atau tidak valid. Silakan klik tombol kirim ulang link baru di bawah atau langsung login.",
         });
       } else {
         setFeedback({
@@ -98,73 +98,70 @@ export function LoginView() {
   };
 
   return (
-    <div className="min-h-dvh bg-slate-50 flex items-center justify-center sm:p-6">
-      <div className="w-full max-w-[440px] md:max-w-4xl min-h-dvh sm:min-h-[560px] bg-white sm:rounded-[2rem] sm:border sm:border-slate-200 sm:shadow-xl grid grid-cols-1 md:grid-cols-12 overflow-hidden">
-        {/* Left Brand Showcase (Tablet/Desktop) */}
-        <aside className="hidden md:flex md:col-span-5 dy-grad text-white p-8 flex-col justify-between relative overflow-hidden">
-          <div className="pointer-events-none -top-16 -right-16 absolute w-56 h-56 rounded-full bg-white/10 blur-2xl" />
-          <div className="pointer-events-none bottom-0 -left-12 absolute w-48 h-48 rounded-full bg-indigo-300/20 blur-2xl" />
-
-          <div className="relative z-10">
+    <div className="min-h-dvh bg-white flex items-center justify-center sm:p-6 text-[#1A1A1A]">
+      <div className="w-full max-w-[440px] md:max-w-4xl min-h-dvh sm:min-h-[540px] bg-white sm:rounded-2xl sm:border sm:border-[#EDEDED] grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+        {/* Left Brand Showcase (Clean White & Line Icons) */}
+        <aside className="hidden md:flex md:col-span-5 bg-white border-r border-[#EDEDED] p-8 flex-col justify-between">
+          <div>
             <Link to="/" className="flex items-center gap-2.5">
-              <span className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-xs grid place-items-center font-display font-extrabold text-lg">
+              <span className="w-8 h-8 rounded-lg bg-[#5A8F6E] text-white font-display font-bold text-sm grid place-items-center shrink-0">
                 D
               </span>
               <div>
-                <span className="font-display font-extrabold text-xl block leading-none">
+                <span className="font-display font-bold text-lg tracking-tight text-[#1A1A1A] block leading-none">
                   DietYuk
                 </span>
-                <span className="text-[11px] text-indigo-100">with Yukie AI</span>
+                <span className="text-[11px] font-medium text-[#8A8A8A]">with Yukie AI</span>
               </div>
             </Link>
 
-            <h2 className="mt-8 font-display font-extrabold text-2xl lg:text-3xl leading-tight">
-              Makan Enak, Badan Enak, Bareng Bestie ✨
+            <h2 className="mt-12 font-display font-bold text-2xl lg:text-3xl leading-tight text-[#1A1A1A]">
+              Makan Enak, Badan Sehat, Tanpa Ribet
             </h2>
-            <p className="mt-3 text-sm text-indigo-100 leading-relaxed">
-              Nggak ada pantangan aneh-aneh atau hitung kalori bikin pusing. Cukup jepret piringmu
-              3x sehari, ditemenin Yukie AI biar kamu nggak berjuang sendirian.
+            <p className="mt-3 text-xs sm:text-sm text-[#8A8A8A] leading-relaxed">
+              Cukup 3 foto piring sehari untuk membangun kesadaran makan yang seimbang dan
+              berkelanjutan bersama teman.
             </p>
           </div>
 
-          <div className="relative z-10 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 p-3.5 flex items-center gap-2.5 text-xs">
-            <Flame className="w-5 h-5 text-amber-300 fill-amber-300 shrink-0" />
-            <span>Tetap boleh jajan boba & makan enak dengan porsi santai!</span>
+          <div className="rounded-xl border border-[#EDEDED] bg-white p-3.5 flex items-center gap-2.5 text-xs text-[#4A4A4A]">
+            <Flame className="w-4 h-4 text-[#8A8A8A] shrink-0 stroke-[1.75]" />
+            <span>Makan dengan sadar dan tenang tanpa perlu timbangan.</span>
           </div>
         </aside>
 
         {/* Right Email Auth Column */}
-        <div className="md:col-span-7 flex flex-col justify-between p-5 sm:p-8 lg:p-10">
+        <div className="md:col-span-7 flex flex-col justify-between p-6 sm:p-8 lg:p-10">
           <div className="flex items-center justify-between gap-2">
             <Link to="/" className="flex items-center gap-2 md:hidden">
-              <span className="dy-grad w-8 h-8 rounded-xl grid place-items-center text-white font-display font-extrabold text-sm">
+              <span className="w-7 h-7 rounded-lg bg-[#5A8F6E] text-white font-display font-bold text-xs grid place-items-center shrink-0">
                 D
               </span>
-              <span className="font-display font-extrabold text-base text-slate-900">DietYuk</span>
+              <span className="font-display font-bold text-base text-[#1A1A1A]">DietYuk</span>
             </Link>
-            <span className="text-xs font-semibold text-slate-500">Akun DietYuk</span>
+            <span className="text-xs text-[#8A8A8A]">Akun DietYuk</span>
           </div>
 
           <div className="my-6 space-y-5 max-w-md w-full mx-auto">
             {authUser ? (
-              <div className="rounded-3xl bg-emerald-50 border border-emerald-200 p-5 space-y-4 text-center">
-                <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 grid place-items-center">
-                  <CheckCircle2 className="w-8 h-8" />
+              <div className="rounded-2xl border border-[#EDEDED] bg-white p-6 space-y-4 text-center">
+                <div className="mx-auto w-12 h-12 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-[#5A8F6E] grid place-items-center">
+                  <CheckCircle2 className="w-6 h-6 stroke-[2]" />
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8A8A]">
                     SUDAH MASUK
                   </p>
-                  <h1 className="mt-1 font-display font-extrabold text-xl text-slate-900">
+                  <h1 className="mt-1 font-display font-bold text-xl text-[#1A1A1A]">
                     Akun Kamu Aktif
                   </h1>
-                  <p className="mt-1 text-xs text-slate-600">{authUser.email ?? authUser.id}</p>
+                  <p className="mt-1 text-xs text-[#8A8A8A]">{authUser.email ?? authUser.id}</p>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <Button
                     type="button"
                     onClick={() => void navigate({ to: "/" })}
-                    className="flex-1 h-11 rounded-2xl dy-grad text-white font-bold text-xs"
+                    className="flex-1 h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
                   >
                     Buka Beranda
                     <ArrowRight className="w-4 h-4" />
@@ -173,7 +170,7 @@ export function LoginView() {
                     type="button"
                     variant="outline"
                     onClick={() => void logout()}
-                    className="h-11 rounded-2xl border-rose-200 text-rose-600 font-bold text-xs"
+                    className="h-11 rounded-xl border-[#EDEDED] text-[#1A1A1A] font-semibold text-xs"
                   >
                     <LogOut className="w-4 h-4" />
                     Keluar
@@ -183,46 +180,38 @@ export function LoginView() {
             ) : (
               <>
                 <div className="space-y-1">
-                  <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900">
-                    Masuk ke DietYuk 👋
+                  <h1 className="font-display font-bold text-2xl text-[#1A1A1A]">
+                    Masuk ke DietYuk
                   </h1>
-                  <p className="text-xs sm:text-sm text-slate-500">
-                    Masuk atau buat akun baru pakai email & password kamu.
+                  <p className="text-xs text-[#8A8A8A]">
+                    Gunakan email dan password kamu untuk melanjutkan.
                   </p>
                 </div>
 
                 {!supabaseConfigured && (
-                  <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-                    Konfigurasi Supabase belum diisi. Pastikan <code>VITE_SUPABASE_URL</code> dan{" "}
-                    <code>VITE_SUPABASE_ANON_KEY</code> tersedia.
+                  <div className="rounded-xl border border-[#EDEDED] bg-white p-3 text-xs text-[#1A1A1A]">
+                    Konfigurasi Supabase belum diatur di file .env.
                   </div>
                 )}
 
                 {feedback && (
-                  <div
-                    className={cn(
-                      "rounded-2xl p-3.5 text-xs font-semibold border space-y-2",
-                      feedback.ok
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                        : "bg-rose-50 border-rose-200 text-rose-700",
-                    )}
-                  >
+                  <div className="rounded-xl p-3.5 text-xs font-medium border border-[#EDEDED] bg-[#F7F7F7] text-[#1A1A1A] space-y-2">
                     <p>{feedback.message}</p>
                     {feedback.message.toLowerCase().includes("verifikasi") && (
                       <button
                         type="button"
                         onClick={() => void handleResend()}
                         disabled={resending}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-indigo-700 font-bold hover:bg-slate-50 transition"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#EDEDED] text-[#1A1A1A] font-semibold hover:border-[#1A1A1A] transition"
                       >
-                        {resending ? "Mengirim ulang..." : "✉️ Kirim Ulang Link Verifikasi Baru"}
+                        {resending ? "Mengirim..." : "Kirim Ulang Link Verifikasi Baru"}
                       </button>
                     )}
                   </div>
                 )}
 
-                <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3">
-                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white border border-slate-200">
+                <div className="rounded-2xl border border-[#EDEDED] bg-white p-5 space-y-4">
+                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#F7F7F7] border border-[#EDEDED]">
                     <button
                       type="button"
                       onClick={() => {
@@ -230,8 +219,10 @@ export function LoginView() {
                         setFeedback(null);
                       }}
                       className={cn(
-                        "py-2 rounded-lg text-xs font-bold transition",
-                        authMode === "login" ? "dy-grad text-white" : "text-slate-600",
+                        "py-2 rounded-lg text-xs font-semibold transition",
+                        authMode === "login"
+                          ? "bg-[#1A1A1A] text-white"
+                          : "text-[#8A8A8A] hover:text-[#1A1A1A]",
                       )}
                     >
                       Masuk
@@ -243,23 +234,25 @@ export function LoginView() {
                         setFeedback(null);
                       }}
                       className={cn(
-                        "py-2 rounded-lg text-xs font-bold transition",
-                        authMode === "register" ? "dy-grad text-white" : "text-slate-600",
+                        "py-2 rounded-lg text-xs font-semibold transition",
+                        authMode === "register"
+                          ? "bg-[#1A1A1A] text-white"
+                          : "text-[#8A8A8A] hover:text-[#1A1A1A]",
                       )}
                     >
                       Daftar Baru
                     </button>
                   </div>
 
-                  <form onSubmit={(e) => void handleEmailSubmit(e)} className="space-y-2.5">
+                  <form onSubmit={(e) => void handleEmailSubmit(e)} className="space-y-3">
                     {authMode === "register" && (
                       <input
                         type="text"
                         required
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="Nama panggilan kamu"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
+                        placeholder="Nama lengkap kamu"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDEDED] bg-white text-xs text-[#1A1A1A] focus:outline-none focus:border-[#5A8F6E]"
                       />
                     )}
                     <input
@@ -267,8 +260,8 @@ export function LoginView() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Email kamu"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
+                      placeholder="Alamat email kamu"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDEDED] bg-white text-xs text-[#1A1A1A] focus:outline-none focus:border-[#5A8F6E]"
                     />
                     <input
                       type="password"
@@ -277,24 +270,20 @@ export function LoginView() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Password (minimal 6 karakter)"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDEDED] bg-white text-xs text-[#1A1A1A] focus:outline-none focus:border-[#5A8F6E]"
                     />
                     <Button
                       type="submit"
                       disabled={emailLoading}
-                      className="w-full h-11 rounded-xl dy-grad text-white font-bold text-sm shadow-md"
+                      className="w-full h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs transition"
                     >
-                      {authMode === "login" ? (
-                        <>
-                          <LogIn className="w-4 h-4" />
-                          {emailLoading ? "Memproses..." : "Masuk & Lanjutin Streak Seru 🔥"}
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-4 h-4" />
-                          {emailLoading ? "Menyiapkan..." : "Mulai Diet Seru Hari Ini 🚀"}
-                        </>
-                      )}
+                      {authMode === "login"
+                        ? emailLoading
+                          ? "Memproses..."
+                          : "Masuk ke Akun"
+                        : emailLoading
+                          ? "Menyiapkan..."
+                          : "Daftar Akun Baru"}
                     </Button>
                   </form>
                 </div>
@@ -302,9 +291,9 @@ export function LoginView() {
             )}
           </div>
 
-          <p className="text-[11px] text-slate-500 flex items-center justify-center gap-1.5 text-center">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            Data akun diamankan dengan Supabase Auth & Row Level Security.
+          <p className="text-[11px] text-[#8A8A8A] flex items-center justify-center gap-1.5 text-center">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#5A8F6E] shrink-0" />
+            Data akun dilindungi enkripsi Supabase Row Level Security.
           </p>
         </div>
       </div>

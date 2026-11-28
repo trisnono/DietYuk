@@ -40,42 +40,42 @@ export function AppShell({
   const initials = getUserInitials(db.user.name);
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900 overflow-x-hidden">
-      <div className="mx-auto w-full max-w-6xl lg:px-6 lg:py-6 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-6 items-start">
+    <div className="min-h-dvh bg-white text-[#1A1A1A] overflow-x-hidden">
+      <div className="mx-auto w-full max-w-6xl lg:px-6 lg:py-6 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-8 items-start">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col sticky top-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs p-4 min-h-[calc(100dvh-3rem)] justify-between">
-          <div className="space-y-5">
+        <aside className="hidden lg:flex flex-col sticky top-6 rounded-2xl bg-white border border-[#EDEDED] p-5 min-h-[calc(100dvh-3rem)] justify-between">
+          <div className="space-y-6">
             {/* App Brand */}
-            <Link to="/" className="flex items-center gap-2.5 px-1">
-              <span className="dy-grad w-9 h-9 rounded-xl grid place-items-center text-white font-display font-extrabold text-base shadow-sm shrink-0">
+            <Link to="/" className="flex items-center gap-3 px-1">
+              <span className="w-8 h-8 rounded-lg bg-[#5A8F6E] text-white font-display font-bold text-sm grid place-items-center shrink-0">
                 D
               </span>
               <div className="min-w-0">
-                <span className="font-display font-extrabold text-lg tracking-tight text-slate-900 block leading-none">
+                <span className="font-display font-bold text-base tracking-tight text-[#1A1A1A] block leading-none">
                   DietYuk
                 </span>
-                <span className="text-[11px] font-medium text-slate-500">with Yukie AI</span>
+                <span className="text-[11px] font-medium text-[#8A8A8A]">with Yukie AI</span>
               </div>
             </Link>
 
             {/* User Profile Pill */}
             <Link
               to="/profile"
-              className="rounded-2xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 p-3 flex items-center justify-between gap-2 transition"
+              className="rounded-xl bg-white hover:bg-[#F7F7F7] border border-[#EDEDED] p-3 flex items-center justify-between gap-2 transition"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-9 h-9 rounded-full dy-grad text-white font-display font-extrabold text-xs grid place-items-center shrink-0">
+                <span className="w-8 h-8 rounded-full bg-[#5A8F6E] text-white font-display font-bold text-xs grid place-items-center shrink-0">
                   {initials}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-slate-900 truncate">{db.user.name}</p>
-                  <p className="text-[11px] text-slate-500 truncate">
+                  <p className="text-xs font-bold text-[#1A1A1A] truncate">{db.user.name}</p>
+                  <p className="text-[11px] text-[#8A8A8A] truncate">
                     {isBestiePlus ? "Bestie+ VIP" : "Gratis"}
                   </p>
                 </div>
               </div>
-              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-slate-800 text-xs font-bold shrink-0">
-                <Flame className="w-3.5 h-3.5 fill-orange-500 text-orange-500" />
+              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] text-xs font-semibold shrink-0">
+                <Flame className="w-3.5 h-3.5 text-[#8A8A8A]" />
                 <span>{db.streak.currentStreak}</span>
               </div>
             </Link>
@@ -93,17 +93,17 @@ export function AppShell({
                       <Link
                         to={item.to}
                         className={cn(
-                          "flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition-all",
+                          "flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors",
                           isActive
-                            ? "dy-grad text-white font-bold shadow-sm"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80",
+                            ? "bg-[#5A8F6E]/10 text-[#5A8F6E] font-semibold"
+                            : "text-[#8A8A8A] hover:text-[#1A1A1A] hover:bg-[#F7F7F7]",
                         )}
                       >
                         <span className="flex items-center gap-3">
                           <Icon
                             className={cn(
-                              "w-4 h-4",
-                              item.to === "/bestie" && !isActive && "text-slate-500",
+                              "w-4 h-4 stroke-[1.75]",
+                              isActive ? "text-[#5A8F6E]" : "text-[#8A8A8A]",
                             )}
                           />
                           <span>{item.label}</span>
@@ -111,10 +111,10 @@ export function AppShell({
                         {item.badge && (
                           <span
                             className={cn(
-                              "text-[11px] font-bold px-2 py-0.5 rounded-full",
+                              "text-[11px] font-semibold px-2 py-0.5 rounded-full border",
                               isActive
-                                ? "bg-white text-indigo-700"
-                                : "bg-indigo-50 border border-indigo-100/60 text-indigo-700",
+                                ? "bg-white text-[#5A8F6E] border-[#5A8F6E]/20"
+                                : "bg-[#F7F7F7] text-[#8A8A8A] border-[#EDEDED]",
                             )}
                           >
                             {item.badge}
@@ -129,17 +129,17 @@ export function AppShell({
           </div>
 
           {/* Account & Role Footer */}
-          <div className="space-y-1 pt-3 border-t border-slate-100">
+          <div className="space-y-1 pt-3 border-t border-[#EDEDED]">
             <Link
               to="/login"
               className={cn(
-                "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition",
+                "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition",
                 pathname.startsWith("/login")
-                  ? "bg-indigo-50 text-indigo-700 font-bold"
-                  : "text-slate-600 hover:bg-slate-100",
+                  ? "bg-[#5A8F6E]/10 text-[#5A8F6E] font-semibold"
+                  : "text-[#8A8A8A] hover:text-[#1A1A1A] hover:bg-[#F7F7F7]",
               )}
             >
-              <LogIn className="w-4 h-4 text-indigo-600 shrink-0" />
+              <LogIn className="w-4 h-4 text-[#8A8A8A] shrink-0 stroke-[1.75]" />
               <span className="truncate">
                 {authUser ? `Akun (${authUser.email ?? db.user.name})` : "Masuk / Daftar"}
               </span>
@@ -149,13 +149,13 @@ export function AppShell({
               <Link
                 to="/admin"
                 className={cn(
-                  "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition",
+                  "w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition",
                   pathname.startsWith("/admin")
-                    ? "bg-slate-900 text-white font-bold"
-                    : "text-slate-600 hover:bg-slate-100",
+                    ? "bg-[#1A1A1A] text-white font-semibold"
+                    : "text-[#8A8A8A] hover:text-[#1A1A1A] hover:bg-[#F7F7F7]",
                 )}
               >
-                <Shield className="w-4 h-4 text-indigo-600 shrink-0" />
+                <Shield className="w-4 h-4 text-[#8A8A8A] shrink-0 stroke-[1.75]" />
                 <span>Admin Panel</span>
               </Link>
             )}
@@ -165,16 +165,16 @@ export function AppShell({
         {/* Main Content Column */}
         <div className="min-w-0 flex flex-col min-h-dvh lg:min-h-[calc(100dvh-3rem)]">
           {/* Clean Mobile Header (< lg) */}
-          <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+          <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#EDEDED] px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
             <Link to="/" className="flex items-center gap-2.5 min-w-0">
-              <span className="dy-grad w-8 h-8 rounded-xl grid place-items-center text-white font-display font-extrabold text-sm shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-[#5A8F6E] text-white font-display font-bold text-xs grid place-items-center shrink-0">
                 D
               </span>
               <div className="min-w-0">
-                <span className="font-display font-extrabold text-base tracking-tight text-slate-900 block leading-tight truncate">
+                <span className="font-display font-bold text-base tracking-tight text-[#1A1A1A] block leading-tight truncate">
                   {title ?? "DietYuk"}
                 </span>
-                <p className="text-[11px] text-slate-500 truncate">
+                <p className="text-[11px] text-[#8A8A8A] truncate">
                   {isBestiePlus ? "Bestie+ VIP" : "Gratis"}
                 </p>
               </div>
@@ -182,17 +182,17 @@ export function AppShell({
 
             <div className="flex items-center gap-2 shrink-0">
               <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-slate-800 text-xs font-bold"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] text-xs font-semibold"
                 title="Streak aktif"
               >
-                <Flame className="w-3.5 h-3.5 fill-orange-500 text-orange-500" />
+                <Flame className="w-3.5 h-3.5 text-[#8A8A8A]" />
                 <span>{db.streak.currentStreak}</span>
               </div>
 
               <Link
                 to="/profile"
                 title={authUser ? `Profil: ${db.user.fullName || db.user.name}` : "Profil Saya"}
-                className="w-8 h-8 rounded-full dy-grad text-white font-display font-extrabold text-xs grid place-items-center shadow-xs"
+                className="w-7 h-7 rounded-full bg-[#5A8F6E] text-white font-display font-bold text-xs grid place-items-center"
               >
                 {initials}
               </Link>
@@ -200,22 +200,22 @@ export function AppShell({
           </header>
 
           {/* Clean Desktop Header (lg+) */}
-          <header className="hidden lg:flex items-center justify-between gap-4 mb-5 px-1">
+          <header className="hidden lg:flex items-center justify-between gap-4 mb-6 px-1">
             <div>
-              <h1 className="font-display font-extrabold text-2xl tracking-tight text-slate-900">
+              <h1 className="font-display font-bold text-2xl tracking-tight text-[#1A1A1A]">
                 {title ?? "Beranda"}
               </h1>
-              <p className="text-xs text-slate-500">
-                Makan enak, badan enak, jepret 3x sehari bareng bestie ✨
+              <p className="text-xs text-[#8A8A8A] mt-0.5">
+                Makan enak, badan enak, jepret 3x sehari bareng bestie
               </p>
             </div>
 
             {!pathname.startsWith("/track") && (
               <Link
                 to="/track"
-                className="px-4 py-2 rounded-xl dy-grad text-white text-xs font-bold shadow-sm hover:opacity-95 transition inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-semibold transition inline-flex items-center gap-1.5"
               >
-                <Camera className="w-3.5 h-3.5" />
+                <Camera className="w-3.5 h-3.5 stroke-[1.75]" />
                 Jepret Foto ({progressRatioLabel})
               </Link>
             )}
@@ -236,41 +236,39 @@ export function AppShell({
           {!hideBottomNav && (
             <nav
               aria-label="Navigasi utama DietYuk"
-              className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
+              className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#EDEDED] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
             >
               <ul className="mx-auto max-w-lg grid grid-cols-6 items-center gap-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive =
                     item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
-                  const isCenterCamera = item.to === "/track";
 
                   return (
                     <li key={item.to}>
                       <Link
                         to={item.to}
                         className={cn(
-                          "relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-2xl text-[11px] font-semibold transition-all",
+                          "relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-[11px] font-medium transition-colors",
                           isActive
-                            ? isCenterCamera
-                              ? "text-white"
-                              : "text-brand-600 bg-indigo-50/90"
-                            : "text-slate-500 hover:text-slate-800 hover:bg-slate-100/70",
-                          isCenterCamera && isActive && "dy-grad shadow-md shadow-indigo-500/30",
+                            ? "text-[#5A8F6E] font-semibold"
+                            : "text-[#8A8A8A] hover:text-[#1A1A1A]",
                         )}
                       >
                         <div className="relative">
                           <Icon
                             className={cn(
-                              "w-5 h-5",
-                              item.to === "/bestie" && !isActive && "text-slate-500",
+                              "w-5 h-5 stroke-[1.75]",
+                              isActive ? "text-[#5A8F6E]" : "text-[#8A8A8A]",
                             )}
                           />
                           {item.badge && (
                             <span
                               className={cn(
-                                "absolute -top-1.5 -right-3 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full leading-tight",
-                                isActive ? "bg-white text-indigo-700" : "bg-indigo-600 text-white",
+                                "absolute -top-1.5 -right-3 text-[9px] font-bold px-1.5 py-0.2 rounded-full leading-tight border",
+                                isActive
+                                  ? "bg-[#5A8F6E] text-white border-transparent"
+                                  : "bg-[#F7F7F7] text-[#8A8A8A] border-[#EDEDED]",
                               )}
                             >
                               {item.badge}

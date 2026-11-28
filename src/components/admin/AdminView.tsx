@@ -58,46 +58,36 @@ export function AdminView() {
   };
 
   useEffect(() => {
-    if (isAdmin && supabaseConfigured && authUser) {
+    if (isAdmin && supabaseConfigured) {
       void loadRemoteAdminData();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin, supabaseConfigured, authUser?.id]);
+  }, [isAdmin, supabaseConfigured]);
 
   if (!isAdmin) {
     return (
-      <div className="max-w-lg mx-auto py-8">
-        <div className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4 text-center">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 grid place-items-center">
-            <Shield className="w-7 h-7" />
+      <div className="py-12 px-4 flex items-center justify-center text-[#1A1A1A]">
+        <div className="w-full max-w-md rounded-2xl bg-white border border-[#EDEDED] p-8 text-center space-y-4">
+          <div className="mx-auto w-12 h-12 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] grid place-items-center">
+            <Shield className="w-6 h-6 stroke-[1.75]" />
           </div>
           <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-              AKSES TERBATAS
-            </span>
-            <h1 className="mt-2 font-display font-extrabold text-xl text-slate-900">
-              Hanya Khusus Admin
-            </h1>
-            <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-              Halaman Admin hanya dapat diakses menggunakan akun <b>{ADMIN_EMAIL}</b>.
+            <h1 className="font-display font-bold text-xl text-[#1A1A1A]">Akses Admin Dibatasi</h1>
+            <p className="mt-2 text-xs text-[#8A8A8A] leading-relaxed">
+              Halaman ini dikhususkan untuk email pemilik aplikasi (
+              <code className="text-[#1A1A1A]">{ADMIN_EMAIL}</code>).
             </p>
-            {authUser?.email && (
-              <p className="mt-1.5 text-xs text-slate-500">
-                Akun aktif saat ini: <b>{authUser.email}</b>
-              </p>
-            )}
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2 pt-2">
             <Link
               to="/login"
-              className="flex-1 py-2.5 px-4 rounded-xl dy-grad text-xs font-bold text-white text-center transition"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-xs font-semibold text-white text-center transition"
             >
               Masuk Akun Admin
             </Link>
             <Link
               to="/"
-              className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 text-center transition"
+              className="flex-1 py-2.5 px-4 rounded-xl border border-[#EDEDED] text-xs font-semibold text-[#1A1A1A] text-center hover:bg-[#F7F7F7] transition"
             >
               Kembali ke Beranda
             </Link>
@@ -119,8 +109,8 @@ export function AdminView() {
     }
     setAdminNotice(
       status === "paid"
-        ? `✅ Order QRIS ${order.id} disetujui lunas & akun ${order.userName} di-upgrade ke Bestie+!`
-        : `⏰ Order QRIS ${order.id} ditandai kedaluwarsa.`,
+        ? `Order ${order.id} disetujui lunas untuk ${order.userName}.`
+        : `Order ${order.id} ditandai kedaluwarsa.`,
     );
   };
 
@@ -130,7 +120,7 @@ export function AdminView() {
     if (supabaseConfigured && authUser) {
       await adminUpdateMemberInSupabase(member.id, { planTier: nextPlan });
     }
-    setAdminNotice(`🔄 Paket ${member.name} diubah menjadi ${nextPlan.toUpperCase()}.`);
+    setAdminNotice(`Paket ${member.name} diubah menjadi ${nextPlan.toUpperCase()}.`);
   };
 
   const handleToggleMemberRole = async (member: AdminMemberRecord) => {
@@ -139,7 +129,7 @@ export function AdminView() {
     if (supabaseConfigured && authUser) {
       await adminUpdateMemberInSupabase(member.id, { role: nextRole });
     }
-    setAdminNotice(`🛡️ Role ${member.name} diubah menjadi ${nextRole.toUpperCase()}.`);
+    setAdminNotice(`Role ${member.name} diubah menjadi ${nextRole.toUpperCase()}.`);
   };
 
   const handleBroadcast = (e: FormEvent) => {
@@ -147,26 +137,26 @@ export function AdminView() {
     if (!broadcastInput.trim()) return;
     adminBroadcastMessage(broadcastInput);
     setBroadcastInput("");
-    setAdminNotice("📢 Pengumuman resmi Admin Yukie terkirim ke Group Chat Bestie+!");
+    setAdminNotice("Pengumuman resmi Admin terkirim ke Group Chat.");
   };
 
   const bestieCount = members.filter((m) => m.planTier === "bestie_plus").length;
   const pendingQrisCount = orders.filter((o) => o.status === "pending").length;
 
   return (
-    <div className="space-y-5 pb-4">
+    <div className="space-y-6 pb-6 text-[#1A1A1A]">
       {/* Admin Hero Header */}
-      <section className="rounded-3xl bg-slate-900 text-white p-5 shadow-lg">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-500/25 text-indigo-200 border border-indigo-400/40">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              ADMIN PANEL • DIETYUK HQ
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#5A8F6E]" />
+              ADMIN PANEL
             </span>
-            <h1 className="mt-1.5 font-display font-extrabold text-xl sm:text-2xl">
-              Halo, {db.user.name} 🛡️
+            <h1 className="mt-1 font-display font-bold text-xl sm:text-2xl text-[#1A1A1A]">
+              Halo, {db.user.name}
             </h1>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-[#8A8A8A] mt-0.5">
               Kelola verifikasi pembayaran QRIS, member Bestie+, dan moderasi komunitas.
             </p>
           </div>
@@ -178,116 +168,110 @@ export function AdminView() {
                 size="sm"
                 disabled={loadingRemote}
                 onClick={() => void loadRemoteAdminData()}
-                className="h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold"
+                className="h-9 rounded-xl border border-[#EDEDED] bg-white hover:bg-[#F7F7F7] text-[#1A1A1A] text-xs font-semibold"
               >
-                <RefreshCw className={cn("w-3.5 h-3.5", loadingRemote && "animate-spin")} />
-                Refresh Supabase
+                <RefreshCw
+                  className={cn("w-3.5 h-3.5 stroke-[1.75]", loadingRemote && "animate-spin")}
+                />
+                Refresh
               </Button>
             )}
           </div>
         </div>
 
         {/* KPI Grid */}
-        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div className="rounded-2xl bg-slate-800/90 border border-slate-700 p-3">
-            <p className="text-[11px] text-slate-400 font-bold">Total Member</p>
-            <p className="mt-0.5 font-display font-extrabold text-xl">{members.length}</p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+          <div className="rounded-xl border border-[#EDEDED] p-4 bg-white">
+            <p className="text-xs text-[#8A8A8A]">Total Member</p>
+            <p className="mt-1 font-display font-bold text-2xl text-[#1A1A1A]">{members.length}</p>
           </div>
-          <div className="rounded-2xl bg-slate-800/90 border border-slate-700 p-3">
-            <p className="text-[11px] text-emerald-300 font-bold">Member Bestie+</p>
-            <p className="mt-0.5 font-display font-extrabold text-xl text-emerald-400">
-              {bestieCount}
-            </p>
+          <div className="rounded-xl border border-[#EDEDED] p-4 bg-white">
+            <p className="text-xs text-[#8A8A8A]">Member Bestie+</p>
+            <p className="mt-1 font-display font-bold text-2xl text-[#5A8F6E]">{bestieCount}</p>
           </div>
-          <div className="rounded-2xl bg-slate-800/90 border border-slate-700 p-3">
-            <p className="text-[11px] text-amber-300 font-bold">QRIS Pending</p>
-            <p className="mt-0.5 font-display font-extrabold text-xl text-amber-400">
+          <div className="rounded-xl border border-[#EDEDED] p-4 bg-white">
+            <p className="text-xs text-[#8A8A8A]">QRIS Pending</p>
+            <p className="mt-1 font-display font-bold text-2xl text-[#1A1A1A]">
               {pendingQrisCount}
             </p>
           </div>
-          <div className="rounded-2xl bg-slate-800/90 border border-slate-700 p-3">
-            <p className="text-[11px] text-indigo-300 font-bold">Agenda Diet Bareng</p>
-            <p className="mt-0.5 font-display font-extrabold text-xl">{db.sessions.length}</p>
+          <div className="rounded-xl border border-[#EDEDED] p-4 bg-white">
+            <p className="text-xs text-[#8A8A8A]">Agenda Diet Bareng</p>
+            <p className="mt-1 font-display font-bold text-2xl text-[#1A1A1A]">
+              {db.sessions.length}
+            </p>
           </div>
         </div>
 
         {adminNotice && (
-          <div className="mt-3 rounded-xl bg-emerald-500/20 border border-emerald-400/30 px-3 py-2 text-xs font-semibold text-emerald-200">
+          <div className="p-3 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-xs font-medium text-[#1A1A1A]">
             {adminNotice}
           </div>
         )}
       </section>
 
-      {/* Admin Sub-Navigation Tabs */}
-      <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200 shadow-xs">
+      {/* Admin Tabs */}
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F7F7F7] border border-[#EDEDED]">
         <button
           type="button"
           onClick={() => setTab("qris")}
           className={cn(
-            "py-2.5 px-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5",
-            tab === "qris" ? "dy-grad text-white shadow-sm" : "text-slate-600",
+            "py-2 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5",
+            tab === "qris" ? "bg-white text-[#1A1A1A] border border-[#EDEDED]" : "text-[#8A8A8A]",
           )}
         >
-          <QrCode className="w-4 h-4 shrink-0" />
-          <span className="truncate">Verifikasi QRIS</span>
+          <QrCode className="w-3.5 h-3.5 stroke-[1.75]" />
+          <span>Verifikasi QRIS</span>
         </button>
         <button
           type="button"
           onClick={() => setTab("members")}
           className={cn(
-            "py-2.5 px-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5",
-            tab === "members" ? "dy-grad text-white shadow-sm" : "text-slate-600",
+            "py-2 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5",
+            tab === "members"
+              ? "bg-white text-[#1A1A1A] border border-[#EDEDED]"
+              : "text-[#8A8A8A]",
           )}
         >
-          <Users className="w-4 h-4 shrink-0" />
-          <span className="truncate">Member & Role</span>
+          <Users className="w-3.5 h-3.5 stroke-[1.75]" />
+          <span>Member & Role</span>
         </button>
         <button
           type="button"
           onClick={() => setTab("moderation")}
           className={cn(
-            "py-2.5 px-2 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5",
-            tab === "moderation" ? "dy-grad text-white shadow-sm" : "text-slate-600",
+            "py-2 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5",
+            tab === "moderation"
+              ? "bg-white text-[#1A1A1A] border border-[#EDEDED]"
+              : "text-[#8A8A8A]",
           )}
         >
-          <MessageCircle className="w-4 h-4 shrink-0" />
-          <span className="truncate">Moderasi Circle</span>
+          <MessageCircle className="w-3.5 h-3.5 stroke-[1.75]" />
+          <span>Moderasi</span>
         </button>
       </div>
 
-      {/* TAB 1: QRIS ORDER VERIFICATION */}
+      {/* TAB 1: QRIS */}
       {tab === "qris" && (
         <section className="space-y-3">
           {orders.map((order) => (
             <div
               key={order.id}
-              className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="rounded-2xl bg-white border border-[#EDEDED] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-mono text-xs font-extrabold text-brand-700">
-                    {order.id}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase",
-                      order.status === "paid" && "bg-emerald-100 text-emerald-700",
-                      order.status === "pending" && "bg-amber-100 text-amber-700",
-                      order.status === "expired" && "bg-rose-100 text-rose-700",
-                    )}
-                  >
+                  <span className="font-mono text-xs font-bold text-[#1A1A1A]">{order.id}</span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
                     {order.status}
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-brand-700">
-                    QRIS ONLY
-                  </span>
                 </div>
-                <p className="text-sm font-extrabold text-slate-900">
+                <p className="text-sm font-bold text-[#1A1A1A]">
                   {order.userName} • {formatIdr(order.amountIdr)} (
                   {order.planCycle === "monthly" ? "Bulanan" : "3 Bulan"})
                 </p>
-                <p className="text-[11px] text-slate-500">
-                  Dibuat: {new Date(order.createdAt).toLocaleString("id-ID")}
+                <p className="text-[11px] text-[#8A8A8A]">
+                  {new Date(order.createdAt).toLocaleString("id-ID")}
                 </p>
               </div>
 
@@ -297,19 +281,17 @@ export function AdminView() {
                     type="button"
                     size="sm"
                     onClick={() => void handleOrderStatus(order, "paid")}
-                    className="h-9 px-3 rounded-xl bg-mint hover:bg-emerald-600 text-white font-bold text-xs"
+                    className="h-9 px-3 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Approve Lunas
+                    Setujui Lunas
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
                     onClick={() => void handleOrderStatus(order, "expired")}
-                    className="h-9 px-3 rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-xs"
+                    className="h-9 px-3 rounded-xl border-[#EDEDED] text-[#1A1A1A] hover:bg-[#F7F7F7] font-semibold text-xs"
                   >
-                    <XCircle className="w-3.5 h-3.5" />
                     Expired
                   </Button>
                 </div>
@@ -319,61 +301,44 @@ export function AdminView() {
         </section>
       )}
 
-      {/* TAB 2: MEMBERS & ROLE MANAGEMENT */}
+      {/* TAB 2: MEMBERS */}
       {tab === "members" && (
         <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {members.map((m) => (
             <div
               key={m.id}
-              className="rounded-3xl bg-white border border-slate-200 p-4 flex flex-col justify-between gap-3"
+              className="rounded-2xl bg-white border border-[#EDEDED] p-5 flex flex-col justify-between gap-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-10 h-10 rounded-xl bg-indigo-50 grid place-items-center text-xl shrink-0">
-                    {m.avatarEmoji}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-display font-extrabold text-sm text-slate-900 truncate">
-                      {m.name}
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      {m.city} • 🔥 {m.currentStreak} hari
-                    </p>
-                  </div>
+                <div>
+                  <p className="font-bold text-sm text-[#1A1A1A]">{m.name}</p>
+                  <p className="text-xs text-[#8A8A8A]">
+                    {m.city} • Streak {m.currentStreak} hari
+                  </p>
                 </div>
-                <span
-                  className={cn(
-                    "text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase shrink-0",
-                    m.role === "admin"
-                      ? "bg-indigo-100 text-brand-700"
-                      : "bg-slate-100 text-slate-600",
-                  )}
-                >
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
                   {m.role}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#EDEDED]">
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   onClick={() => void handleToggleMemberPlan(m)}
                   className={cn(
-                    "h-8 rounded-xl text-xs font-bold",
-                    m.planTier === "bestie_plus"
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                      : "border-slate-200 text-slate-700",
+                    "h-8 rounded-xl text-xs font-semibold border-[#EDEDED]",
+                    m.planTier === "bestie_plus" ? "text-[#5A8F6E]" : "text-[#1A1A1A]",
                   )}
                 >
-                  <Crown className="w-3.5 h-3.5" />
-                  {m.planTier === "bestie_plus" ? "Bestie+ Aktif" : "Starter (Upgrade)"}
+                  {m.planTier === "bestie_plus" ? "Bestie+ Aktif" : "Starter"}
                 </Button>
 
                 <button
                   type="button"
                   onClick={() => void handleToggleMemberRole(m)}
-                  className="text-[11px] font-bold text-brand-600 hover:underline"
+                  className="text-xs font-semibold text-[#8A8A8A] hover:text-[#1A1A1A]"
                 >
                   {m.role === "admin" ? "Jadikan User" : "Jadikan Admin"}
                 </button>
@@ -383,54 +348,54 @@ export function AdminView() {
         </section>
       )}
 
-      {/* TAB 3: CIRCLE BROADCAST & MODERATION */}
+      {/* TAB 3: MODERATION */}
       {tab === "moderation" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <section className="lg:col-span-6 space-y-4">
             <form
               onSubmit={handleBroadcast}
-              className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3"
+              className="rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-3"
             >
-              <h2 className="font-display font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
-                <Megaphone className="w-4 h-4 text-brand-600" />
-                Broadcast Pengumuman ke Group Chat Bestie+
+              <h2 className="font-display font-bold text-sm text-[#1A1A1A] flex items-center gap-1.5">
+                <Megaphone className="w-4 h-4 text-[#8A8A8A] stroke-[1.75]" />
+                Broadcast Pesan ke Circle
               </h2>
               <textarea
                 rows={3}
                 value={broadcastInput}
                 onChange={(e) => setBroadcastInput(e.target.value)}
-                placeholder="Misal: 📊 Weekly Collage minggu ini sudah meluncur ke WA masing-masing ya!"
-                className="w-full px-3 py-2.5 rounded-2xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                placeholder="Tulis pengumuman resmi admin..."
+                className="w-full px-3 py-2.5 rounded-xl border border-[#EDEDED] text-xs focus:outline-none focus:border-[#5A8F6E]"
               />
               <Button
                 type="submit"
-                className="w-full h-10 rounded-xl dy-grad text-white font-bold text-xs"
+                className="w-full h-10 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
               >
-                Kirim sebagai Admin Yukie 🛡️
+                Kirim Pengumuman
               </Button>
             </form>
 
-            <div className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-2.5">
-              <h3 className="font-display font-extrabold text-sm text-slate-900">
+            <div className="rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-3">
+              <h3 className="font-display font-bold text-sm text-[#1A1A1A]">
                 Pesan Group Chat ({db.circleMessages.length})
               </h3>
-              <div className="space-y-2 max-h-[300px] overflow-y-auto">
+              <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
                 {db.circleMessages.map((msg) => (
                   <div
                     key={msg.id}
-                    className="rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-start justify-between gap-2 text-xs"
+                    className="rounded-xl border border-[#EDEDED] p-3 flex items-start justify-between gap-2 text-xs"
                   >
-                    <div className="min-w-0">
-                      <p className="font-bold text-slate-800">
-                        {msg.senderEmoji} {msg.senderName} • {msg.timestamp}
+                    <div>
+                      <p className="font-semibold text-[#1A1A1A]">
+                        {msg.senderName} • {msg.timestamp}
                       </p>
-                      <p className="text-slate-600 mt-0.5">{msg.text}</p>
+                      <p className="text-[#8A8A8A] mt-0.5">{msg.text}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => adminDeleteCircleMessage(msg.id)}
                       title="Hapus pesan"
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 shrink-0"
+                      className="p-1 rounded-md text-[#8A8A8A] hover:text-[#1A1A1A]"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -440,29 +405,29 @@ export function AdminView() {
             </div>
           </section>
 
-          <section className="lg:col-span-6 rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3">
-            <h2 className="font-display font-extrabold text-sm text-slate-900">
-              Moderasi Agenda Diet Bareng ({db.sessions.length})
+          <section className="lg:col-span-6 rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-3">
+            <h2 className="font-display font-bold text-sm text-[#1A1A1A]">
+              Agenda Diet Bareng ({db.sessions.length})
             </h2>
-            <div className="space-y-2.5">
+            <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
               {db.sessions.map((ses) => (
                 <div
                   key={ses.id}
-                  className="rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-start justify-between gap-3 text-xs"
+                  className="rounded-xl border border-[#EDEDED] p-3 flex items-start justify-between gap-3 text-xs"
                 >
                   <div>
-                    <p className="font-extrabold text-slate-900">{ses.title}</p>
-                    <p className="text-slate-500 mt-0.5">
-                      {ses.location} • 👥 {ses.participantCount} ikut
+                    <p className="font-bold text-[#1A1A1A]">{ses.title}</p>
+                    <p className="text-[#8A8A8A] mt-0.5">
+                      {ses.location} • {ses.participantCount} ikut
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => adminDeleteChallenge(ses.id)}
                     title="Hapus agenda"
-                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 shrink-0"
+                    className="p-1 rounded-md text-[#8A8A8A] hover:text-[#1A1A1A]"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ))}

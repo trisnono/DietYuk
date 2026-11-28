@@ -1,17 +1,19 @@
 import { Link } from "@tanstack/react-router";
 import {
+  Apple,
   ArrowRight,
   Bot,
   Camera,
-  CheckCircle2,
+  Check,
+  Coffee,
   Crown,
   Flame,
   HelpCircle,
+  Moon,
   Scale,
   Sparkles,
-  TrendingDown,
   Users,
-  Zap,
+  Utensils,
 } from "lucide-react";
 
 import {
@@ -27,40 +29,67 @@ import { shouldShowRenewalReminder } from "@/services/dietyuk-db";
 import type { MissionSlot } from "@/types/dietyuk";
 
 const SLOT_ORDER: MissionSlot[] = ["pagi", "siang", "malam"];
-const SLOT_INFO: Record<MissionSlot, { emoji: string; name: string; waktu: string }> = {
-  pagi: { emoji: "🍳", name: "Sarapan Segar", waktu: "Pagi" },
-  siang: { emoji: "🥗", name: "Makan Siang Asyik", waktu: "Siang" },
-  malam: { emoji: "🍲", name: "Makan Malam Santai", waktu: "Malam" },
+const SLOT_CONFIG: Record<
+  MissionSlot,
+  { name: string; waktu: string; icon: typeof Coffee; estCalories: number }
+> = {
+  pagi: { name: "Sarapan", waktu: "Pagi", icon: Coffee, estCalories: 420 },
+  siang: { name: "Makan Siang", waktu: "Siang", icon: Utensils, estCalories: 640 },
+  malam: { name: "Makan Malam", waktu: "Malam", icon: Moon, estCalories: 540 },
 };
 
-const SERVICES = [
+const EXPLORE_SERVICES = [
   {
     title: "Jepret Piring 3x Sehari",
-    desc: "Foto makananmu dalam 5 detik. Tanpa stres timbang porsi, tetap sadar makan enak.",
+    desc: "Foto makanan dalam 5 detik. Tanpa stres timbang porsi, tetap sadar makan enak.",
     icon: Camera,
     badge: "Metode Asyik",
     href: "/track",
   },
   {
     title: "Teman WhatsApp Yukie AI",
-    desc: "Pengingat ramah pas jam makan, kasih masukan santai kayak chat sama sahabat sendiri.",
+    desc: "Pengingat pas jam makan, masukan santai seperti ngobrol bareng teman.",
     icon: Bot,
     badge: "Yukie AI",
     href: "/yukie",
   },
   {
     title: "Circle Olahraga Santai",
-    desc: "Temukan teman jalan sore atau workout tipis-tipis di kotamu tanpa dihakimi.",
+    desc: "Temukan teman jalan sore atau workout ringan di kotamu tanpa dihakimi.",
     icon: Users,
-    badge: "Anti Sendirian",
+    badge: "Komunitas",
     href: "/circle",
   },
   {
-    title: "Streak Anti Gagal",
-    desc: "Kumpulin api streak harianmu! Ada fitur jeda mingguan kalo lagi pengen libur santai.",
+    title: "Streak Tanpa Tekanan",
+    desc: "Bangun konsistensi harian dengan opsi jeda santai saat butuh istirahat.",
     icon: Flame,
-    badge: "Bikin Nagih",
+    badge: "Kebiasaan",
     href: "/bestie",
+  },
+];
+
+const CURATED_PROGRAMS = [
+  {
+    id: "clean-eating-santai",
+    title: "Clean Eating Santai",
+    duration: "14 Hari",
+    desc: "Fokus pada porsi seimbang, serat tinggi, dan hidrasi teratur tanpa pantangan ketat.",
+    category: "Pemula",
+  },
+  {
+    id: "mindful-portions",
+    title: "Porsi Sadar & Kenyang",
+    duration: "21 Hari",
+    desc: "Latihan mengenali rasa lapar alami dan tetap bisa makan menu favorit bersama teman.",
+    category: "Gaya Hidup",
+  },
+  {
+    id: "jalan-santai-rutin",
+    title: "Jalan 6.000 Langkah",
+    duration: "30 Hari",
+    desc: "Aktivitas fisik ringan setelah makan untuk menjaga kestabilan energi harian.",
+    category: "Aktivitas",
   },
 ];
 
@@ -68,32 +97,27 @@ const FAQS = [
   {
     id: "faq-1",
     q: "Masih boleh makan nasi padang atau jajan boba nggak?",
-    a: "Boleh banget! Di DietYuk nggak ada makanan musuh. Kuncinya porsi santai & sadar piring, jadi kamu tetap bisa nongkrong asyik bareng teman.",
+    a: "Boleh banget. Di DietYuk tidak ada makanan terlarang. Kuncinya porsi sadar dan mindful, jadi kamu tetap bisa menikmati momen bersama teman.",
   },
   {
     id: "faq-2",
-    q: "Kenapa cuma modal 3 foto sehari tanpa hitung kalori ribet?",
-    a: "Karena nimbang makanan dan ngetik gramasi setiap hari itu bikin capek mental. Lewat 3 jepretan piring, otakmu otomatis mindful tanpa rasa tertekan.",
+    q: "Kenapa cukup modal 3 foto sehari tanpa hitung kalori rumit?",
+    a: "Karena menimbang makanan dan mencatat gramasi setiap hari memicu stres. Lewat 3 foto piring, kesadaran makan terbangun secara alami dan berkelanjutan.",
   },
   {
     id: "faq-3",
-    q: "Gimana cara Yukie AI nemenin di WhatsApp?",
-    a: "Yukie bakal nge-chat ramah pas jam makan dengan link 1-klik buka kamera. Begitu 3 piringmu beres, Yukie otomatis berhenti biar waktu istirahatmu tenang.",
+    q: "Bagaimana cara Yukie AI mendampingi di WhatsApp?",
+    a: "Yukie mengirimkan sapaan ramah pada jam makan dengan tautan langsung membuka kamera. Begitu 3 piring tuntas, pengingat berhenti.",
   },
   {
     id: "faq-4",
-    q: "Apa serunya gabung Diet Bareng?",
-    a: "Kamu bisa ketemu circle jalan santai CFD atau gym pemula di kotamu. Semuanya suportif, anti-judge, dan tujuannya have fun bareng!",
+    q: "Apa manfaat bergabung di Circle Diet Bareng?",
+    a: "Kamu bisa terhubung dengan teman jalan santai atau olahraga ringan di kotamu dengan suasana yang suportif dan tanpa penghakiman.",
   },
   {
     id: "faq-5",
-    q: "Foto piring makananku aman & privat nggak?",
-    a: "Sangat aman dan privat! Foto kamu cuma bisa dilihat sama kamu sendiri dan dilindungi enkripsi database Supabase.",
-  },
-  {
-    id: "faq-6",
-    q: "Gimana cara langganan Bestie+?",
-    a: "Cukup sekali scan QRIS (GoPay, ShopeePay, BCA, dll). Tanpa kartu kredit dan tanpa potong saldo diam-diam!",
+    q: "Apakah data foto dan profil tersimpan aman?",
+    a: "Sangat aman. Data piring dan catatan kesehatan kamu bersifat privat, hanya dapat diakses oleh akun kamu dengan enkripsi Supabase RLS.",
   },
 ];
 
@@ -109,151 +133,174 @@ export function DashboardView() {
     SLOT_ORDER.find((slot) => !activeDay.missions[slot].completed) ?? null;
 
   const getGreetingHeadline = () => {
-    if (completedMissionsCount === 3)
-      return "Piring hari ini tuntas! Perut kenyang, hati senang 🎉";
-    if (nextSlot === "malam") return "Makan malam santai dulu yuk, jangan lupa dijepret ya 🌙";
-    if (nextSlot === "siang") return "Udah masuk jam makan siang nih, mau makan apa hari ini? ☀️";
-    return "Pagi bestie! Awali hari dengan sarapan yang bikin happy 🌅";
+    if (completedMissionsCount === 3) return "Piring hari ini tuntas. Istirahat yang cukup ya";
+    if (nextSlot === "malam") return "Waktunya makan malam santai, yuk catat piringmu";
+    if (nextSlot === "siang") return "Sudah masuk jam makan siang, mau makan apa hari ini?";
+    return "Selamat pagi, awali hari dengan sarapan bergizi";
   };
 
   const getButtonText = () => {
-    if (completedMissionsCount === 3) return "Cek Piring Enak Hari Ini";
-    if (nextSlot === "malam") return "Jepret Makan Malam Santai Sekarang 🍲";
-    if (nextSlot === "siang") return "Jepret Makan Siang Asyik Sekarang 🥗";
-    return "Jepret Sarapan Segar Sekarang 🍳";
+    if (completedMissionsCount === 3) return "Lihat Riwayat Piring Hari Ini";
+    if (nextSlot === "malam") return "Jepret Makan Malam";
+    if (nextSlot === "siang") return "Jepret Makan Siang";
+    return "Jepret Sarapan";
   };
 
+  const isProfileComplete = Boolean(
+    db.user.heightCm && db.user.weightKg && db.user.targetWeightKg && db.user.goal,
+  );
+
   return (
-    <div className="space-y-4 sm:space-y-5 pb-4">
-      {/* H-2 Subscription Renewal Reminder Banner */}
+    <div className="space-y-6 pb-6 text-[#1A1A1A]">
+      {/* Profil Belum Lengkap Banner (Sage Green Button) */}
+      {!isProfileComplete && (
+        <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="font-display font-bold text-base text-[#1A1A1A]">
+              Lengkapi Profil Kesehatan Kamu
+            </h3>
+            <p className="text-xs text-[#8A8A8A]">
+              Isi data tinggi, berat badan, dan target untuk menghitung kebutuhan kalori harianmu
+              secara akurat.
+            </p>
+          </div>
+          <Link
+            to="/onboarding"
+            className="shrink-0 px-4 py-2.5 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-semibold transition text-center"
+          >
+            Ayo Lengkapi Profil
+          </Link>
+        </section>
+      )}
+
+      {/* Subscription Renewal Reminder (Apple Health Clean Style) */}
       {renewalAlert.show && (
-        <section className="rounded-3xl bg-slate-900 text-white p-4 sm:p-5 border border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/20 mb-1">
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] mb-1.5">
               Pengingat Perpanjangan H-{renewalAlert.daysLeft}
             </span>
-            <p className="font-display font-extrabold text-sm sm:text-base">
+            <p className="font-display font-bold text-sm text-[#1A1A1A]">
               Paket Bestie+ berakhir{" "}
               {renewalAlert.daysLeft === 0 ? "hari ini" : `${renewalAlert.daysLeft} hari lagi`}.
+            </p>
+            <p className="text-xs text-[#8A8A8A] mt-0.5">
+              Lanjutkan akses pendampingan WhatsApp Yukie AI tanpa jeda.
             </p>
           </div>
           <Link
             to="/bestie"
-            className="shrink-0 px-4 py-2 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold text-center transition"
+            className="shrink-0 px-4 py-2 rounded-xl border border-[#EDEDED] hover:bg-[#F7F7F7] text-[#1A1A1A] text-xs font-semibold text-center transition"
           >
             Perpanjang QRIS
           </Link>
         </section>
       )}
 
-      {/* 1. Header Ringkas & Human */}
-      <section className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-full dy-grad text-white font-display font-extrabold text-sm grid place-items-center shrink-0">
+      {/* 1. Header Ringkas: Clean White & Monochrome Streak */}
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-full bg-[#5A8F6E] text-white font-display font-bold text-sm grid place-items-center shrink-0">
             {initials}
           </div>
           <div className="min-w-0">
-            <p className="text-xs text-slate-500 truncate">
-              Hai, <span className="font-semibold text-slate-800">{db.user.name}</span> •{" "}
+            <p className="text-xs text-[#8A8A8A] truncate">
+              Hai, <span className="font-semibold text-[#1A1A1A]">{db.user.name}</span> •{" "}
               {db.user.city}
             </p>
-            <h2 className="font-display font-extrabold text-lg text-slate-900 leading-tight truncate">
+            <h2 className="font-display font-bold text-lg sm:text-xl text-[#1A1A1A] leading-tight truncate mt-0.5">
               {getGreetingHeadline()}
             </h2>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200/80 text-slate-800 text-xs font-bold">
-            <Flame className="w-4 h-4 fill-orange-500 text-orange-500" />
+          {/* Badge Streak: Abu-abu dengan teks hitam */}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] text-xs font-semibold">
+            <Flame className="w-3.5 h-3.5 text-[#8A8A8A] stroke-[1.75]" />
             {db.streak.currentStreak} Hari Beruntun
           </span>
         </div>
       </section>
 
-      {/* Target Kalori & Progress Berat Badan (Live Health Sync) */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      {/* 2. Target Kalori & Progress Berat Badan (Clean Metrics) */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Target Kalori Harian Card */}
-        <div className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
-          <div className="space-y-1">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+        <div className="rounded-2xl bg-white border border-[#EDEDED] p-5 flex items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-semibold text-[#8A8A8A] uppercase tracking-wider block">
               Target Kalori Harian
             </span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-display font-extrabold text-2xl text-slate-900">
+            <div className="flex items-baseline gap-2">
+              <span className="font-display font-bold text-3xl text-[#1A1A1A]">
                 {db.user.dailyCalorieTarget ?? 1600}
               </span>
-              <span className="text-xs font-bold text-emerald-600">kkal / hari</span>
+              <span className="text-xs font-semibold text-[#5A8F6E]">kkal / hari</span>
             </div>
-            <p className="text-[11px] text-slate-500">Porsi seimbang tanpa ribet timbang gramasi</p>
+            <p className="text-xs text-[#8A8A8A]">
+              Kebutuhan energi harian berdasarkan profil tubuhmu
+            </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100/80 text-emerald-600 grid place-items-center shrink-0">
-            <Flame className="w-6 h-6" />
+          <div className="w-11 h-11 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] grid place-items-center shrink-0">
+            <Utensils className="w-5 h-5 text-[#8A8A8A] stroke-[1.75]" />
           </div>
         </div>
 
         {/* Progress Berat Badan Card */}
-        <div className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
-          <div className="space-y-1">
+        <div className="rounded-2xl bg-white border border-[#EDEDED] p-5 flex items-center justify-between gap-4">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-[11px] font-semibold text-[#8A8A8A] uppercase tracking-wider block">
                 Progres Berat Badan
               </span>
               {db.user.bmi && (
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
                   BMI {db.user.bmi}
                 </span>
               )}
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="font-display font-extrabold text-2xl text-slate-900">
-                {db.user.weightKg ?? 58} kg
+              <span className="font-display font-bold text-3xl text-[#1A1A1A]">
+                {db.user.weightKg ?? 58}
               </span>
-              <span className="text-xs font-semibold text-slate-400">
+              <span className="text-xs text-[#8A8A8A]">kg</span>
+              <span className="text-xs font-medium text-[#8A8A8A] ml-1">
                 → Target {db.user.targetWeightKg ?? 52} kg
               </span>
             </div>
             <Link
               to="/profile"
-              className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1"
+              className="text-xs font-semibold text-[#5A8F6E] hover:underline inline-flex items-center gap-1"
             >
               Update Berat di Profil &rarr;
             </Link>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200/80 text-slate-700 grid place-items-center shrink-0">
-            <Scale className="w-6 h-6 text-emerald-600" />
+          <div className="w-11 h-11 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] grid place-items-center shrink-0">
+            <Scale className="w-5 h-5 text-[#8A8A8A] stroke-[1.75]" />
           </div>
         </div>
       </section>
 
-      {/* 2. Kartu Piring Hari Ini (Clean, Real Human Copy, Eye Catching) */}
-      <section className="rounded-3xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between gap-2">
+      {/* 3. Card "Makan Hari Ini": Line Icons Hitam-Putih & Angka Kalori Besar */}
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 sm:p-6 space-y-5">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <h3 className="font-display font-extrabold text-lg text-slate-900">
-              Piring Enak Hari Ini 🍽️
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Cukup jepret 3x pas makan. Nasi padang, ayam geprek, atau es boba tetep sah dinikmati!
+            <h3 className="font-display font-bold text-lg text-[#1A1A1A]">Makan Hari Ini</h3>
+            <p className="text-xs text-[#8A8A8A] mt-0.5">
+              Catat 3 foto piring utama untuk menjaga konsistensi tanpa perlu timbangan.
             </p>
           </div>
-          <span
-            className={cn(
-              "font-display font-extrabold text-xs px-3 py-1 rounded-full shrink-0",
-              completedMissionsCount === 3
-                ? "bg-emerald-50 border border-emerald-200 text-emerald-700"
-                : "bg-indigo-50 border border-indigo-100 text-indigo-700",
-            )}
-          >
+          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] shrink-0">
             {completedMissionsCount} dari 3 Foto
           </span>
         </div>
 
-        {/* 3 Food Slots */}
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+        {/* 3 Food Slots with Thin Line Icons */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {SLOT_ORDER.map((slot) => {
             const mission = activeDay.missions[slot];
-            const info = SLOT_INFO[slot];
+            const cfg = SLOT_CONFIG[slot];
+            const Icon = cfg.icon;
             const isCompleted = mission.completed;
             const isNext = slot === nextSlot;
 
@@ -263,95 +310,164 @@ export function DashboardView() {
                 to="/track"
                 search={{ slot }}
                 className={cn(
-                  "rounded-2xl p-3.5 sm:p-4 border text-center transition flex flex-col items-center justify-between min-h-[110px]",
+                  "rounded-xl p-4 border text-left transition-colors flex flex-col justify-between min-h-[130px] bg-white",
                   isCompleted
-                    ? "bg-emerald-50/50 border-emerald-200 text-slate-900"
+                    ? "border-[#5A8F6E]/40"
                     : isNext
-                      ? "bg-indigo-50/40 border-indigo-400 text-slate-900 ring-2 ring-indigo-500/15"
-                      : "bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300",
+                      ? "border-[#1A1A1A]"
+                      : "border-[#EDEDED] hover:border-[#8A8A8A]",
                 )}
               >
-                <div className="flex items-center justify-between w-full text-[11px] font-bold text-slate-500">
-                  <span>{info.waktu}</span>
-                  {isCompleted && <span className="text-emerald-600 text-xs">✓</span>}
-                </div>
-
-                <div className="my-1.5 text-2xl">
+                <div className="flex items-center justify-between w-full">
+                  <div className="w-8 h-8 rounded-lg bg-[#F7F7F7] border border-[#EDEDED] grid place-items-center text-[#1A1A1A]">
+                    <Icon className="w-4 h-4 stroke-[1.75]" />
+                  </div>
                   {isCompleted ? (
-                    (mission.photoEmoji ?? info.emoji)
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5A8F6E]">
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                      Tercatat
+                    </span>
                   ) : (
-                    <span className="opacity-75">{info.emoji}</span>
+                    <span className="text-[11px] font-medium text-[#8A8A8A]">+ Foto</span>
                   )}
                 </div>
 
-                <div>
-                  <p className="text-xs font-bold text-slate-800 leading-tight">{info.name}</p>
-                  <span
-                    className={cn(
-                      "text-[10px] font-extrabold block mt-0.5",
-                      isCompleted
-                        ? "text-emerald-700"
-                        : isNext
-                          ? "text-indigo-600"
-                          : "text-slate-400",
-                    )}
-                  >
-                    {isCompleted ? "Tercatat" : "+ Foto"}
-                  </span>
+                <div className="mt-3">
+                  <p className="text-xs font-medium text-[#8A8A8A]">{cfg.waktu}</p>
+                  <p className="text-sm font-bold text-[#1A1A1A]">{cfg.name}</p>
+                  <p className="font-display font-bold text-lg text-[#1A1A1A] mt-1">
+                    ~{cfg.estCalories}{" "}
+                    <span className="text-[11px] font-normal text-[#8A8A8A]">kkal</span>
+                  </p>
                 </div>
               </Link>
             );
           })}
         </div>
 
-        {/* Big Human Primary Action Button */}
+        {/* Tombol Utama Hijau Sage */}
         <Link
           to="/track"
           search={{ slot: nextSlot ?? undefined }}
-          className="w-full py-3.5 px-4 rounded-2xl dy-grad text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm hover:opacity-95 transition"
+          className="w-full py-3.5 px-4 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
         >
-          <Camera className="w-4 h-4" />
+          <Camera className="w-4 h-4 stroke-[1.75]" />
           <span>{getButtonText()}</span>
-          <ArrowRight className="w-4 h-4" />
+          <ArrowRight className="w-4 h-4 stroke-[1.75]" />
         </Link>
       </section>
 
-      {/* 3. Catatan Teman Diet dari Yukie (Warm, Friendly, Zero AI Slop) */}
-      <section className="rounded-3xl bg-slate-100/70 border border-slate-200/90 p-4 sm:p-5 flex items-start gap-3.5">
-        <div className="w-10 h-10 rounded-2xl bg-white border border-slate-200 grid place-items-center text-xl shrink-0 shadow-xs">
-          {persona.emoji}
+      {/* 4. Card "Mulai Jelajahi DietYuk": Putih Polos, Border Tipis, Line Icons */}
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 sm:p-6 space-y-4">
+        <div>
+          <h3 className="font-display font-bold text-lg text-[#1A1A1A]">Mulai Jelajahi DietYuk</h3>
+          <p className="text-xs text-[#8A8A8A] mt-0.5">
+            Fitur pendukung untuk membantumu hidup sehat tanpa rasa terbebani.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          {EXPLORE_SERVICES.map((srv) => {
+            const Icon = srv.icon;
+            return (
+              <Link
+                key={srv.title}
+                to={srv.href}
+                className="p-4 rounded-xl border border-[#EDEDED] bg-white hover:border-[#1A1A1A] transition flex flex-col justify-between gap-3 group"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="w-8 h-8 rounded-lg bg-[#F7F7F7] border border-[#EDEDED] grid place-items-center text-[#1A1A1A]">
+                    <Icon className="w-4 h-4 stroke-[1.75]" />
+                  </span>
+                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#8A8A8A]">
+                    {srv.badge}
+                  </span>
+                </div>
+                <div>
+                  <h4 className="font-display font-bold text-sm text-[#1A1A1A] transition-colors">
+                    {srv.title}
+                  </h4>
+                  <p className="text-xs text-[#8A8A8A] mt-1 leading-relaxed">{srv.desc}</p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 5. Card "Program Pilihan": Putih Polos, Filter Soft/Muted */}
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="font-display font-bold text-lg text-[#1A1A1A]">Program Pilihan</h3>
+            <p className="text-xs text-[#8A8A8A] mt-0.5">
+              Panduan terstruktur untuk membiasakan ritme makan yang seimbang.
+            </p>
+          </div>
+          <span className="text-xs text-[#8A8A8A] font-medium">3 Program Aktif</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          {CURATED_PROGRAMS.map((prog) => (
+            <div
+              key={prog.id}
+              className="p-4 rounded-xl border border-[#EDEDED] bg-white flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-center justify-between text-xs text-[#8A8A8A]">
+                <span>{prog.category}</span>
+                <span className="font-medium text-[#1A1A1A]">{prog.duration}</span>
+              </div>
+              <div>
+                <h4 className="font-display font-bold text-sm text-[#1A1A1A]">{prog.title}</h4>
+                <p className="text-xs text-[#8A8A8A] mt-1 leading-relaxed">{prog.desc}</p>
+              </div>
+              <div className="pt-2 border-t border-[#EDEDED]">
+                <Link
+                  to="/track"
+                  className="text-xs font-semibold text-[#5A8F6E] hover:underline inline-flex items-center gap-1"
+                >
+                  Ikuti Program &rarr;
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 6. Catatan Pendamping dari Yukie AI (Clean White) */}
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 flex items-start gap-3.5">
+        <div className="w-10 h-10 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] grid place-items-center text-sm font-bold text-[#1A1A1A] shrink-0">
+          AI
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-xs font-bold text-slate-900">{persona.name}</p>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-slate-200">
-              Teman Dietmu
+            <p className="text-xs font-bold text-[#1A1A1A]">{persona.name}</p>
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#F7F7F7] text-[#8A8A8A] border border-[#EDEDED]">
+              Pendamping Diet
             </span>
           </div>
-          <p className="mt-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <p className="mt-1.5 text-xs sm:text-sm text-[#4A4A4A] leading-relaxed">
             {completedMissionsCount === 3
-              ? "Hari ini keren banget, 3 piring udah tercatat rapi! Istirahat yang cukup ya biar metabolisme tetap optimal. 🌟"
+              ? "Hari ini 3 piring sudah tercatat rapi. Istirahat yang cukup agar metabolisme tubuh tetap optimal."
               : nextSlot === "malam"
-                ? "Makan malam santai aja, nggak usah takut nasi. Kuncinya makan sebelum jam 8 malam dan minum air putih segelas dulu."
+                ? "Makan malam santai saja, utamakan porsi yang nyaman dan minum air putih sebelum tidur."
                 : nextSlot === "siang"
-                  ? "Kalau makan di luar, pilih yang ada sayur dan lauk berprotein. Santai aja, nggak ada makanan yang dilarang!"
-                  : "Mulai pagimu dengan sarapan ringan dan air hangat. Nggak perlu diet menyiksa buat dapet hasil yang konsisten!"}
+                  ? "Pilih menu makan siang dengan sayur dan protein seimbang agar energimu terjaga sampai sore."
+                  : "Awali hari dengan sarapan bergizi dan segelas air putih. Konsistensi kecil menghasilkan perubahan besar."}
           </p>
         </div>
       </section>
 
-      {/* 4. Konsistensi Minggu Ini (Sederhana, Bersih, Manusiawi) */}
-      <section className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 space-y-3">
+      {/* 7. Perjalanan Minggu Ini (Minimalist Dots / Day Pills) */}
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-display font-extrabold text-base text-slate-900">
-            Perjalanan Minggu Ini
-          </h3>
-          <span className="text-xs font-semibold text-slate-500">
-            Rekor: <b className="text-slate-800">{db.streak.longestStreak} hari</b>
+          <h3 className="font-display font-bold text-base text-[#1A1A1A]">Perjalanan Minggu Ini</h3>
+          <span className="text-xs text-[#8A8A8A]">
+            Rekor: <b className="text-[#1A1A1A]">{db.streak.longestStreak} hari</b>
           </span>
         </div>
 
-        <div className="grid grid-cols-6 sm:grid-cols-6 gap-2">
+        <div className="grid grid-cols-6 gap-2">
           {db.days.slice(0, 6).map((day) => {
             const isToday = day.dayNumber === activeDay.dayNumber;
             const isCompleted = day.status === "completed";
@@ -360,21 +476,34 @@ export function DashboardView() {
               <div
                 key={day.dayNumber}
                 className={cn(
-                  "p-2.5 rounded-2xl border text-center transition flex flex-col items-center gap-1",
+                  "p-3 rounded-xl border text-center transition flex flex-col items-center gap-1 bg-white",
                   isCompleted
-                    ? "bg-emerald-50/60 border-emerald-200 text-slate-900"
+                    ? "border-[#5A8F6E]/50"
                     : isToday
-                      ? "bg-indigo-50/60 border-indigo-400 text-indigo-900 ring-2 ring-indigo-500/15"
-                      : "bg-slate-50 border-slate-200 text-slate-500 opacity-80",
+                      ? "border-[#1A1A1A]"
+                      : "border-[#EDEDED] opacity-60",
                 )}
               >
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Hari {day.dayNumber}
+                <span className="text-[10px] font-medium text-[#8A8A8A]">Hari {day.dayNumber}</span>
+                <span className="text-xs font-bold my-0.5">
+                  {isCompleted ? (
+                    <Check className="w-4 h-4 text-[#5A8F6E] inline stroke-[2.5]" />
+                  ) : isToday ? (
+                    <span className="w-2 h-2 rounded-full bg-[#1A1A1A] inline-block" />
+                  ) : (
+                    <span className="w-2 h-2 rounded-full bg-[#EDEDED] inline-block" />
+                  )}
                 </span>
-                <span className="text-base my-0.5">
-                  {isCompleted ? "✅" : isToday ? "📸" : "⏳"}
-                </span>
-                <span className="text-[10px] font-extrabold">
+                <span
+                  className={cn(
+                    "text-[10px] font-medium",
+                    isCompleted
+                      ? "text-[#5A8F6E]"
+                      : isToday
+                        ? "text-[#1A1A1A] font-bold"
+                        : "text-[#8A8A8A]",
+                  )}
+                >
                   {isCompleted ? "Selesai" : isToday ? "Hari Ini" : "Nanti"}
                 </span>
               </div>
@@ -383,112 +512,18 @@ export function DashboardView() {
         </div>
       </section>
 
-      {/* 5. Menu Pendukung (Diet Bareng & Bestie+) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 dy-scroll-fade dy-delay-1">
-        <Link
-          to="/circle"
-          className="rounded-3xl bg-white border border-slate-200/90 p-4 hover:border-slate-300 hover:bg-slate-50/50 transition flex items-center justify-between gap-3 shadow-xs"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-slate-100 border border-slate-200/80 grid place-items-center text-slate-800 shrink-0">
-              <Users className="w-5 h-5 text-indigo-600" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold text-slate-900 truncate">Diet Bareng</p>
-              <p className="text-xs text-slate-500 truncate">
-                Cari teman lari atau gym santai di {db.user.city}
-              </p>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-        </Link>
-
-        <Link
-          to="/bestie"
-          className="rounded-3xl bg-slate-900 text-white p-4 hover:bg-slate-800 transition flex items-center justify-between gap-3 shadow-xs"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-2xl bg-white/10 grid place-items-center text-amber-300 shrink-0">
-              <Crown className="w-5 h-5" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold truncate">
-                {isBestiePlus ? "Bestie+ VIP Aktif" : "Upgrade Bestie+"}
-              </p>
-              <p className="text-xs text-slate-300 truncate">
-                {isBestiePlus
-                  ? "Pengingat WA & Streak Freeze"
-                  : "Pengingat WA & Komunitas Eksklusif"}
-              </p>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-300 shrink-0" />
-        </Link>
-      </div>
-
-      {/* 6. Layanan & Fitur DietYuk (Eye-Catching & Scroll Animated) */}
-      <section className="rounded-3xl bg-white border border-slate-200/90 p-5 sm:p-6 space-y-4 shadow-xs dy-scroll-fade dy-delay-2">
+      {/* 8. FAQ Accordion (Clean Minimalist) */}
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-100 mb-1">
-              Kenapa DietYuk Beda? ✨
-            </span>
-            <h3 className="font-display font-extrabold text-lg text-slate-900">
-              Semua Jadi Ringan Kalo Bareng-Bareng 🌿
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Cara santai yang bikin perjalanan sehatmu anti bosen dan anti ribet.
-            </p>
-          </div>
-          <Sparkles className="w-5 h-5 text-indigo-600 shrink-0" />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          {SERVICES.map((srv, idx) => {
-            const Icon = srv.icon;
-            return (
-              <Link
-                key={srv.title}
-                to={srv.href}
-                className={cn(
-                  "p-4 rounded-2xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-indigo-300 transition flex flex-col justify-between gap-3 group dy-scroll-fade",
-                  idx === 1 && "dy-delay-1",
-                  idx === 2 && "dy-delay-2",
-                  idx === 3 && "dy-delay-3",
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="w-9 h-9 rounded-xl bg-white border border-slate-200 grid place-items-center text-indigo-600 shadow-2xs group-hover:scale-105 transition-transform">
-                    <Icon className="w-4 h-4" />
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">
-                    {srv.badge}
-                  </span>
-                </div>
-                <div>
-                  <h4 className="font-display font-extrabold text-sm text-slate-900 group-hover:text-indigo-600 transition-colors">
-                    {srv.title}
-                  </h4>
-                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">{srv.desc}</p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 7. FAQ / Tanya Jawab (Accordion Interaktif) */}
-      <section className="rounded-3xl bg-white border border-slate-200/90 p-5 sm:p-6 space-y-4 shadow-xs dy-scroll-fade dy-delay-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200 mb-1">
-              FAQ • Tanya Jawab
-            </span>
-            <h3 className="font-display font-extrabold text-lg text-slate-900">
+            <h3 className="font-display font-bold text-lg text-[#1A1A1A]">
               Pertanyaan yang Sering Ditanyakan
             </h3>
+            <p className="text-xs text-[#8A8A8A] mt-0.5">
+              Jawaban seputar metode mindful eating dan cara kerja DietYuk.
+            </p>
           </div>
-          <HelpCircle className="w-5 h-5 text-slate-400 shrink-0" />
+          <HelpCircle className="w-5 h-5 text-[#8A8A8A] stroke-[1.75] shrink-0" />
         </div>
 
         <Accordion type="single" collapsible className="w-full space-y-2 pt-1">
@@ -496,12 +531,12 @@ export function DashboardView() {
             <AccordionItem
               key={faq.id}
               value={faq.id}
-              className="border border-slate-200 rounded-2xl px-4 py-1 data-[state=open]:bg-slate-50/70 transition-colors"
+              className="border border-[#EDEDED] rounded-xl px-4 py-1 data-[state=open]:bg-white transition-colors"
             >
-              <AccordionTrigger className="text-left font-display font-bold text-xs sm:text-sm text-slate-800 hover:no-underline hover:text-indigo-600">
+              <AccordionTrigger className="text-left font-display font-semibold text-xs sm:text-sm text-[#1A1A1A] hover:no-underline hover:text-[#5A8F6E]">
                 {faq.q}
               </AccordionTrigger>
-              <AccordionContent className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1 pb-3">
+              <AccordionContent className="text-xs sm:text-sm text-[#4A4A4A] leading-relaxed pt-1 pb-3">
                 {faq.a}
               </AccordionContent>
             </AccordionItem>

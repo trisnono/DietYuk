@@ -3,16 +3,14 @@ import {
   BellOff,
   BellRing,
   Camera,
+  Check,
   CheckCircle2,
   Crown,
-  Flame,
   Lock,
   Moon,
   PauseCircle,
   PlayCircle,
   ShieldCheck,
-  Sparkles,
-  Target,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -23,9 +21,9 @@ import { getNextIncompleteSlot } from "@/services/dietyuk-db";
 import type { MissionSlot, YukiePersonaId } from "@/types/dietyuk";
 
 const SLOT_LABELS: Record<MissionSlot, string> = {
-  pagi: "Pagi • Fuel Up",
-  siang: "Siang • Balanced & Move",
-  malam: "Malam • Mindful Closing",
+  pagi: "Sarapan",
+  siang: "Makan Siang",
+  malam: "Makan Malam",
 };
 
 export function YukieView() {
@@ -52,19 +50,19 @@ export function YukieView() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-5 pb-2">
+    <div className="space-y-6 pb-6 text-[#1A1A1A]">
       {/* Simple Status Banner */}
-      <section className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-wa">
-            Yukie AI • Pengingat WhatsApp
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8A8A]">
+            Yukie AI • Pendamping WhatsApp
           </span>
-          <h2 className="mt-0.5 font-display font-extrabold text-lg sm:text-xl text-slate-900">
+          <h2 className="mt-0.5 font-display font-bold text-lg text-[#1A1A1A]">
             {db.yukie.isPaused ? "Pengingat Sedang Dijeda" : "Pengingat Otomatis Aktif"}
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Nomor terdaftar: <b className="text-slate-700">{db.user.whatsappNumber}</b> • Berhenti
-            otomatis saat 3/3 selesai.
+          <p className="text-xs text-[#8A8A8A] mt-0.5">
+            Nomor: <b className="text-[#1A1A1A]">{db.user.whatsappNumber}</b> • Pengingat berhenti
+            otomatis saat 3/3 foto selesai.
           </p>
         </div>
 
@@ -72,36 +70,34 @@ export function YukieView() {
           type="button"
           onClick={() => updateYukieSettings({ isPaused: !db.yukie.isPaused })}
           className={cn(
-            "px-4 py-2.5 rounded-2xl text-xs font-bold inline-flex items-center justify-center gap-2 transition shrink-0",
+            "px-4 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition shrink-0",
             db.yukie.isPaused
-              ? "bg-emerald-500 text-white hover:bg-emerald-600"
-              : "bg-slate-100 text-slate-700 hover:bg-slate-200",
+              ? "bg-[#5A8F6E] hover:bg-[#4B785D] text-white"
+              : "border border-[#EDEDED] hover:bg-[#F7F7F7] text-[#1A1A1A]",
           )}
         >
           {db.yukie.isPaused ? (
             <>
-              <PlayCircle className="w-4 h-4" />
-              Aktifkan Lagi
+              <PlayCircle className="w-4 h-4 stroke-[1.75]" />
+              Aktifkan Kembali
             </>
           ) : (
             <>
-              <PauseCircle className="w-4 h-4" />
+              <PauseCircle className="w-4 h-4 stroke-[1.75]" />
               Jeda Sementara
             </>
           )}
         </button>
       </section>
 
-      {/* Clean 2-Column Layout: Settings Left, Live Preview Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+      {/* 2-Column: Settings Left, Live Preview Right */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-6 space-y-4">
-          {/* 1. Persona Switcher */}
-          <section className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3">
+          {/* Persona Switcher */}
+          <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display font-extrabold text-base text-slate-900">
-                Gaya Bahasa Yukie
-              </h2>
-              <span className="text-xs text-slate-500">
+              <h2 className="font-display font-bold text-base text-[#1A1A1A]">Gaya Bahasa Yukie</h2>
+              <span className="text-xs text-[#8A8A8A]">
                 {isBestiePlus ? "Semua aktif" : "1 gratis"}
               </span>
             </div>
@@ -116,49 +112,43 @@ export function YukieView() {
                     type="button"
                     onClick={() => selectYukiePersona(pid)}
                     className={cn(
-                      "p-3 rounded-2xl border text-left transition",
+                      "p-3 rounded-xl border text-left transition bg-white",
                       active
-                        ? "border-brand-600 bg-indigo-50 ring-2 ring-brand-500/20"
-                        : "border-slate-200 bg-white hover:border-slate-300",
+                        ? "border-[#5A8F6E] bg-[#5A8F6E]/5 text-[#1A1A1A]"
+                        : "border-[#EDEDED] text-[#8A8A8A] hover:border-[#1A1A1A]",
                     )}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-2xl">{p.emoji}</span>
+                      <span className="text-xs font-bold text-[#1A1A1A]">{p.name}</span>
                       {p.isVipOnly ? (
-                        <span className="inline-flex items-center gap-0.5 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-slate-900 text-amber-300">
-                          {isBestiePlus ? (
-                            <Crown className="w-2.5 h-2.5" />
-                          ) : (
-                            <Lock className="w-2.5 h-2.5" />
-                          )}
+                        <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
                           VIP
                         </span>
                       ) : (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#5A8F6E]">
                           Gratis
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-xs font-extrabold text-slate-900">{p.name}</p>
-                    <p className="mt-0.5 text-[11px] text-slate-500 leading-snug">{p.tagline}</p>
+                    <p className="mt-1 text-[11px] text-[#8A8A8A] leading-snug">{p.tagline}</p>
                   </button>
                 );
               })}
             </div>
           </section>
 
-          {/* 2. Quiet Hours */}
-          <section className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3">
+          {/* Quiet Hours */}
+          <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-2xl bg-indigo-50 text-brand-600 grid place-items-center shrink-0">
-                  <Moon className="w-5 h-5" />
+                <span className="w-9 h-9 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] grid place-items-center shrink-0">
+                  <Moon className="w-4 h-4 stroke-[1.75]" />
                 </span>
                 <div>
-                  <h2 className="font-display font-extrabold text-sm sm:text-base text-slate-900">
+                  <h2 className="font-display font-bold text-sm sm:text-base text-[#1A1A1A]">
                     Jam Hening ({db.yukie.quietHoursStart}–{db.yukie.quietHoursEnd})
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#8A8A8A]">
                     Tidak mengirim pesan saat jam istirahat malam.
                   </p>
                 </div>
@@ -170,54 +160,53 @@ export function YukieView() {
                   updateYukieSettings({ quietHoursEnabled: !db.yukie.quietHoursEnabled })
                 }
                 className={cn(
-                  "px-3.5 py-1.5 rounded-full text-xs font-bold border transition shrink-0",
+                  "px-3 py-1.5 rounded-full text-xs font-semibold border transition shrink-0",
                   db.yukie.quietHoursEnabled
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : "bg-slate-100 text-slate-600 border-slate-200",
+                    ? "bg-[#5A8F6E] text-white border-[#5A8F6E]"
+                    : "bg-[#F7F7F7] text-[#8A8A8A] border-[#EDEDED]",
                 )}
               >
                 {db.yukie.quietHoursEnabled ? "Aktif" : "Nonaktif"}
               </button>
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-              <span className="text-slate-500 flex items-center gap-1.5">
+            <div className="pt-2 border-t border-[#EDEDED] flex items-center justify-between text-xs">
+              <span className="text-[#8A8A8A] flex items-center gap-1.5">
                 {canSendReminder ? (
-                  <BellRing className="w-3.5 h-3.5 text-wa" />
+                  <BellRing className="w-3.5 h-3.5 text-[#5A8F6E] stroke-[1.75]" />
                 ) : (
-                  <BellOff className="w-3.5 h-3.5 text-amber-600" />
+                  <BellOff className="w-3.5 h-3.5 text-[#8A8A8A] stroke-[1.75]" />
                 )}
                 Pratinjau pesan:
               </span>
               <button
                 type="button"
                 onClick={() => setPreviewQuietMode((v) => !v)}
-                className="font-bold text-brand-600 hover:underline"
+                className="font-semibold text-[#5A8F6E] hover:underline"
               >
-                {previewQuietMode ? "Lihat Jam Aktif" : "Cek Mode Jam Hening"}
+                {previewQuietMode ? "Lihat Jam Aktif" : "Cek Mode Hening"}
               </button>
             </div>
           </section>
 
-          {/* 3. Personalisasi Alergi & Tujuan Sehat */}
-          <section className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3">
+          {/* Personalisasi Alergi & Target */}
+          <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-display font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                Personalisasi Alergi & Target AI
+              <h2 className="font-display font-bold text-sm sm:text-base text-[#1A1A1A] flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-[#5A8F6E] stroke-[1.75]" />
+                Personalisasi Alergi & Target
               </h2>
-              <Link
-                to="/profile"
-                className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700"
-              >
+              <Link to="/profile" className="text-xs font-semibold text-[#5A8F6E] hover:underline">
                 Ubah di Profil &rarr;
               </Link>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">Tujuan</span>
-                <span className="font-extrabold text-slate-800">
+              <div className="p-3 rounded-xl border border-[#EDEDED] bg-white">
+                <span className="text-[#8A8A8A] block text-[10px] uppercase font-semibold">
+                  Tujuan
+                </span>
+                <span className="font-bold text-[#1A1A1A]">
                   {db.user.goal === "turun_berat"
                     ? "Turun Berat"
                     : db.user.goal === "naik_berat"
@@ -225,50 +214,28 @@ export function YukieView() {
                       : "Jaga Berat / Sehat"}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                <span className="text-slate-400 block text-[10px] uppercase font-bold">
+              <div className="p-3 rounded-xl border border-[#EDEDED] bg-white">
+                <span className="text-[#8A8A8A] block text-[10px] uppercase font-semibold">
                   Target Kalori
                 </span>
-                <span className="font-extrabold text-emerald-700">
+                <span className="font-bold text-[#5A8F6E]">
                   {db.user.dailyCalorieTarget ?? 1600} kkal/hari
                 </span>
               </div>
             </div>
-
-            <div className="text-xs text-slate-600 space-y-1">
-              <p className="font-semibold text-slate-700">Pantangan Alergi Terdaftar:</p>
-              <div className="flex flex-wrap gap-1.5">
-                {db.user.allergies && db.user.allergies.length > 0 ? (
-                  db.user.allergies.map((a) => (
-                    <span
-                      key={a}
-                      className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]"
-                    >
-                      ✓ Bebas {a}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-slate-400 italic">Tidak ada alergi makanan</span>
-                )}
-              </div>
-              <p className="text-[11px] text-slate-500 pt-1">
-                Yukie AI otomatis memfilter saran piring agar tidak menyarankan bahan yang memicu
-                alergi.
-              </p>
-            </div>
           </section>
         </div>
 
-        {/* RIGHT: Clean WhatsApp Message Preview */}
-        <section className="lg:col-span-6 rounded-3xl overflow-hidden border border-slate-200 shadow-xs bg-white">
-          <div className="bg-[#075E54] text-white px-4 py-3.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="w-9 h-9 rounded-full dy-grad grid place-items-center font-display font-extrabold text-sm">
+        {/* Live Message Preview (Clean White Style) */}
+        <section className="lg:col-span-6 rounded-2xl overflow-hidden border border-[#EDEDED] bg-white">
+          <div className="bg-white border-b border-[#EDEDED] px-5 py-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-full bg-[#5A8F6E] text-white grid place-items-center font-bold text-xs">
                 Y
               </span>
               <div>
-                <p className="font-bold text-sm">Yukie AI</p>
-                <p className="text-[11px] text-emerald-100">
+                <p className="font-bold text-sm text-[#1A1A1A]">Yukie AI</p>
+                <p className="text-[11px] text-[#8A8A8A]">
                   {db.yukie.isPaused
                     ? "Dijeda"
                     : previewQuietMode
@@ -277,50 +244,50 @@ export function YukieView() {
                 </p>
               </div>
             </div>
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/15">
-              {activePersona.emoji} {activePersona.name}
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
+              {activePersona.name}
             </span>
           </div>
 
-          <div className="dy-wa-bg p-4 min-h-[320px] flex flex-col justify-center gap-3">
+          <div className="p-5 min-h-[300px] flex flex-col justify-center gap-3 bg-white">
             {canSendReminder ? (
               <>
                 {activePersona.sampleMessages[effectiveRatio].map((msg, i) => (
                   <div
                     key={`${db.yukie.selectedPersona}-${effectiveRatio}-${i}`}
-                    className="bg-white rounded-2xl rounded-tl-none p-3.5 max-w-[90%] shadow-xs text-xs sm:text-sm text-slate-800"
+                    className="bg-[#F7F7F7] rounded-xl p-3.5 max-w-[90%] text-xs text-[#1A1A1A] leading-relaxed border border-[#EDEDED]"
                   >
                     <p>{msg}</p>
                   </div>
                 ))}
 
-                <div className="bg-white rounded-2xl rounded-tl-none p-3 max-w-[90%] shadow-xs">
+                <div className="pt-2">
                   <button
                     type="button"
                     onClick={handleOpenDirectCamera}
-                    className="w-full py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-wa font-bold text-xs sm:text-sm border border-emerald-200 flex items-center justify-center gap-2 transition"
+                    className="w-full py-2.5 px-3 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs flex items-center justify-center gap-2 transition"
                   >
-                    <Camera className="w-4 h-4" />
+                    <Camera className="w-4 h-4 stroke-[1.75]" />
                     Buka Kamera ({SLOT_LABELS[targetSlot]})
                   </button>
                 </div>
               </>
             ) : (
-              <div className="mx-auto max-w-xs rounded-2xl bg-white/95 p-5 text-center shadow-xs space-y-2">
-                <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-                <p className="font-display font-extrabold text-sm text-slate-900">
+              <div className="mx-auto max-w-xs text-center space-y-2 py-4">
+                <Check className="w-6 h-6 text-[#5A8F6E] mx-auto stroke-[2.5]" />
+                <p className="font-display font-bold text-sm text-[#1A1A1A]">
                   {isCompletedToday
-                    ? "Target 3/3 Hari Ini Selesai 🎉"
+                    ? "Target 3/3 Hari Ini Tuntas"
                     : db.yukie.isPaused
                       ? "Pengingat Sedang Dijeda"
                       : `Jam Hening (${db.yukie.quietHoursStart}–${db.yukie.quietHoursEnd})`}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#8A8A8A]">
                   {isCompletedToday
-                    ? "Yukie tidak akan mengirim pesan lagi hari ini."
+                    ? "Yukie tidak akan mengirim pesan pengingat lagi hari ini."
                     : db.yukie.isPaused
-                      ? "Klik Aktifkan Lagi di atas kapan saja kamu siap."
-                      : "Pengingat ditahan sementara hingga jam aktif pagi."}
+                      ? "Klik Aktifkan Kembali kapan saja kamu siap."
+                      : "Pengingat ditahan sementara hingga jam aktif besok pagi."}
                 </p>
               </div>
             )}

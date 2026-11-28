@@ -213,38 +213,37 @@ export function CheckoutModal({ open, billingCycle, onClose }: CheckoutModalProp
               <Button
                 type="button"
                 onClick={handleClose}
-                className="w-full h-11 rounded-2xl dy-grad text-white font-extrabold text-sm"
+                className="w-full h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
               >
-                Lanjut Jelajahi Fitur Bestie+ 🚀
+                Lanjut ke Fitur Bestie+
               </Button>
             </div>
           )}
 
           {/* Status: EXPIRED */}
           {order?.status === "expired" && (
-            <div className="dy-pop space-y-4 text-center py-3">
-              <div className="mx-auto w-16 h-16 rounded-3xl bg-rose-100 text-rose-600 grid place-items-center">
-                <TimerOff className="w-8 h-8" />
+            <div className="space-y-4 text-center py-3">
+              <div className="mx-auto w-12 h-12 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] grid place-items-center">
+                <TimerOff className="w-6 h-6 stroke-[1.75]" />
               </div>
               <div>
-                <span className="text-[11px] font-extrabold px-3 py-1 rounded-full bg-rose-100 text-rose-700">
-                  KEDALUWARSA (00:00)
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
+                  Kedaluwarsa (00:00)
                 </span>
-                <h4 className="mt-2 font-display font-extrabold text-xl text-slate-900">
+                <h4 className="mt-2 font-display font-bold text-lg text-[#1A1A1A]">
                   Batas Waktu Pembayaran 15 Menit Habis
                 </h4>
-                <p className="mt-1 text-xs sm:text-sm text-slate-600">
-                  Order <code className="font-semibold">{order.id}</code> sudah kedaluwarsa. Tenang,
-                  nggak ada tagihan otomatis atau auto-debit!
+                <p className="mt-1 text-xs text-[#8A8A8A]">
+                  Order {order.id} sudah kedaluwarsa. Tidak ada tagihan otomatis atau auto-debit.
                 </p>
               </div>
 
               <Button
                 type="button"
                 onClick={handleRegenerateOrder}
-                className="w-full h-12 rounded-2xl dy-grad text-white font-extrabold text-sm"
+                className="w-full h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className="w-4 h-4 stroke-[1.75]" />
                 Buat QRIS Baru (15:00)
               </Button>
             </div>
@@ -253,19 +252,19 @@ export function CheckoutModal({ open, billingCycle, onClose }: CheckoutModalProp
           {/* Status: PENDING (QRIS Only) */}
           {(!order || order.status === "pending") && (
             <>
-              <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-orange-50 border border-orange-200 text-orange-800">
-                <span className="text-xs font-bold flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-orange-600 shrink-0" />
-                  Selesaikan pembayaran dalam
+              <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
+                <span className="text-xs font-semibold flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 text-[#8A8A8A] shrink-0 stroke-[1.75]" />
+                  Selesaikan dalam
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-extrabold text-base text-orange-700">
+                  <span className="font-mono font-bold text-sm text-[#1A1A1A]">
                     {formattedTimer}
                   </span>
                   <button
                     type="button"
                     onClick={expireActiveOrder}
-                    className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white border border-orange-200 text-orange-700 hover:bg-orange-100"
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white border border-[#EDEDED] text-[#8A8A8A] hover:text-[#1A1A1A]"
                     title="Uji coba status kedaluwarsa"
                   >
                     Simulasi Expired
@@ -273,13 +272,13 @@ export function CheckoutModal({ open, billingCycle, onClose }: CheckoutModalProp
                 </div>
               </div>
 
-              <div className="flex items-center justify-center gap-2 py-2 px-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-brand-700 text-xs font-extrabold">
-                <QrCode className="w-4 h-4" />
+              <div className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white border border-[#EDEDED] text-[#1A1A1A] text-xs font-semibold">
+                <QrCode className="w-4 h-4 stroke-[1.75]" />
                 <span>Metode Pembayaran: QRIS Nasional</span>
               </div>
 
               <div className="space-y-3 text-center">
-                <div className="mx-auto w-48 h-48 p-3 bg-white border-2 border-slate-200 rounded-2xl shadow-xs">
+                <div className="mx-auto w-48 h-48 p-3 bg-white border border-[#EDEDED] rounded-xl">
                   <svg
                     ref={svgRef}
                     viewBox="0 0 25 25"
@@ -288,7 +287,7 @@ export function CheckoutModal({ open, billingCycle, onClose }: CheckoutModalProp
                   >
                     <rect width="25" height="25" fill="#FFFFFF" />
                     {qrCells.map((c, idx) => (
-                      <rect key={idx} x={c.x} y={c.y} width="1" height="1" fill="#0F172A" />
+                      <rect key={idx} x={c.x} y={c.y} width="1" height="1" fill="#1A1A1A" />
                     ))}
                     {[
                       [0, 0],
@@ -296,7 +295,7 @@ export function CheckoutModal({ open, billingCycle, onClose }: CheckoutModalProp
                       [0, 18],
                     ].map(([fx, fy], idx) => (
                       <g key={idx}>
-                        <rect x={fx} y={fy} width="7" height="7" fill="#0F172A" />
+                        <rect x={fx} y={fy} width="7" height="7" fill="#1A1A1A" />
                         <rect
                           x={(fx ?? 0) + 1}
                           y={(fy ?? 0) + 1}
@@ -309,17 +308,16 @@ export function CheckoutModal({ open, billingCycle, onClose }: CheckoutModalProp
                           y={(fy ?? 0) + 2}
                           width="3"
                           height="3"
-                          fill="#0F172A"
+                          fill="#1A1A1A"
                         />
                       </g>
                     ))}
-                    <rect x="10" y="10" width="5" height="5" rx="1" fill="#4F46E5" />
+                    <rect x="10" y="10" width="5" height="5" rx="1" fill="#5A8F6E" />
                   </svg>
                 </div>
 
-                <p className="text-xs text-slate-500">
-                  Scan QRIS pakai m-banking (BCA, Mandiri, BRI, BNI, Jago) atau aplikasi pembayaran
-                  apa saja yang mendukung QRIS.
+                <p className="text-xs text-[#8A8A8A]">
+                  Scan QRIS dengan aplikasi m-banking atau e-wallet mana saja.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -327,17 +325,17 @@ export function CheckoutModal({ open, billingCycle, onClose }: CheckoutModalProp
                     type="button"
                     variant="outline"
                     onClick={handleSaveQr}
-                    className="h-11 rounded-xl border-2 border-brand-500 text-brand-700 font-bold text-xs hover:bg-indigo-50"
+                    className="h-11 rounded-xl border border-[#EDEDED] text-[#1A1A1A] font-semibold text-xs hover:bg-[#F7F7F7]"
                   >
-                    <Download className="w-4 h-4" />
-                    {qrSaved ? "QR Tersimpan ✅" : "Simpan Gambar QR ke Galeri"}
+                    <Download className="w-4 h-4 stroke-[1.75]" />
+                    {qrSaved ? "QR Tersimpan" : "Simpan Gambar QR"}
                   </Button>
 
                   <Button
                     type="button"
                     disabled={processingQris}
                     onClick={handleSimulateQrisPay}
-                    className="h-11 rounded-xl bg-mint hover:bg-emerald-600 text-white font-extrabold text-xs"
+                    className="h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
                   >
                     {processingQris ? (
                       <>
@@ -345,22 +343,20 @@ export function CheckoutModal({ open, billingCycle, onClose }: CheckoutModalProp
                         Memverifikasi...
                       </>
                     ) : (
-                      "✅ Simulasi Scan QRIS Berhasil"
+                      "Simulasi Scan QRIS Berhasil"
                     )}
                   </Button>
                 </div>
 
-                <p className="text-[11px] text-slate-400">
-                  Bayar di HP yang sama? Simpan QR ke galeri, lalu upload dari aplikasi
-                  pembayaranmu.
+                <p className="text-[11px] text-[#8A8A8A]">
+                  Bayar di HP yang sama? Simpan QR ke galeri, lalu upload dari aplikasi pembayaran.
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-[11px] text-slate-600 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="rounded-xl bg-[#F7F7F7] border border-[#EDEDED] p-3 text-[11px] text-[#8A8A8A] flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#5A8F6E] shrink-0" />
                 <span>
-                  ⚡ Status Bestie+ & link undangan Grup Chat otomatis aktif detik itu juga setelah
-                  QRIS terverifikasi!
+                  Status Bestie+ otomatis aktif langsung setelah pembayaran QRIS diverifikasi.
                 </span>
               </div>
             </>

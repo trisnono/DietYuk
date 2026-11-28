@@ -49,23 +49,23 @@ export function BestieOfferView() {
     const ok = activateStreakFreeze();
     setFreezeFeedback(
       ok
-        ? "❄️ Streak Freeze diaktifkan! Streak minggu ini tetap aman."
+        ? "Streak Freeze diaktifkan. Streak minggu ini tetap aman."
         : "Kuota Streak Freeze minggu ini (1x/minggu) sudah terpakai.",
     );
   };
 
   return (
-    <div className="space-y-5 pb-4">
-      {/* H-2 Renewal Alert */}
+    <div className="space-y-6 pb-6 text-[#1A1A1A]">
+      {/* Renewal Alert */}
       {renewalAlert.show && (
-        <section className="rounded-3xl bg-slate-900 text-white p-4 sm:p-5 border border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <BellRing className="w-5 h-5 shrink-0 mt-0.5 text-amber-300" />
+            <BellRing className="w-5 h-5 shrink-0 mt-0.5 text-[#5A8F6E] stroke-[1.75]" />
             <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/15 text-amber-300 border border-amber-400/20 mb-1">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] mb-1">
                 Pengingat H-{renewalAlert.daysLeft}
               </span>
-              <p className="font-display font-extrabold text-base">
+              <p className="font-display font-bold text-base text-[#1A1A1A]">
                 Bestie+ berakhir{" "}
                 {renewalAlert.daysLeft === 0 ? "hari ini" : `${renewalAlert.daysLeft} hari lagi`}
               </p>
@@ -74,30 +74,30 @@ export function BestieOfferView() {
           <Button
             type="button"
             onClick={() => setCheckoutOpen(true)}
-            className="shrink-0 h-10 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs"
+            className="shrink-0 h-10 px-4 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
           >
             Perpanjang via QRIS
           </Button>
         </section>
       )}
 
-      {/* Clean Header + Billing Toggle */}
-      <section className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-7 text-center">
-        <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-slate-900">
+      {/* Header + Billing Toggle */}
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-6 sm:p-8 text-center">
+        <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#1A1A1A]">
           Pilih Paket DietYuk
         </h1>
-        <p className="mt-1.5 text-xs sm:text-sm text-slate-500 max-w-lg mx-auto">
-          Mulai gratis kapan saja, atau upgrade ke Bestie+ untuk pengingat WhatsApp, Streak Freeze,
-          dan komunitas bareng.
+        <p className="mt-1.5 text-xs sm:text-sm text-[#8A8A8A] max-w-lg mx-auto">
+          Mulai gratis kapan saja, atau upgrade ke Bestie+ untuk pendampingan WhatsApp, Streak
+          Freeze, dan circle komunitas.
         </p>
 
-        <div className="mt-4 inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200">
+        <div className="mt-5 inline-flex p-1 rounded-xl bg-[#F7F7F7] border border-[#EDEDED]">
           <button
             type="button"
             onClick={() => setBillingCycle("monthly")}
             className={cn(
-              "px-4 py-2 rounded-xl text-xs font-bold transition",
-              billingCycle === "monthly" ? "dy-grad text-white shadow-xs" : "text-slate-600",
+              "px-4 py-2 rounded-lg text-xs font-semibold transition",
+              billingCycle === "monthly" ? "bg-[#1A1A1A] text-white" : "text-[#8A8A8A]",
             )}
           >
             Bulanan
@@ -106,17 +106,17 @@ export function BestieOfferView() {
             type="button"
             onClick={() => setBillingCycle("quarterly")}
             className={cn(
-              "px-4 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5",
-              billingCycle === "quarterly" ? "dy-grad text-white shadow-xs" : "text-slate-600",
+              "px-4 py-2 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5",
+              billingCycle === "quarterly" ? "bg-[#1A1A1A] text-white" : "text-[#8A8A8A]",
             )}
           >
             <span>3 Bulan</span>
             <span
               className={cn(
-                "text-[10px] px-1.5 py-0.5 rounded font-extrabold",
+                "text-[10px] px-1.5 py-0.5 rounded font-bold",
                 billingCycle === "quarterly"
                   ? "bg-white/20 text-white"
-                  : "bg-slate-200 text-slate-700",
+                  : "bg-white border border-[#EDEDED] text-[#1A1A1A]",
               )}
             >
               Hemat 33%
@@ -125,31 +125,33 @@ export function BestieOfferView() {
         </div>
       </section>
 
-      {/* 2-Column Plans */}
+      {/* 2 Plans */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
         {/* Starter */}
-        <div className="rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 flex flex-col">
-          <div className="flex items-center justify-between">
-            <p className="font-bold text-slate-600 text-sm">{starterPlan.name}</p>
-            {!isBestiePlus && (
-              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                Aktif
-              </span>
-            )}
-          </div>
-          <p className="mt-2">
-            <span className="font-display font-extrabold text-3xl text-slate-900">Rp 0</span>{" "}
-            <span className="text-xs text-slate-500">/ gratis</span>
-          </p>
+        <div className="rounded-2xl bg-white border border-[#EDEDED] p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <p className="font-bold text-[#1A1A1A] text-sm">{starterPlan.name}</p>
+              {!isBestiePlus && (
+                <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
+                  Aktif
+                </span>
+              )}
+            </div>
+            <p className="mt-3">
+              <span className="font-display font-bold text-3xl text-[#1A1A1A]">Rp 0</span>{" "}
+              <span className="text-xs text-[#8A8A8A]">/ gratis</span>
+            </p>
 
-          <ul className="mt-4 space-y-2.5 text-sm text-slate-700 flex-1">
-            {starterPlan.features.map((feat) => (
-              <li key={feat} className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
-                <span>{feat}</span>
-              </li>
-            ))}
-          </ul>
+            <ul className="mt-4 space-y-2 text-xs text-[#4A4A4A]">
+              {starterPlan.features.map((feat) => (
+                <li key={feat} className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-[#5A8F6E] shrink-0 mt-0.5 stroke-[2]" />
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
           <div className="mt-6">
             {isBestiePlus ? (
@@ -157,14 +159,14 @@ export function BestieOfferView() {
                 type="button"
                 variant="outline"
                 onClick={() => setPlanPreviewTier("starter")}
-                className="w-full h-11 rounded-2xl border-slate-300 font-bold text-xs"
+                className="w-full h-11 rounded-xl border-[#EDEDED] font-semibold text-xs text-[#1A1A1A]"
               >
                 Pakai Paket Gratis
               </Button>
             ) : (
               <Link
                 to="/track"
-                className="block w-full py-3 rounded-2xl border border-indigo-600 text-indigo-600 font-bold text-sm text-center hover:bg-indigo-50 transition"
+                className="block w-full py-2.5 rounded-xl border border-[#EDEDED] text-[#1A1A1A] font-semibold text-xs text-center hover:bg-[#F7F7F7] transition"
               >
                 Lanjut Gratis
               </Link>
@@ -173,51 +175,53 @@ export function BestieOfferView() {
         </div>
 
         {/* Bestie+ VIP */}
-        <div className="rounded-3xl dy-vip-card text-white p-5 sm:p-6 flex flex-col shadow-lg">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-bold text-sm text-indigo-300">DietYuk Bestie+ VIP</p>
-            {isBestiePlus && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/10 text-amber-300">
-                <Crown className="w-3 h-3" /> AKTIF
-              </span>
-            )}
-          </div>
+        <div className="rounded-2xl bg-white border border-[#5A8F6E] p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-bold text-sm text-[#5A8F6E]">DietYuk Bestie+ VIP</p>
+              {isBestiePlus && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#5A8F6E] text-white">
+                  <Crown className="w-3 h-3" /> AKTIF
+                </span>
+              )}
+            </div>
 
-          <div className="mt-2">
-            {bestiePlan.originalPriceIdr && (
-              <span className="text-slate-400 line-through text-sm mr-2">
-                {formatIdr(bestiePlan.originalPriceIdr)}
+            <div className="mt-3">
+              {bestiePlan.originalPriceIdr && (
+                <span className="text-[#8A8A8A] line-through text-sm mr-2">
+                  {formatIdr(bestiePlan.originalPriceIdr)}
+                </span>
+              )}
+              <span className="font-display font-bold text-3xl text-[#1A1A1A]">
+                {formatIdr(bestiePlan.priceIdr)}
+              </span>{" "}
+              <span className="text-xs text-[#8A8A8A]">
+                {billingCycle === "monthly" ? "/ bulan" : "/ 3 bulan"}
               </span>
-            )}
-            <span className="font-display font-extrabold text-3xl">
-              {formatIdr(bestiePlan.priceIdr)}
-            </span>{" "}
-            <span className="text-xs text-slate-400">
-              {billingCycle === "monthly" ? "/ bulan" : "/ 3 bulan"}
-            </span>
-          </div>
-          <p className="mt-1 text-xs font-semibold text-indigo-300">
-            {bestiePlan.dailyEquivalentLabel}
-          </p>
+            </div>
+            <p className="mt-1 text-xs font-medium text-[#5A8F6E]">
+              {bestiePlan.dailyEquivalentLabel}
+            </p>
 
-          <ul className="mt-4 space-y-2 text-sm text-slate-200 flex-1">
-            {bestiePlan.features.map((feat) => (
-              <li key={feat} className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-                <span>{feat}</span>
-              </li>
-            ))}
-          </ul>
+            <ul className="mt-4 space-y-2 text-xs text-[#4A4A4A]">
+              {bestiePlan.features.map((feat) => (
+                <li key={feat} className="flex items-start gap-2">
+                  <Check className="w-4 h-4 text-[#5A8F6E] shrink-0 mt-0.5 stroke-[2]" />
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
 
           <div className="mt-6 space-y-2">
             <Button
               type="button"
               onClick={() => setCheckoutOpen(true)}
-              className="w-full h-11 rounded-2xl bg-white text-slate-900 hover:bg-slate-100 font-extrabold text-sm transition"
+              className="w-full h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs transition"
             >
               {isBestiePlus ? "Perpanjang via QRIS" : "Upgrade Bestie+ via QRIS"}
             </Button>
-            <p className="text-[11px] text-center text-slate-400">
+            <p className="text-[11px] text-center text-[#8A8A8A]">
               Bayar sekali pakai QRIS, tanpa auto-debit.
             </p>
           </div>
@@ -225,20 +229,20 @@ export function BestieOfferView() {
       </section>
 
       {/* Streak Freeze Card */}
-      <section className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
-          <span className="w-10 h-10 rounded-2xl bg-sky-50 text-sky-700 grid place-items-center shrink-0">
-            <Snowflake className="w-5 h-5" />
+          <span className="w-10 h-10 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] grid place-items-center shrink-0">
+            <Snowflake className="w-5 h-5 stroke-[1.75]" />
           </span>
           <div>
-            <h2 className="font-display font-extrabold text-sm sm:text-base text-slate-900">
+            <h2 className="font-display font-bold text-sm sm:text-base text-[#1A1A1A]">
               Streak Freeze ({remainingFreeze}/1 tersisa minggu ini)
             </h2>
-            <p className="text-xs text-slate-500">
-              Jaga streak tetap aman saat ada acara mendadak atau lembur.
+            <p className="text-xs text-[#8A8A8A]">
+              Jaga streak tetap aman saat ada acara mendadak atau butuh jeda.
             </p>
             {freezeFeedback && (
-              <p className="mt-1 text-xs font-semibold text-brand-700">{freezeFeedback}</p>
+              <p className="mt-1 text-xs font-semibold text-[#5A8F6E]">{freezeFeedback}</p>
             )}
           </div>
         </div>
@@ -247,37 +251,37 @@ export function BestieOfferView() {
           type="button"
           variant="outline"
           onClick={handleUseFreeze}
-          className="shrink-0 h-10 rounded-xl border-sky-300 text-sky-800 hover:bg-sky-50 font-bold text-xs"
+          className="shrink-0 h-10 rounded-xl border-[#EDEDED] text-[#1A1A1A] hover:bg-[#F7F7F7] font-semibold text-xs"
         >
           Aktifkan Streak Freeze
         </Button>
       </section>
 
       {/* Simple FAQ */}
-      <section className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-2.5">
-        <h2 className="font-display font-extrabold text-base text-slate-900">Pertanyaan Umum</h2>
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-3">
+        <h2 className="font-display font-bold text-base text-[#1A1A1A]">Pertanyaan Umum</h2>
         {FAQS.map((item, idx) => {
           const isOpen = openFaqIdx === idx;
           return (
             <div
               key={item.q}
-              className="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden"
+              className="rounded-xl border border-[#EDEDED] bg-white overflow-hidden"
             >
               <button
                 type="button"
                 onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                className="w-full flex items-center justify-between gap-3 p-3.5 text-left text-xs sm:text-sm font-bold text-slate-900"
+                className="w-full flex items-center justify-between gap-3 p-3.5 text-left text-xs sm:text-sm font-semibold text-[#1A1A1A]"
               >
                 <span>{item.q}</span>
                 <ChevronDown
                   className={cn(
-                    "w-4 h-4 text-brand-600 shrink-0 transition-transform",
+                    "w-4 h-4 text-[#8A8A8A] shrink-0 transition-transform",
                     isOpen && "rotate-180",
                   )}
                 />
               </button>
               {isOpen && (
-                <div className="px-3.5 pb-3.5 text-xs text-slate-600 leading-relaxed">{item.a}</div>
+                <div className="px-3.5 pb-3.5 text-xs text-[#4A4A4A] leading-relaxed">{item.a}</div>
               )}
             </div>
           );
