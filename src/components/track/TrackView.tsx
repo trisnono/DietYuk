@@ -1,15 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-  Camera,
-  CheckCircle2,
-  Flame,
-  ImagePlus,
-  Lock,
-  RotateCcw,
-  Sparkles,
-  Unlock,
-  X,
-} from "lucide-react";
+import { Camera, CheckCircle2, Flame, ImagePlus, Lock, Sparkles, Unlock, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -82,8 +72,6 @@ export function TrackView({
     progressRatioLabel,
     submitMissionPhoto,
     setDayMoodTag,
-    resetActiveDayToZero,
-    resetAllDemoData,
   } = useDietYuk();
 
   const [selectedDayNum, setSelectedDayNum] = useState<number>(activeDay.dayNumber);
@@ -271,28 +259,6 @@ export function TrackView({
                   ? "Lihat / Tambah Jepretan Hari Ini"
                   : `1-Klik Jepret (${SLOT_META[nextIncomplete].label})`}
               </Button>
-            </div>
-
-            {/* Quick Tester Presets */}
-            <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-              <span>Mode Uji Coba:</span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={resetActiveDayToZero}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold text-slate-700 transition"
-                >
-                  Mulai dari 0/3
-                </button>
-                <button
-                  type="button"
-                  onClick={() => resetAllDemoData(true)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 font-semibold text-brand-700 transition"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  Reset 2/3
-                </button>
-              </div>
             </div>
           </section>
 
