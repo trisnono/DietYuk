@@ -1,0 +1,1196 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>DietYuk — Diet Tanpa Drama, Cukup 3 Jepretan Sehari</title>
+    <meta
+      name="description"
+      content="Setor 3 foto progres harian, auto-unlock hari berikutnya, diingetin Yukie AI di WhatsApp, dan gabung circle Bestie+."
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                50: "#EEF2FF",
+                100: "#E0E7FF",
+                500: "#6366F1",
+                600: "#4F46E5",
+                700: "#4338CA",
+              },
+              mint: "#10B981",
+              wa: "#16A34A",
+              amber: { 500: "#F59E0B" },
+              coral: "#F97316",
+              slatevip: "#0F172A",
+            },
+            fontFamily: {
+              display: ["Plus Jakarta Sans", "sans-serif"],
+              sans: ["Inter", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 80px;
+      }
+      body {
+        font-family: Inter, sans-serif;
+      }
+      h1,
+      h2,
+      h3,
+      h4,
+      .font-display {
+        font-family: "Plus Jakarta Sans", sans-serif;
+      }
+      .grad {
+        background: linear-gradient(120deg, #6366f1, #4f46e5 50%, #8b5cf6);
+      }
+      .grad-text {
+        background: linear-gradient(100deg, #4f46e5, #8b5cf6 60%, #10b981);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .vip-border {
+        background:
+          linear-gradient(#0f172a, #0f172a) padding-box,
+          linear-gradient(135deg, #8b5cf6, #10b981) border-box;
+        border: 2px solid transparent;
+      }
+      @keyframes pop {
+        0% {
+          transform: scale(0.6);
+          opacity: 0;
+        }
+        60% {
+          transform: scale(1.15);
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      .pop {
+        animation: pop 0.6s ease-out both;
+      }
+      @keyframes floaty {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+      .floaty {
+        animation: floaty 4s ease-in-out infinite;
+      }
+      @keyframes confetti {
+        0% {
+          transform: translateY(0) rotate(0);
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(260px) rotate(540deg);
+          opacity: 0;
+        }
+      }
+      .conf {
+        position: absolute;
+        width: 8px;
+        height: 12px;
+        border-radius: 2px;
+        animation: confetti 1.6s ease-out forwards;
+      }
+      .faq-body {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.3s;
+      }
+      .faq.open .faq-body {
+        grid-template-rows: 1fr;
+      }
+      .faq.open .chev {
+        transform: rotate(180deg);
+      }
+      .bubble-in {
+        animation: pop 0.35s ease-out both;
+      }
+      .wa-bg {
+        background-color: #ece5dd;
+        background-image: radial-gradient(#d9d0c5 1px, transparent 1px);
+        background-size: 14px 14px;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased">
+    <!-- NAVBAR -->
+    <header class="sticky top-0 z-40 bg-white/80 backdrop-blur border-b border-slate-200">
+      <nav class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <a href="#" class="flex items-center gap-2">
+          <span
+            class="grad w-9 h-9 rounded-xl grid place-items-center text-white font-display font-extrabold"
+            >D</span
+          >
+          <span class="font-display font-extrabold text-lg">DietYuk</span>
+          <span
+            class="hidden sm:inline text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
+            >with Yukie AI</span
+          >
+        </a>
+        <div class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600">
+          <a href="#cara-kerja" class="hover:text-brand-600">Cara Kerja</a
+          ><a href="#yukie" class="hover:text-brand-600">Yukie AI</a
+          ><a href="#circle" class="hover:text-brand-600">Bestie+ Circle</a
+          ><a href="#harga" class="hover:text-brand-600">Harga</a
+          ><a href="#faq" class="hover:text-brand-600">FAQ</a>
+        </div>
+        <div class="flex items-center gap-2">
+          <a
+            href="#harga"
+            class="hidden sm:inline-flex px-4 py-2 rounded-xl border-2 border-brand-500 text-brand-600 text-sm font-semibold hover:bg-brand-50"
+            >Mulai Gratis</a
+          >
+          <button
+            data-checkout
+            class="px-4 py-2 rounded-xl grad text-white text-sm font-semibold shadow-lg shadow-indigo-500/30 hover:opacity-90"
+          >
+            Gabung Bestie+
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- HERO -->
+    <section class="relative overflow-hidden">
+      <div
+        class="absolute -top-32 -right-32 w-96 h-96 bg-indigo-300/40 rounded-full blur-3xl"
+      ></div>
+      <div class="absolute top-40 -left-24 w-80 h-80 bg-emerald-200/50 rounded-full blur-3xl"></div>
+      <div
+        class="relative max-w-6xl mx-auto px-4 pt-12 pb-20 grid lg:grid-cols-2 gap-12 items-center"
+      >
+        <div>
+          <span
+            class="inline-block text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-brand-700 shadow-sm"
+            >✨ Khusus Gen-Z • Tanpa Hitung Kalori • Anti Nyerah Sendirian</span
+          >
+          <h1
+            class="mt-5 text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight"
+          >
+            Diet Tanpa Drama, Cukup <span class="grad-text">3 Jepretan</span> Sehari.
+          </h1>
+          <p class="mt-5 text-lg text-slate-600 leading-relaxed">
+            Lupakan timbangan makanan yang bikin stres. Setor 3 foto progres harianmu, buka level
+            hari berikutnya otomatis, diingetin Yukie AI di WhatsApp, sampai ketemu circle lari &
+            gym bareng!
+          </p>
+          <div class="mt-7 flex flex-col sm:flex-row gap-3">
+            <a
+              href="#harga"
+              class="px-6 py-4 rounded-2xl grad text-white font-bold text-center shadow-xl shadow-indigo-500/30 hover:-translate-y-0.5 transition"
+              >Coba Gratis Sekarang (&lt; 1 Menit)</a
+            >
+            <a
+              href="#bestie"
+              class="px-6 py-4 rounded-2xl bg-slate-900 text-white font-bold text-center hover:bg-slate-800 transition"
+              >Intip Benefit Bestie+ ✨</a
+            >
+          </div>
+          <div class="mt-7 flex items-center gap-3">
+            <div class="flex -space-x-3">
+              <span
+                class="w-10 h-10 rounded-full ring-2 ring-white bg-pink-300 grid place-items-center"
+                >🙋‍♀️</span
+              ><span
+                class="w-10 h-10 rounded-full ring-2 ring-white bg-amber-300 grid place-items-center"
+                >🧑‍🎓</span
+              ><span
+                class="w-10 h-10 rounded-full ring-2 ring-white bg-emerald-300 grid place-items-center"
+                >👩‍💻</span
+              ><span
+                class="w-10 h-10 rounded-full ring-2 ring-white bg-indigo-300 grid place-items-center"
+                >🧔</span
+              ><span
+                class="w-10 h-10 rounded-full ring-2 ring-white bg-slate-900 text-white text-xs font-bold grid place-items-center"
+                >+2K</span
+              >
+            </div>
+            <p class="text-sm text-slate-600">
+              <b class="text-slate-900">80%+ member Bestie+</b> sukses tuntasin 3/3 foto tiap hari
+              tanpa drama
+            </p>
+          </div>
+        </div>
+
+        <!-- PHONE -->
+        <div class="relative mx-auto floaty">
+          <div
+            class="w-[300px] sm:w-[330px] rounded-[2.6rem] bg-slate-900 p-3 shadow-2xl shadow-indigo-900/30"
+          >
+            <div
+              id="phone"
+              class="relative rounded-[2rem] bg-gradient-to-b from-indigo-50 to-white overflow-hidden h-[590px] p-5"
+            >
+              <div class="flex justify-between items-center text-xs font-semibold text-slate-500">
+                <span>09:41</span><span class="w-20 h-5 bg-slate-900 rounded-full"></span
+                ><span>📶 🔋</span>
+              </div>
+              <div class="mt-4 flex justify-between items-center">
+                <div>
+                  <p class="text-xs text-slate-500">Halo, Nadia 👋</p>
+                  <p class="font-display font-extrabold text-lg">Peta Streak-mu</p>
+                </div>
+                <div
+                  class="px-3 py-1.5 rounded-full bg-orange-100 text-orange-600 font-bold text-sm"
+                >
+                  🔥 <span id="streak">6</span>
+                </div>
+              </div>
+              <div class="mt-5 space-y-3">
+                <div
+                  class="flex items-center gap-3 p-3 rounded-2xl bg-emerald-50 border border-emerald-200"
+                >
+                  <span
+                    class="w-11 h-11 rounded-xl bg-mint text-white grid place-items-center text-lg"
+                    >✅</span
+                  >
+                  <div class="flex-1">
+                    <p class="font-bold text-sm">Day 1</p>
+                    <p class="text-xs text-emerald-700">Selesai • 3/3 Foto</p>
+                  </div>
+                </div>
+                <div
+                  id="day2"
+                  class="p-3 rounded-2xl bg-white border-2 border-brand-500 shadow-lg shadow-indigo-200 transition"
+                >
+                  <div class="flex items-center gap-3">
+                    <span
+                      id="d2icon"
+                      class="w-11 h-11 rounded-xl grad text-white grid place-items-center text-lg"
+                      >📸</span
+                    >
+                    <div class="flex-1">
+                      <p class="font-bold text-sm">
+                        Day 2
+                        <span
+                          class="text-[10px] ml-1 px-1.5 py-0.5 rounded bg-indigo-100 text-brand-700"
+                          >AKTIF</span
+                        >
+                      </p>
+                      <p id="d2text" class="text-xs text-slate-500">2/3 Foto • tinggal 1 lagi!</p>
+                    </div>
+                  </div>
+                  <div class="mt-3 grid grid-cols-3 gap-2">
+                    <div
+                      class="aspect-square rounded-xl bg-amber-100 grid place-items-center text-2xl"
+                    >
+                      🍳<span class="sr-only">Pagi</span>
+                    </div>
+                    <div
+                      class="aspect-square rounded-xl bg-emerald-100 grid place-items-center text-2xl"
+                    >
+                      🥗
+                    </div>
+                    <button
+                      id="slot3"
+                      class="aspect-square rounded-xl border-2 border-dashed border-brand-500 text-brand-600 grid place-items-center text-xs font-bold hover:bg-indigo-50 transition"
+                    >
+                      ＋<br />Malam
+                    </button>
+                  </div>
+                  <div class="mt-3 h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      id="bar"
+                      class="h-full w-2/3 bg-gradient-to-r from-brand-500 to-mint transition-all duration-700"
+                    ></div>
+                  </div>
+                </div>
+                <div
+                  id="day3"
+                  class="flex items-center gap-3 p-3 rounded-2xl bg-slate-100 border border-slate-200 opacity-70 transition"
+                >
+                  <span
+                    id="d3icon"
+                    class="w-11 h-11 rounded-xl bg-slate-300 grid place-items-center text-lg"
+                    >🔒</span
+                  >
+                  <div class="flex-1">
+                    <p class="font-bold text-sm">Day 3</p>
+                    <p id="d3text" class="text-xs text-slate-500">
+                      Terkunci • selesaikan Day 2 dulu
+                    </p>
+                  </div>
+                </div>
+                <div
+                  class="flex items-center gap-3 p-3 rounded-2xl bg-slate-100 border border-slate-200 opacity-50"
+                >
+                  <span class="w-11 h-11 rounded-xl bg-slate-300 grid place-items-center text-lg"
+                    >🔒</span
+                  >
+                  <div class="flex-1">
+                    <p class="font-bold text-sm">Day 4</p>
+                    <p class="text-xs text-slate-500">Terkunci</p>
+                  </div>
+                </div>
+              </div>
+              <button
+                id="uploadBtn"
+                class="mt-5 w-full py-3.5 rounded-2xl grad text-white font-bold shadow-lg shadow-indigo-500/40 hover:opacity-90 transition"
+              >
+                📷 Simulasi Upload Foto ke-3
+              </button>
+              <div
+                id="celebrate"
+                class="hidden absolute inset-0 bg-slate-900/70 backdrop-blur-sm grid place-items-center p-6 text-center"
+              >
+                <div class="pop bg-white rounded-3xl p-6 w-full">
+                  <div class="text-5xl">🔥</div>
+                  <p class="mt-2 font-display font-extrabold text-xl">3/3 Tercapai!</p>
+                  <p class="text-sm text-slate-600 mt-1">
+                    Streak naik jadi <b>7 hari</b>. Day 3 udah ke-unlock otomatis 🎉
+                  </p>
+                  <button
+                    id="closeCel"
+                    class="mt-4 w-full py-3 rounded-xl bg-mint text-white font-bold"
+                  >
+                    Mantap, lanjut!
+                  </button>
+                  <button id="resetSim" class="mt-2 text-xs text-slate-500 underline">
+                    Ulangi simulasi
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="hidden sm:block absolute -left-16 top-24 bg-white rounded-2xl shadow-xl p-3 text-xs w-44 border border-slate-100"
+          >
+            <p class="font-bold text-wa">💬 Yukie AI</p>
+            <p class="text-slate-600 mt-1">"Tinggal 1 foto lagi bestie, gas! 📷"</p>
+          </div>
+          <div
+            class="hidden sm:block absolute -right-10 bottom-28 bg-white rounded-2xl shadow-xl p-3 text-xs border border-slate-100"
+          >
+            <p class="font-bold">🏃 Lari Bareng</p>
+            <p class="text-slate-500">Minggu, 06.00 • 14 ikut</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAIN vs SOLUTION -->
+    <section class="max-w-6xl mx-auto px-4 py-20">
+      <h2 class="text-3xl sm:text-4xl font-extrabold text-center">
+        Jujur deh, pernah ngalamin ini? 🙃
+      </h2>
+      <div class="mt-10 grid md:grid-cols-2 gap-6">
+        <div class="rounded-3xl bg-white border border-rose-100 p-7">
+          <h3 class="font-extrabold text-xl text-rose-600">
+            😩 Kenapa Diet Sebelumnya Selalu Gagal di Minggu Pertama?
+          </h3>
+          <ul class="mt-5 space-y-4 text-slate-600">
+            <li class="flex gap-3">
+              <span>❌</span>Ribet hitung kalori & nimbang nasi tiap makan — capek duluan sebelum
+              kurus.
+            </li>
+            <li class="flex gap-3">
+              <span>❌</span>Notifikasi aplikasi? Langsung di-swipe, kalah sama notif check-out
+              keranjang.
+            </li>
+            <li class="flex gap-3">
+              <span>❌</span>Diet sendirian = gampang kendor. Nggak ada yang nanyain, nggak ada yang
+              nyemangatin.
+            </li>
+            <li class="flex gap-3">
+              <span>❌</span>Mau langganan premium, eh harus pakai kartu kredit. Skip.
+            </li>
+          </ul>
+        </div>
+        <div
+          class="rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white p-7 shadow-xl shadow-indigo-500/30"
+        >
+          <h3 class="font-extrabold text-xl">🚀 Kenapa Bareng DietYuk Pasti Jalan?</h3>
+          <ul class="mt-5 space-y-4 text-indigo-50">
+            <li class="flex gap-3">
+              <span>✅</span>Cukup jepret 3x sehari. Nggak ada angka kalori, nggak ada timbangan.
+            </li>
+            <li class="flex gap-3">
+              <span>✅</span>"Diteror halus" Yukie AI langsung di WhatsApp — susah dicuekin.
+            </li>
+            <li class="flex gap-3">
+              <span>✅</span>Punya grup circle positif + partner lari & gym bareng. Gugur sendirian?
+              Nggak ada cerita.
+            </li>
+            <li class="flex gap-3">
+              <span>✅</span>Bayar sat-set via QRIS, GoPay, OVO, DANA, ShopeePay. Tanpa kartu
+              kredit.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="cara-kerja" class="bg-white py-20">
+      <div class="max-w-6xl mx-auto px-4">
+        <p class="text-center text-sm font-bold text-brand-600 tracking-widest">CARA KERJA</p>
+        <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold text-center">
+          Mekanisme <span class="grad-text">3-untuk-1 Auto-Unlock</span>
+        </h2>
+        <p class="mt-3 text-center text-slate-600 max-w-xl mx-auto">
+          3 misi foto + 1 tag mood. Selesai foto ke-3? Hari ini sah 100%, besok kebuka otomatis.
+        </p>
+        <div class="mt-12 grid lg:grid-cols-4 gap-5 items-stretch">
+          <div class="rounded-3xl p-6 bg-amber-50 border border-amber-200">
+            <div class="text-4xl">🌅</div>
+            <p class="mt-3 text-xs font-bold text-amber-600">MISI 1 • PAGI</p>
+            <h3 class="font-extrabold text-lg">Fuel Up</h3>
+            <p class="text-sm text-slate-600 mt-1">
+              Jepret sarapanmu. Roti, bubur, atau nasi uduk porsi wajar — sah!
+            </p>
+          </div>
+          <div class="rounded-3xl p-6 bg-emerald-50 border border-emerald-200">
+            <div class="text-4xl">☀️</div>
+            <p class="mt-3 text-xs font-bold text-emerald-600">MISI 2 • SIANG</p>
+            <h3 class="font-extrabold text-lg">Balanced & Move</h3>
+            <p class="text-sm text-slate-600 mt-1">
+              Foto makan siang seimbang atau bukti gerak (jalan kaki, naik tangga).
+            </p>
+          </div>
+          <div class="rounded-3xl p-6 bg-indigo-50 border border-indigo-200">
+            <div class="text-4xl">🌙</div>
+            <p class="mt-3 text-xs font-bold text-brand-600">MISI 3 • MALAM</p>
+            <h3 class="font-extrabold text-lg">Mindful Closing</h3>
+            <p class="text-sm text-slate-600 mt-1">
+              Makan malam ringan + tag mood hari ini: 😄 😐 😮‍💨
+            </p>
+          </div>
+          <div
+            class="rounded-3xl p-6 grad text-white shadow-xl shadow-indigo-500/30 flex flex-col justify-center"
+          >
+            <div class="text-4xl">🔥🔓</div>
+            <h3 class="mt-3 font-extrabold text-xl leading-tight">
+              3/3 Tercapai = Streak Naik & Hari Berikutnya Auto-Unlock!
+            </h3>
+            <p class="text-sm text-indigo-100 mt-2">
+              Nggak perlu klaim manual. Progres beres, level baru terbuka sendiri.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BESTIE+ SPOTLIGHT -->
+    <section id="bestie" class="bg-slate-900 text-white py-20 overflow-hidden">
+      <div class="max-w-6xl mx-auto px-4">
+        <div class="text-center">
+          <span
+            class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-gradient-to-r from-violet-500 to-emerald-500"
+            >VIP EXPERIENCE</span
+          >
+          <h2 class="mt-4 text-3xl sm:text-4xl font-extrabold">
+            Kenapa
+            <span
+              class="bg-gradient-to-r from-violet-400 to-emerald-400 bg-clip-text text-transparent"
+              >DietYuk Bestie+</span
+            >
+            Bikin Kamu Susah Gagal?
+          </h2>
+          <p class="mt-3 text-slate-400 max-w-2xl mx-auto">
+            Karena kamu nggak cuma dapet aplikasi. Kamu dapet asisten yang nge-chat, circle yang
+            nyemangatin, dan teman olahraga beneran.
+          </p>
+        </div>
+
+        <!-- Block A -->
+        <div id="yukie" class="mt-16 grid lg:grid-cols-2 gap-10 items-center">
+          <div>
+            <p class="text-sm font-bold text-emerald-400">BLOK A • YUKIE AI WHATSAPP REMINDER</p>
+            <h3 class="mt-2 text-2xl sm:text-3xl font-extrabold">
+              Diingetin langsung di WA. Pilih gaya Yukie yang paling "kena" buat kamu.
+            </h3>
+            <p class="mt-3 text-slate-400">
+              Yukie otomatis chat saat progresmu masih 0/3, 1/3, atau 2/3 — lengkap dengan link
+              1-klik yang langsung buka kamera. Ada Quiet Hours 22.00–06.30 & tombol PAUSE kapan
+              aja.
+            </p>
+            <div class="mt-6 flex flex-wrap gap-2" id="personaTabs">
+              <button
+                data-persona="bestie"
+                class="persona px-4 py-2.5 rounded-xl font-semibold text-sm border border-slate-700"
+              >
+                🤗 Bestie Suportif
+              </button>
+              <button
+                data-persona="sassy"
+                class="persona px-4 py-2.5 rounded-xl font-semibold text-sm border border-slate-700"
+              >
+                💅 Sassy & Jujur
+              </button>
+              <button
+                data-persona="kalem"
+                class="persona px-4 py-2.5 rounded-xl font-semibold text-sm border border-slate-700"
+              >
+                🍃 Kalem & Mindful
+              </button>
+            </div>
+          </div>
+          <div
+            class="mx-auto w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-slate-700"
+          >
+            <div class="bg-[#075E54] px-4 py-3 flex items-center gap-3">
+              <span class="w-10 h-10 rounded-full grad grid place-items-center font-bold">Y</span>
+              <div>
+                <p class="font-semibold">
+                  Yukie AI
+                  <span class="text-[10px] bg-emerald-400 text-slate-900 px-1.5 rounded ml-1"
+                    >BOT</span
+                  >
+                </p>
+                <p class="text-xs text-emerald-100">online</p>
+              </div>
+            </div>
+            <div class="wa-bg p-4 min-h-[300px] space-y-3 text-slate-900" id="waChat"></div>
+          </div>
+        </div>
+
+        <!-- Block B -->
+        <div id="circle" class="mt-24 grid lg:grid-cols-2 gap-10 items-center">
+          <div
+            class="order-2 lg:order-1 mx-auto w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-slate-700"
+          >
+            <div class="bg-[#075E54] px-4 py-3 flex items-center gap-3">
+              <span
+                class="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-emerald-500 grid place-items-center"
+                >👯</span
+              >
+              <div class="flex-1">
+                <p class="font-semibold text-sm">Bestie+ Circle Jakarta 💜</p>
+                <p class="text-[11px] text-emerald-100">248 anggota</p>
+              </div>
+            </div>
+            <div class="bg-amber-100 text-amber-800 text-[11px] font-semibold text-center py-1.5">
+              🔒 Khusus Member Aktif • Bebas Spam
+            </div>
+            <div class="wa-bg p-4 space-y-3 text-sm text-slate-900">
+              <div class="bg-white rounded-xl rounded-tl-none p-2.5 max-w-[85%] shadow-sm">
+                <p class="text-xs font-bold text-pink-600">Rara</p>
+                <div
+                  class="mt-1 h-24 rounded-lg bg-gradient-to-br from-amber-200 to-emerald-200 grid place-items-center text-3xl"
+                >
+                  🍛🥬🍳
+                </div>
+                <p class="mt-1">
+                  Makan siang warteg 15rb: nasi setengah, sayur asem, telur dadar. Misi 2 beres ✅
+                </p>
+                <p class="text-[10px] text-right text-slate-400">12.14</p>
+              </div>
+              <div class="bg-white rounded-xl rounded-tl-none p-2.5 max-w-[85%] shadow-sm">
+                <p class="text-xs font-bold text-indigo-600">Dimas</p>
+                <p>Gila Ra, streak hari ke-14! 🔥🔥 Aku masih di 5, nyusul ya 😤</p>
+                <p class="text-[10px] text-right text-slate-400">12.16</p>
+              </div>
+              <div
+                class="bg-[#DCF8C6] rounded-xl rounded-tr-none p-2.5 max-w-[85%] ml-auto shadow-sm"
+              >
+                <p>Semangat kaliaan! Minggu ini aku pake Streak Freeze pas kondangan wkwk 🥲</p>
+                <p class="text-[10px] text-right text-slate-400">12.20 ✓✓</p>
+              </div>
+              <div class="bg-white rounded-xl rounded-tl-none p-2.5 max-w-[85%] shadow-sm">
+                <p class="text-xs font-bold text-emerald-600">Admin Yukie 🛡️</p>
+                <p>
+                  📊 Weekly Collage udah dikirim ke WA kalian masing-masing ya! Share ke story, tag
+                  @dietyuk 💜
+                </p>
+                <p class="text-[10px] text-right text-slate-400">12.30</p>
+              </div>
+            </div>
+          </div>
+          <div class="order-1 lg:order-2">
+            <p class="text-sm font-bold text-emerald-400">BLOK B • GRUP CHAT EKSKLUSIF</p>
+            <h3 class="mt-2 text-2xl sm:text-3xl font-extrabold">
+              Circle seperjuangan yang beneran positif. Bukan grup jualan.
+            </h3>
+            <ul class="mt-5 space-y-3 text-slate-300">
+              <li>💜 Isinya 100% member Bestie+ aktif — terkurasi & bebas iklan.</li>
+              <li>🔥 Saling setor progres & pamer streak biar makin termotivasi.</li>
+              <li>🍱 Tukar info makanan sehat ramah kantong anak kos/kantor.</li>
+              <li>🫂 Lagi down? Ada yang nyemangatin, nggak gugur sendirian.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Block C -->
+        <div class="mt-24">
+          <p class="text-sm font-bold text-orange-400 text-center">
+            BLOK C • DIET BARENG (MABAR SEHAT)
+          </p>
+          <h3 class="mt-2 text-2xl sm:text-3xl font-extrabold text-center">
+            Lari Bareng, Gym Bareng, atau Battle dari Rumah.
+          </h3>
+          <div class="mt-10 grid md:grid-cols-3 gap-5">
+            <div
+              class="session rounded-3xl bg-slate-800 border border-slate-700 p-6 flex flex-col"
+              data-count="14"
+            >
+              <div class="text-4xl">🏃</div>
+              <h4 class="mt-3 font-extrabold text-lg">
+                Lari Bareng <span class="text-orange-400">(Sunday Morning Run)</span>
+              </h4>
+              <p class="mt-2 text-sm text-slate-400 flex-1">
+                Car Free Day / Taman Kota • Pace Santai Pemula 3–5 KM • No Judge!
+              </p>
+              <p class="mt-4 text-sm font-semibold text-amber-400">
+                👥 <span class="cnt">14</span> Member Ikut
+              </p>
+              <button
+                class="join mt-4 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 font-bold transition"
+              >
+                Gabung Sesi
+              </button>
+            </div>
+            <div
+              class="session rounded-3xl bg-slate-800 border border-slate-700 p-6 flex flex-col"
+              data-count="9"
+            >
+              <div class="text-4xl">🏋️</div>
+              <h4 class="mt-3 font-extrabold text-lg">
+                Gym Bareng <span class="text-orange-400">(Buddy Workout Pemula)</span>
+              </h4>
+              <p class="mt-2 text-sm text-slate-400 flex-1">
+                Latihan Bareng Teman Sekota • Nggak Perlu Malu Masuk Gym Sendirian
+              </p>
+              <p class="mt-4 text-sm font-semibold text-amber-400">
+                👥 <span class="cnt">9</span> Member Ikut
+              </p>
+              <button
+                class="join mt-4 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 font-bold transition"
+              >
+                Gabung Sesi
+              </button>
+            </div>
+            <div
+              class="session rounded-3xl bg-slate-800 border border-slate-700 p-6 flex flex-col"
+              data-count="32"
+            >
+              <div class="text-4xl">🚶</div>
+              <h4 class="mt-3 font-extrabold text-lg">
+                Virtual Step & <span class="text-orange-400">Streak Battle</span>
+              </h4>
+              <p class="mt-2 text-sm text-slate-400 flex-1">
+                Tantangan 7.000 Langkah Harian dari Rumah • Rebutan Posisi Top Streak
+              </p>
+              <p class="mt-4 text-sm font-semibold text-amber-400">
+                👥 <span class="cnt">32</span> Member Ikut
+              </p>
+              <button
+                class="join mt-4 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 font-bold transition"
+              >
+                Gabung Sesi
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING -->
+    <section id="harga" class="py-20">
+      <div class="max-w-5xl mx-auto px-4">
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-center max-w-3xl mx-auto">
+          Investasi Seharga Segelas Es Kopi, Biar Resolusi Dietmu
+          <span class="grad-text">Nggak Jadi Wacana.</span>
+        </h2>
+        <div class="mt-8 flex justify-center">
+          <div class="inline-flex p-1.5 rounded-2xl bg-white border border-slate-200 shadow-sm">
+            <button id="bMonthly" class="bill px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold">
+              Paket Bulanan
+            </button>
+            <button id="bQuarter" class="bill px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold">
+              Hemat 3 Bulan
+              <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-orange-100 text-orange-600"
+                >-33% 🔥</span
+              >
+            </button>
+          </div>
+        </div>
+        <p id="billNote" class="mt-3 text-center text-sm text-emerald-600 font-semibold h-5"></p>
+        <div class="mt-8 grid md:grid-cols-2 gap-6 items-stretch">
+          <div class="rounded-3xl bg-white border border-slate-200 p-8 flex flex-col">
+            <p class="font-bold text-slate-500">Starter</p>
+            <p class="mt-2">
+              <span class="text-4xl font-extrabold font-display">Rp 0</span>
+              <span class="text-slate-500">/ gratis selamanya</span>
+            </p>
+            <ul class="mt-6 space-y-3 text-slate-700 flex-1">
+              <li>✔️ Mekanisme 3 Form Foto = 1 Auto-Unlock penuh</li>
+              <li>✔️ Notifikasi pengingat di dalam aplikasi</li>
+              <li>✔️ 1 Persona Yukie AI (<i>Bestie Suportif</i>)</li>
+            </ul>
+            <a
+              href="#"
+              class="mt-8 py-3.5 rounded-2xl border-2 border-brand-500 text-brand-600 font-bold text-center hover:bg-brand-50"
+              >Mulai Gratis</a
+            >
+          </div>
+          <div
+            class="relative rounded-3xl vip-border text-white p-8 flex flex-col shadow-2xl shadow-indigo-500/30 md:-mt-4 md:mb-[-1rem]"
+          >
+            <span
+              class="absolute -top-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs font-extrabold px-4 py-1.5 rounded-full bg-gradient-to-r from-violet-500 to-emerald-500"
+              >⭐ PALING BANYAK DIPILIH</span
+            >
+            <p
+              class="font-bold bg-gradient-to-r from-violet-400 to-emerald-400 bg-clip-text text-transparent"
+            >
+              DietYuk Bestie+ • VIP Circle Pass
+            </p>
+            <p class="mt-2">
+              <span id="oldPrice" class="text-slate-500 line-through mr-2"></span
+              ><span id="price" class="text-4xl font-extrabold font-display">Rp 29.000</span>
+              <span id="per" class="text-slate-400">/ bulan</span>
+            </p>
+            <p id="perMonth" class="text-xs text-emerald-400 font-semibold mt-1">
+              ≈ Rp 967/hari — lebih murah dari es kopi susu ☕
+            </p>
+            <ul class="mt-6 space-y-3 text-slate-200 text-[15px] flex-1">
+              <li>✨ Semua fitur paket Starter</li>
+              <li>✅ <b>Yukie AI WhatsApp Reminder</b> (otomatis chat saat 0/3, 1/3, 2/3)</li>
+              <li>✅ <b>1-Klik Direct Camera Link</b> dari chat WhatsApp</li>
+              <li>✅ <b>Akses Grup Chat Eksklusif Member Bestie+</b></li>
+              <li>✅ <b>Fitur Diet Bareng</b> (Lari Bareng, Gym Bareng, Virtual Challenge)</li>
+              <li>✅ <b>Semua Persona Yukie AI</b> (Bestie, Sassy & Jujur, Kalem)</li>
+              <li>✅ <b>Streak Freeze (1x/Minggu)</b> + <b>Kolase Rekap Mingguan</b> ke WA</li>
+            </ul>
+            <button
+              data-checkout
+              class="mt-8 py-4 rounded-2xl bg-gradient-to-r from-violet-500 via-indigo-500 to-emerald-500 font-extrabold text-lg hover:opacity-90 transition"
+            >
+              Ambil Akses Bestie+ Sekarang 🚀
+            </button>
+            <p class="mt-3 text-xs text-center text-slate-400">
+              Sekali bayar, tanpa auto-debit jebakan • Bisa pause pengingat kapan saja
+            </p>
+            <div class="mt-4 flex justify-center gap-2 text-[11px] font-bold text-slate-300">
+              <span class="px-2 py-1 rounded bg-slate-800">QRIS</span
+              ><span class="px-2 py-1 rounded bg-slate-800">GoPay</span
+              ><span class="px-2 py-1 rounded bg-slate-800">OVO</span
+              ><span class="px-2 py-1 rounded bg-slate-800">DANA</span
+              ><span class="px-2 py-1 rounded bg-slate-800">ShopeePay</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="bg-white py-20">
+      <div class="max-w-3xl mx-auto px-4">
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-center">
+          Masih ragu? Sini kita jawab 👇
+        </h2>
+        <div class="mt-10 space-y-3" id="faqList"></div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="px-4 py-20">
+      <div
+        class="max-w-5xl mx-auto rounded-[2rem] bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-700 p-10 sm:p-14 text-center text-white shadow-2xl shadow-indigo-500/40 relative overflow-hidden"
+      >
+        <div
+          class="absolute -top-20 -right-20 w-64 h-64 bg-emerald-400/30 rounded-full blur-3xl"
+        ></div>
+        <h2 class="relative text-3xl sm:text-4xl font-extrabold max-w-2xl mx-auto">
+          Jangan Biarkan Dietmu Gagal Sendirian Lagi. Mulai Streak Pertamamu Hari Ini!
+        </h2>
+        <div class="relative mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+          <a
+            href="#harga"
+            class="px-7 py-4 rounded-2xl bg-white text-brand-700 font-bold hover:bg-indigo-50"
+            >Daftar Gratis</a
+          >
+          <button
+            data-checkout
+            class="px-7 py-4 rounded-2xl bg-slate-900 font-bold hover:bg-slate-800"
+          >
+            Gabung Bestie+ ✨
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="border-t border-slate-200 py-8">
+      <div
+        class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-slate-500"
+      >
+        <p>© 2026 DietYuk. Dibuat dengan 💜 buat Gen-Z Indonesia.</p>
+        <div class="flex gap-5">
+          <a href="#" class="hover:text-brand-600">Kebijakan Privasi</a
+          ><a href="#" class="hover:text-brand-600">Syarat & Ketentuan</a
+          ><a href="mailto:halo@dietyuk.id" class="hover:text-brand-600">halo@dietyuk.id</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- CHECKOUT MODAL -->
+    <div id="modal" class="fixed inset-0 z-50 hidden">
+      <div class="absolute inset-0 bg-slate-900/70 backdrop-blur-sm" data-close></div>
+      <div
+        class="relative mx-auto mt-6 sm:mt-16 w-[calc(100%-1.5rem)] max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden pop max-h-[92vh] overflow-y-auto"
+      >
+        <div class="grad text-white p-5 flex justify-between items-start">
+          <div>
+            <p class="text-xs opacity-80">Checkout</p>
+            <p class="font-display font-extrabold text-lg">
+              DietYuk Bestie+ <span id="mPlan" class="font-semibold text-sm opacity-90"></span>
+            </p>
+            <p id="mPrice" class="font-bold text-2xl mt-1"></p>
+          </div>
+          <button data-close class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30">✕</button>
+        </div>
+        <div class="p-5">
+          <div
+            class="flex items-center justify-between text-sm p-3 rounded-xl bg-orange-50 text-orange-700 font-semibold"
+          >
+            <span>⏳ Selesaikan pembayaran dalam</span
+            ><span id="timer" class="font-mono text-base">15:00</span>
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100">
+            <button id="tQris" class="ptab py-2.5 rounded-lg text-sm font-bold">QRIS</button>
+            <button id="tWallet" class="ptab py-2.5 rounded-lg text-sm font-bold">
+              E-Wallet Instan
+            </button>
+          </div>
+          <div id="pQris" class="mt-4 text-center">
+            <div class="mx-auto w-48 h-48 p-3 bg-white border-2 border-slate-200 rounded-2xl">
+              <svg
+                id="qr"
+                viewBox="0 0 25 25"
+                class="w-full h-full"
+                shape-rendering="crispEdges"
+              ></svg>
+            </div>
+            <p class="mt-2 text-xs text-slate-500">Scan pakai m-banking atau e-wallet apa aja</p>
+            <button
+              id="saveQr"
+              class="mt-3 w-full py-3 rounded-xl border-2 border-brand-500 text-brand-600 font-bold hover:bg-brand-50"
+            >
+              ⬇️ Simpan Gambar QR ke Galeri
+            </button>
+            <p class="mt-2 text-[11px] text-slate-400">
+              Bayar di HP yang sama? Simpan QR, lalu upload dari galeri di aplikasi pembayaranmu.
+            </p>
+          </div>
+          <div id="pWallet" class="mt-4 hidden grid grid-cols-2 gap-3">
+            <button
+              class="wallet p-4 rounded-2xl border-2 border-slate-200 hover:border-sky-500 font-bold"
+            >
+              <span class="block text-2xl">🟢</span>GoPay
+            </button>
+            <button
+              class="wallet p-4 rounded-2xl border-2 border-slate-200 hover:border-violet-500 font-bold"
+            >
+              <span class="block text-2xl">🟣</span>OVO
+            </button>
+            <button
+              class="wallet p-4 rounded-2xl border-2 border-slate-200 hover:border-blue-500 font-bold"
+            >
+              <span class="block text-2xl">🔵</span>DANA
+            </button>
+            <button
+              class="wallet p-4 rounded-2xl border-2 border-slate-200 hover:border-orange-500 font-bold"
+            >
+              <span class="block text-2xl">🟠</span>ShopeePay
+            </button>
+          </div>
+          <div
+            id="paidMsg"
+            class="hidden mt-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center pop"
+          >
+            <p class="text-3xl">🎉</p>
+            <p class="font-extrabold text-emerald-700">Pembayaran berhasil (simulasi)!</p>
+            <p class="text-sm text-slate-600">Welcome to Bestie+ 💜 Cek WA kamu buat link grup.</p>
+          </div>
+          <p class="mt-5 text-xs text-center text-slate-500 p-3 rounded-xl bg-slate-50">
+            ⚡ Status Bestie+ & link undangan Grup Chat otomatis aktif detik itu juga setelah bayar!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const $ = (s) => document.querySelector(s),
+        $$ = (s) => [...document.querySelectorAll(s)];
+
+      /* 1. HERO AUTO-UNLOCK */
+      const doUpload = () => {
+        const slot = $("#slot3");
+        if (slot.dataset.done) return;
+        slot.dataset.done = 1;
+        slot.innerHTML = '<span class="text-2xl pop">🍲</span>';
+        slot.className = "aspect-square rounded-xl bg-indigo-100 grid place-items-center";
+        $("#bar").style.width = "100%";
+        $("#d2text").textContent = "3/3 Foto • Selesai!";
+        setTimeout(() => {
+          $("#day2").className =
+            "p-3 rounded-2xl bg-emerald-50 border border-emerald-200 transition";
+          $("#d2icon").className =
+            "w-11 h-11 rounded-xl bg-mint text-white grid place-items-center text-lg";
+          $("#d2icon").textContent = "✅";
+          $("#day3").className =
+            "flex items-center gap-3 p-3 rounded-2xl bg-white border-2 border-brand-500 shadow-lg shadow-indigo-200 transition pop";
+          $("#d3icon").className =
+            "w-11 h-11 rounded-xl grad text-white grid place-items-center text-lg";
+          $("#d3icon").textContent = "🔓";
+          $("#d3text").textContent = "Auto-Unlocked! • 0/3 Foto";
+          $("#streak").textContent = "7";
+          $("#streak").parentElement.classList.add("pop");
+        }, 700);
+        setTimeout(() => {
+          $("#celebrate").classList.remove("hidden");
+          confetti();
+        }, 1300);
+      };
+      $("#slot3").onclick = doUpload;
+      $("#uploadBtn").onclick = doUpload;
+      $("#closeCel").onclick = () => $("#celebrate").classList.add("hidden");
+      $("#resetSim").onclick = () => location.reload();
+      function confetti() {
+        const c = ["#6366F1", "#10B981", "#F59E0B", "#F97316", "#EC4899"],
+          p = $("#phone");
+        for (let i = 0; i < 40; i++) {
+          const e = document.createElement("span");
+          e.className = "conf";
+          e.style.left = Math.random() * 100 + "%";
+          e.style.top = -10 + Math.random() * 30 + "px";
+          e.style.background = c[i % 5];
+          e.style.animationDelay = Math.random() * 0.4 + "s";
+          p.appendChild(e);
+          setTimeout(() => e.remove(), 2200);
+        }
+      }
+
+      /* 2. PERSONA SWITCHER */
+      const personas = {
+        bestie: [
+          "Haii bestie! 🤗 Progres hari ini udah <b>2/3</b> lho, keren banget!",
+          "Tinggal 1 foto makan malam aja, abis itu streak-mu naik jadi 7 🔥 Aku percaya kamu bisa! 💜",
+        ],
+        sassy: [
+          "Halo kak 💅 Progres masih <b>2/3</b>. Foto ke-3-nya lagi healing ke Bali apa gimana?",
+          "Streak 6 hari mau dibuang gitu aja? Sayang banget sih. Jepret sekarang, 10 detik doang 🙄✨",
+        ],
+        kalem: [
+          "Selamat malam 🍃 Hari ini kamu udah sampai <b>2/3</b>. Itu pencapaian yang baik.",
+          "Kalau sudah siap, abadikan makan malammu dengan tenang. Nggak perlu sempurna, cukup hadir. 🌙",
+        ],
+      };
+      function setPersona(k) {
+        $$(".persona").forEach(
+          (b) =>
+            (b.className =
+              "persona px-4 py-2.5 rounded-xl font-semibold text-sm border " +
+              (b.dataset.persona === k
+                ? "bg-white text-slate-900 border-white"
+                : "border-slate-700 text-slate-300 hover:border-slate-500")),
+        );
+        const m = personas[k];
+        $("#waChat").innerHTML =
+          `<p class="text-center"><span class="text-[11px] bg-white/80 px-2 py-0.5 rounded">Hari ini • 19.30</span></p>` +
+          m
+            .map(
+              (t, i) =>
+                `<div class="bubble-in bg-white rounded-xl rounded-tl-none p-3 max-w-[88%] shadow-sm text-sm" style="animation-delay:${i * 0.15}s">${t}<p class="text-[10px] text-right text-slate-400">19.3${i}</p></div>`,
+            )
+            .join("") +
+          `<div class="bubble-in bg-white rounded-xl rounded-tl-none p-3 max-w-[88%] shadow-sm text-sm" style="animation-delay:.3s"><a href="#" onclick="event.preventDefault();this.textContent='📸 Kamera terbuka... (simulasi)'" class="block text-center py-2.5 rounded-lg bg-emerald-50 text-wa font-bold border border-emerald-200">📷 Buka Kamera & Selesaikan Foto ke-3 Sekarang</a><p class="mt-2 text-[11px] text-slate-500">Ketik <b>PAUSE</b> buat jeda pengingat • Quiet Hours 22.00–06.30</p></div>`;
+      }
+      $$(".persona").forEach((b) => (b.onclick = () => setPersona(b.dataset.persona)));
+      setPersona("bestie");
+
+      /* 3. JOIN SESSION */
+      $$(".session").forEach((s) => {
+        const b = s.querySelector(".join"),
+          c = s.querySelector(".cnt");
+        let base = +s.dataset.count;
+        b.onclick = () => {
+          const on = b.dataset.on !== "1";
+          b.dataset.on = on ? "1" : "0";
+          c.textContent = base + (on ? 1 : 0);
+          c.parentElement.classList.toggle("pop", on);
+          b.textContent = on ? "✅ Terdaftar Ikut" : "Gabung Sesi";
+          b.className =
+            "join mt-4 py-3 rounded-xl font-bold transition " +
+            (on ? "bg-emerald-500" : "bg-gradient-to-r from-amber-500 to-orange-500");
+        };
+      });
+
+      /* 4. BILLING TOGGLE */
+      let plan = "quarter";
+      const fmt = (n) => "Rp " + n.toLocaleString("id-ID");
+      function setBill(p) {
+        plan = p;
+        $("#bMonthly").className =
+          "bill px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold " +
+          (p === "monthly" ? "grad text-white" : "text-slate-600");
+        $("#bQuarter").className =
+          "bill px-4 sm:px-5 py-2.5 rounded-xl text-sm font-bold " +
+          (p === "quarter" ? "grad text-white" : "text-slate-600");
+        if (p === "monthly") {
+          $("#price").textContent = fmt(29000);
+          $("#per").textContent = "/ bulan";
+          $("#oldPrice").textContent = "";
+          $("#perMonth").textContent = "≈ Rp 967/hari — lebih murah dari es kopi susu ☕";
+          $("#billNote").textContent = "";
+        } else {
+          $("#price").textContent = fmt(59000);
+          $("#per").textContent = "/ 3 bulan";
+          $("#oldPrice").textContent = fmt(87000);
+          $("#perMonth").textContent = "≈ Rp 19.667/bulan • cuma Rp 656/hari 🤯";
+          $("#billNote").textContent = "🔥 Paling laris! Kamu hemat Rp 28.000";
+        }
+      }
+      $("#bMonthly").onclick = () => setBill("monthly");
+      $("#bQuarter").onclick = () => setBill("quarter");
+      setBill("quarter");
+
+      /* 5. CHECKOUT MODAL */
+      let tInt;
+      function openModal() {
+        $("#modal").classList.remove("hidden");
+        document.body.style.overflow = "hidden";
+        $("#mPlan").textContent = plan === "monthly" ? "• Bulanan" : "• Hemat 3 Bulan";
+        $("#mPrice").textContent = plan === "monthly" ? fmt(29000) : fmt(59000);
+        $("#paidMsg").classList.add("hidden");
+        let s = 900;
+        clearInterval(tInt);
+        const r = () => {
+          $("#timer").textContent =
+            String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+          if (s-- <= 0) clearInterval(tInt);
+        };
+        r();
+        tInt = setInterval(r, 1000);
+        setPay("qris");
+      }
+      function closeModal() {
+        $("#modal").classList.add("hidden");
+        document.body.style.overflow = "";
+        clearInterval(tInt);
+      }
+      $$("[data-checkout]").forEach((b) => (b.onclick = openModal));
+      $$("[data-close]").forEach((b) => (b.onclick = closeModal));
+      document.addEventListener("keydown", (e) => e.key === "Escape" && closeModal());
+      function setPay(t) {
+        ["tQris", "tWallet"].forEach(
+          (id) =>
+            ($("#" + id).className =
+              "ptab py-2.5 rounded-lg text-sm font-bold " +
+              ((id === "tQris") === (t === "qris")
+                ? "bg-white shadow text-brand-700"
+                : "text-slate-500")),
+        );
+        $("#pQris").classList.toggle("hidden", t !== "qris");
+        $("#pWallet").classList.toggle("hidden", t === "qris");
+      }
+      $("#tQris").onclick = () => setPay("qris");
+      $("#tWallet").onclick = () => setPay("wallet");
+      $$(".wallet").forEach(
+        (w) =>
+          (w.onclick = () => {
+            w.innerHTML = '<span class="block text-2xl">⏳</span>Memproses...';
+            setTimeout(() => {
+              $("#paidMsg").classList.remove("hidden");
+              w.innerHTML = '<span class="block text-2xl">✅</span>Lunas';
+            }, 1200);
+          }),
+      );
+      // pseudo QR
+      (function () {
+        let r = "";
+        const f = (x, y) => {
+          r += `<rect x="${x}" y="${y}" width="7" height="7" fill="#0F172A"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#0F172A"/>`;
+        };
+        let seed = 7;
+        const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+        for (let y = 0; y < 25; y++)
+          for (let x = 0; x < 25; x++) {
+            if ((x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16)) continue;
+            if (rnd() > 0.5) r += `<rect x="${x}" y="${y}" width="1" height="1" fill="#0F172A"/>`;
+          }
+        f(0, 0);
+        f(18, 0);
+        f(0, 18);
+        r += `<rect x="10" y="10" width="5" height="5" rx="1" fill="#6366F1"/>`;
+        $("#qr").innerHTML = '<rect width="25" height="25" fill="#fff"/>' + r;
+      })();
+      $("#saveQr").onclick = () => {
+        const svg = new XMLSerializer().serializeToString($("#qr"));
+        const a = document.createElement("a");
+        a.href =
+          "data:image/svg+xml;charset=utf-8," +
+          encodeURIComponent(
+            svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500"'),
+          );
+        a.download = "QRIS-DietYuk-Bestie.svg";
+        a.click();
+        $("#saveQr").textContent = "✅ QR tersimpan! Buka app pembayaranmu";
+      };
+
+      /* 6. FAQ */
+      const faqs = [
+        [
+          "Apa bedanya pakai versi Gratis sama langganan DietYuk Bestie+?",
+          "Di versi Gratis kamu jalan sendiri dan cuma ngandelin notif aplikasi (yang sering ke-swipe 😅). Di Bestie+, kamu dijagain Yukie AI langsung lewat chat WhatsApp + link kamera 1-klik, punya Streak Freeze, masuk Grup Chat Eksklusif member, dan bisa ikutan Lari/Gym Bareng. Intinya: susah gagal.",
+        ],
+        [
+          "Grup chat Bestie+ dan acara Diet Bareng (lari/gym bareng) itu isinya siapa saja?",
+          "100% member Bestie+ yang berlangganan aktif. Jadi lingkungannya terkurasi, positif, suportif, dan bebas spam/iklan. Kamu bebas pilih ikut sesi offline sekota atau virtual challenge dari rumah.",
+        ],
+        [
+          "Apakah harus foto makanan diet mahal?",
+          "Nggak sama sekali! Makanan rumahan, warteg, atau nasi padang dengan porsi terkontrol tetap sah. DietYuk fokus ke kebiasaan, bukan menu mahal.",
+        ],
+        [
+          "Apakah Yukie AI bakal spam chat WhatsApp saya?",
+          "Nggak. Yukie otomatis berhenti begitu progresmu 3/3, punya Quiet Hours jam 22.00–06.30, dan kamu bisa ketik PAUSE kapan aja buat jeda pengingat.",
+        ],
+        [
+          "Bagaimana cara bayarnya kalau saya nggak punya kartu kredit?",
+          "Gampang! Bayar sekali transaksi pakai QRIS (bisa simpan QR ke galeri) atau langsung lewat GoPay, OVO, DANA, dan ShopeePay. Verifikasi otomatis dalam hitungan detik, tanpa auto-debit.",
+        ],
+      ];
+      $("#faqList").innerHTML = faqs
+        .map(
+          ([q, a]) =>
+            `<div class="faq rounded-2xl border border-slate-200 bg-slate-50"><button class="w-full flex justify-between items-center gap-4 text-left p-5 font-bold">${q}<span class="chev transition text-brand-600">⌄</span></button><div class="faq-body"><div class="overflow-hidden"><p class="px-5 pb-5 text-slate-600 leading-relaxed">${a}</p></div></div></div>`,
+        )
+        .join("");
+      $$(".faq").forEach(
+        (f) =>
+          (f.querySelector("button").onclick = () => {
+            const o = f.classList.contains("open");
+            $$(".faq").forEach((x) => x.classList.remove("open"));
+            if (!o) f.classList.add("open");
+          }),
+      );
+      $(".faq").classList.add("open");
+    </script>
+  </body>
+</html>

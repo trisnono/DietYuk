@@ -1,0 +1,931 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
+import { createInitialDietYukState } from "@/config/dietyuk-constants";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import {
+  applyMissionPhoto,
+  createDefaultState,
+  createPaymentOrder,
+  getActiveDay,
+  getCompletedMissionCount,
+  getProgressRatioLabel,
+  syncStravaWorkout,
+  type SubmitMissionPhotoInput,
+  type SubmitMissionPhotoResult,
+  type SyncStravaInput,
+} from "@/services/dietyuk-db";
+import {
+  adminDeleteChallengeInSupabase,
+  adminDeleteMessageInSupabase,
+  bootstrapNewSupabaseUser,
+  createChallengeInSupabase,
+  fetchLeaderboardFromSupabase,
+  fetchUserStateFromSupabase,
+  logDietActionToSupabase,
+  sendCircleMessageToSupabase,
+  signInWithGoogleSupabase,
+  signInWithSupabase,
+  signOutFromSupabase,
+  signUpWithSupabase,
+  syncChallengeToggleToSupabase,
+  syncDaysAndStreakToSupabase,
+  syncOrderToSupabase,
+  syncProfileToSupabase,
+  syncStravaToSupabase,
+  syncYukieToSupabase,
+  type LeaderboardEntry,
+  type SupabaseAuthResult,
+} from "@/services/supabase-dietyuk";
+import type {
+  BillingCycle,
+  CircleChatMessage,
+  DailyProgress,
+  DietBarengSession,
+  DietYukDatabase,
+  MoodTag,
+  PaymentOrder,
+  UserProfile,
+  YukiePersonaId,
+  YukieSettings,
+} from "@/types/dietyuk";
+
+interface OnboardingPayload {
+  name: string;
+  city: string;
+  locationCoords?: { lat: number; lng: number } | null;
+  whatsappNumber: string;
+  goal: UserProfile["goal"];
+  activityRole: UserProfile["activityRole"];
+  avatarEmoji: string;
+  selectedPersona: YukiePersonaId;
+}
+
+interface CreateSessionPayload {
+  category: DietBarengSession["category"];
+  title: string;
+  location: string;
+  scheduleLabel: string;
+  paceOrLevel: string;
+}
+
+interface DietYukContextValue {
+  db: DietYukDatabase;
+  hydrated: boolean;
+  supabaseConfigured: boolean;
+  authUser: { id: string; email: string | null } | null;
+  leaderboard: LeaderboardEntry[];
+  activeDay: DailyProgress;
+  completedMissionsCount: number;
+  progressRatioLabel: "0/3" | "1/3" | "2/3" | "3/3";
+  loginWithEmail: (email: string, password: string) => Promise<SupabaseAuthResult>;
+  loginWithGoogle: (redirectPath?: string) => Promise<SupabaseAuthResult>;
+  registerWithEmail: (email: string, password: string, name: string) => Promise<SupabaseAuthResult>;
+  logout: () => Promise<void>;
+  refreshLeaderboard: () => Promise<void>;
+  completeOnboarding: (payload: OnboardingPayload) => void;
+  enterDemoAsNadia: () => void;
+  enterDemoAsAdmin: () => void;
+  exitAdminDemo: () => void;
+  reopenOnboarding: () => void;
+  resetAllDemoData: (onboardingCompleted?: boolean) => void;
+  selectYukiePersona: (persona: YukiePersonaId) => void;
+  updateYukieSettings: (patch: Partial<YukieSettings>) => void;
+  toggleJoinSession: (sessionId: string) => void;
+  createDietBarengSession: (payload: CreateSessionPayload) => void;
+  updateUserLocation: (
+    city: string,
+    coords?: { lat: number; lng: number } | null,
+    source?: "auto_gps" | "manual",
+  ) => void;
+  sendCircleMessage: (text: string, includeStreak?: boolean) => void;
+  activateStreakFreeze: () => boolean;
+  setPlanPreviewTier: (tier: "starter" | "bestie_plus", cycle?: BillingCycle) => void;
+  startCheckoutOrder: (cycle: BillingCycle) => PaymentOrder;
+  completeCheckoutOrder: () => void;
+  expireActiveOrder: () => void;
+  clearActiveOrder: () => void;
+  adminBroadcastMessage: (text: string) => void;
+  adminDeleteCircleMessage: (messageId: string) => void;
+  adminDeleteChallenge: (challengeId: string) => void;
+  simulateRenewalH2: () => void;
+  connectStravaAccount: () => void;
+  disconnectStravaAccount: () => void;
+  toggleStravaAutoSync: () => void;
+  syncStravaActivity: (workout: SyncStravaInput) => ReturnType<typeof syncStravaWorkout> | null;
+  giveStravaKudos: (activityId: string) => void;
+  shareStravaToCircle: (activityId: string) => void;
+  submitMissionPhoto: (input: SubmitMissionPhotoInput) => SubmitMissionPhotoResult;
+  setDayMoodTag: (dayNumber: number, moodTag: MoodTag) => void;
+  resetActiveDayToZero: () => void;
+  lastServerSyncAt: string | null;
+  syncNowToServer: () => Promise<{ ok: boolean; syncedAt: string }>;
+  updateDb: (updater: (prev: DietYukDatabase) => DietYukDatabase) => void;
+}
+
+const DietYukContext = createContext<DietYukContextValue | null>(null);
+
+export function DietYukProvider({ children }: { children: ReactNode }) {
+  const [db, setDb] = useState<DietYukDatabase>(() =>
+    createInitialDietYukState({ onboardingCompleted: false }),
+  );
+  const [hydrated, setHydrated] = useState(false);
+  const [authUser, setAuthUser] = useState<{ id: string; email: string | null } | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [lastServerSyncAt, setLastServerSyncAt] = useState<string | null>(null);
+
+  const loadFromSupabaseSession = useCallback(async (userId: string, fallbackName = "Bestie") => {
+    let remote = await fetchUserStateFromSupabase(userId);
+    if (!remote) {
+      await bootstrapNewSupabaseUser(userId, fallbackName);
+      remote = await fetchUserStateFromSupabase(userId);
+    }
+    if (remote) {
+      setDb(remote);
+      setLastServerSyncAt(new Date().toISOString());
+    } else {
+      setDb((prev) => ({
+        ...prev,
+        user: {
+          ...prev.user,
+          id: userId,
+          name: fallbackName || prev.user.name,
+        },
+      }));
+    }
+    const lb = await fetchLeaderboardFromSupabase();
+    if (lb.length > 0) {
+      setLeaderboard(lb);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const init = async () => {
+      if (!supabase) {
+        if (active) setHydrated(true);
+        return;
+      }
+
+      const { data } = await supabase.auth.getSession();
+      const sessionUser = data.session?.user ?? null;
+
+      if (active && sessionUser) {
+        setAuthUser({ id: sessionUser.id, email: sessionUser.email ?? null });
+        const metaName =
+          (sessionUser.user_metadata?.["full_name"] as string | undefined) ||
+          (sessionUser.user_metadata?.["name"] as string | undefined) ||
+          sessionUser.email?.split("@")[0] ||
+          "Bestie";
+        await loadFromSupabaseSession(sessionUser.id, metaName);
+      }
+
+      if (active) setHydrated(true);
+    };
+
+    void init();
+
+    if (!supabase) return () => {};
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION") return;
+      const nextUser = session?.user ?? null;
+      setAuthUser(nextUser ? { id: nextUser.id, email: nextUser.email ?? null } : null);
+      if (nextUser) {
+        const metaName =
+          (nextUser.user_metadata?.["full_name"] as string | undefined) ||
+          (nextUser.user_metadata?.["name"] as string | undefined) ||
+          nextUser.email?.split("@")[0] ||
+          "Bestie";
+        void loadFromSupabaseSession(nextUser.id, metaName);
+      }
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [loadFromSupabaseSession]);
+
+  const updateDb = useCallback((updater: (prev: DietYukDatabase) => DietYukDatabase) => {
+    setDb((prev) => updater(prev));
+  }, []);
+
+  const loginWithEmail = useCallback(
+    async (email: string, password: string): Promise<SupabaseAuthResult> => {
+      const res = await signInWithSupabase(email, password);
+      if (res.ok && res.userId) {
+        setAuthUser({ id: res.userId, email: res.email ?? email });
+        await loadFromSupabaseSession(
+          res.userId,
+          res.displayName ?? email.split("@")[0] ?? "Bestie",
+        );
+      }
+      return res;
+    },
+    [loadFromSupabaseSession],
+  );
+
+  const loginWithGoogle = useCallback(async (redirectPath = "/"): Promise<SupabaseAuthResult> => {
+    return signInWithGoogleSupabase(redirectPath);
+  }, []);
+
+  const registerWithEmail = useCallback(
+    async (email: string, password: string, name: string): Promise<SupabaseAuthResult> => {
+      const res = await signUpWithSupabase(email, password, name);
+      if (res.ok && res.userId && res.hasSession) {
+        setAuthUser({ id: res.userId, email: res.email ?? email });
+        await loadFromSupabaseSession(
+          res.userId,
+          name.trim() || res.displayName || email.split("@")[0] || "Bestie",
+        );
+      }
+      return res;
+    },
+    [loadFromSupabaseSession],
+  );
+
+  const logout = useCallback(async () => {
+    await signOutFromSupabase();
+    setAuthUser(null);
+    setDb(createDefaultState({ onboardingCompleted: false }));
+  }, []);
+
+  const refreshLeaderboard = useCallback(async () => {
+    const lb = await fetchLeaderboardFromSupabase();
+    setLeaderboard(lb);
+  }, []);
+
+  const completeOnboarding = useCallback((payload: OnboardingPayload) => {
+    const cleanCity = payload.city.trim() || "Sekitar Kamu";
+    setDb((prev) => {
+      const next: DietYukDatabase = {
+        ...prev,
+        user: {
+          ...prev.user,
+          name: payload.name.trim() || "Bestie",
+          city: cleanCity,
+          locationCoords: payload.locationCoords ?? null,
+          locationSource: payload.locationCoords ? "auto_gps" : "manual",
+          whatsappNumber: payload.whatsappNumber.trim() || "0812-0000-0000",
+          goal: payload.goal,
+          activityRole: payload.activityRole,
+          avatarEmoji: payload.avatarEmoji,
+          onboardingCompleted: true,
+        },
+        sessions: prev.sessions.map((ses) => {
+          if (ses.id === "ses_lari_cfd") {
+            return {
+              ...ses,
+              location:
+                cleanCity === "Sekitar Kamu"
+                  ? "Area Car Free Day / Taman Kota Terdekat"
+                  : `Area Car Free Day / Taman Kota (${cleanCity})`,
+              hostCity: cleanCity,
+            };
+          }
+          if (ses.id === "ses_gym_buddy") {
+            return {
+              ...ses,
+              location:
+                cleanCity === "Sekitar Kamu"
+                  ? "Gym Partner Terdekat di Sekitar Lokasimu"
+                  : `Gym Partner Terdekat • ${cleanCity}`,
+              hostCity: cleanCity,
+            };
+          }
+          return ses;
+        }),
+        yukie: {
+          ...prev.yukie,
+          selectedPersona: payload.selectedPersona,
+          whatsappConnected: payload.whatsappNumber.trim().length > 0,
+        },
+      };
+      void syncProfileToSupabase(next.user);
+      void syncYukieToSupabase(next.yukie);
+      return next;
+    });
+  }, []);
+
+  const enterDemoAsNadia = useCallback(() => {
+    setDb(createDefaultState({ onboardingCompleted: true }));
+  }, []);
+
+  const enterDemoAsAdmin = useCallback(() => {
+    setDb((prev) => ({
+      ...createDefaultState({ onboardingCompleted: true }),
+      user: {
+        ...prev.user,
+        id: "usr_admin_01",
+        name: "Admin Yukie",
+        role: "admin",
+        planTier: "bestie_plus",
+        onboardingCompleted: true,
+        avatarEmoji: "🛡️",
+      },
+    }));
+  }, []);
+
+  const exitAdminDemo = useCallback(() => {
+    setDb((prev) => ({
+      ...prev,
+      user: {
+        ...prev.user,
+        role: "user",
+        name: prev.user.name === "Admin Yukie" ? "Nadia" : prev.user.name,
+        avatarEmoji: prev.user.avatarEmoji === "🛡️" ? "🙋‍♀️" : prev.user.avatarEmoji,
+      },
+    }));
+  }, []);
+
+  const reopenOnboarding = useCallback(() => {
+    updateDb((prev) => ({
+      ...prev,
+      user: { ...prev.user, onboardingCompleted: false },
+    }));
+  }, [updateDb]);
+
+  const resetAllDemoData = useCallback((onboardingCompleted = true) => {
+    setDb(createDefaultState({ onboardingCompleted }));
+  }, []);
+
+  const selectYukiePersona = useCallback((persona: YukiePersonaId) => {
+    setDb((prev) => {
+      const nextYukie = { ...prev.yukie, selectedPersona: persona };
+      void syncYukieToSupabase(nextYukie);
+      return { ...prev, yukie: nextYukie };
+    });
+  }, []);
+
+  const updateYukieSettings = useCallback((patch: Partial<YukieSettings>) => {
+    setDb((prev) => {
+      const nextYukie = { ...prev.yukie, ...patch };
+      void syncYukieToSupabase(nextYukie);
+      return { ...prev, yukie: nextYukie };
+    });
+  }, []);
+
+  const toggleJoinSession = useCallback((sessionId: string) => {
+    setDb((prev) => {
+      let toggledJoined = false;
+      const sessions = prev.sessions.map((ses) => {
+        if (ses.id !== sessionId) return ses;
+        toggledJoined = !ses.isJoined;
+        return {
+          ...ses,
+          isJoined: toggledJoined,
+          participantCount: Math.max(0, ses.participantCount + (toggledJoined ? 1 : -1)),
+        };
+      });
+      void syncChallengeToggleToSupabase(sessionId, toggledJoined, prev.streak.currentStreak);
+      return { ...prev, sessions };
+    });
+  }, []);
+
+  const createDietBarengSession = useCallback((payload: CreateSessionPayload) => {
+    setDb((prev) => {
+      const newSession: DietBarengSession = {
+        id: `ses_${Date.now()}`,
+        category: payload.category,
+        title: payload.title.trim(),
+        subtitle: `${payload.paceOrLevel.trim() || "Pace Santai"} • Bareng Member ${prev.user.city}`,
+        location: payload.location.trim() || `Sekitar ${prev.user.city}`,
+        ...(payload.category !== "virtual"
+          ? { mapsQuery: payload.location.trim() || payload.title.trim() }
+          : {}),
+        scheduleLabel: payload.scheduleLabel.trim() || "Minggu, 06.30 WIB",
+        paceOrLevel: payload.paceOrLevel.trim() || "Pemula Friendly",
+        participantCount: 1,
+        maxParticipants: 20,
+        isJoined: true,
+        hostName: prev.user.name,
+        hostCity: prev.user.city,
+      };
+      void createChallengeInSupabase(newSession);
+      return { ...prev, sessions: [newSession, ...prev.sessions] };
+    });
+  }, []);
+
+  const updateUserLocation = useCallback(
+    (
+      city: string,
+      coords: { lat: number; lng: number } | null = null,
+      source: "auto_gps" | "manual" = "manual",
+    ) => {
+      const cleanCity = city.trim() || "Sekitar Kamu";
+      setDb((prev) => {
+        const nextUser: UserProfile = {
+          ...prev.user,
+          city: cleanCity,
+          locationCoords: coords,
+          locationSource: source,
+        };
+        void syncProfileToSupabase(nextUser);
+        return {
+          ...prev,
+          user: nextUser,
+          sessions: prev.sessions.map((ses) => {
+            if (ses.id === "ses_lari_cfd") {
+              return {
+                ...ses,
+                location:
+                  cleanCity === "Sekitar Kamu"
+                    ? "Area Car Free Day / Taman Kota Terdekat"
+                    : `Area Car Free Day / Taman Kota (${cleanCity})`,
+                hostCity: cleanCity,
+              };
+            }
+            if (ses.id === "ses_gym_buddy") {
+              return {
+                ...ses,
+                location:
+                  cleanCity === "Sekitar Kamu"
+                    ? "Gym Partner Terdekat di Sekitar Lokasimu"
+                    : `Gym Partner Terdekat • ${cleanCity}`,
+                hostCity: cleanCity,
+              };
+            }
+            return ses;
+          }),
+        };
+      });
+    },
+    [],
+  );
+
+  const sendCircleMessage = useCallback((text: string, includeStreak = false) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setDb((prev) => {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const newMsg: CircleChatMessage = {
+        id: `msg_${Date.now()}`,
+        senderName: prev.user.name,
+        senderEmoji: prev.user.avatarEmoji,
+        senderRole: "me",
+        ...(includeStreak ? { streakBadge: prev.streak.currentStreak } : {}),
+        text: trimmed,
+        timestamp: `${hh}.${mm}`,
+      };
+      void sendCircleMessageToSupabase(newMsg);
+      return { ...prev, circleMessages: [...prev.circleMessages, newMsg] };
+    });
+  }, []);
+
+  const activateStreakFreeze = useCallback((): boolean => {
+    const available = db.streak.freezeAvailablePerWeek - db.streak.freezeUsedThisWeek;
+    if (available <= 0) return false;
+    setDb((prev) => {
+      const next: DietYukDatabase = {
+        ...prev,
+        streak: {
+          ...prev.streak,
+          freezeUsedThisWeek: prev.streak.freezeUsedThisWeek + 1,
+        },
+        days: prev.days.map((d) => (d.status === "active" ? { ...d, streakFreezeUsed: true } : d)),
+      };
+      void syncDaysAndStreakToSupabase(next);
+      const active = getActiveDay(next);
+      void logDietActionToSupabase(
+        active.dayNumber,
+        "malam",
+        "streak_freeze",
+        "Streak Freeze 1x/minggu",
+      );
+      return next;
+    });
+    return true;
+  }, [db.streak.freezeAvailablePerWeek, db.streak.freezeUsedThisWeek]);
+
+  const setPlanPreviewTier = useCallback(
+    (tier: "starter" | "bestie_plus", cycle: BillingCycle = "quarterly") => {
+      setDb((prev) => {
+        const expDate = new Date();
+        expDate.setDate(expDate.getDate() + (cycle === "quarterly" ? 90 : 30));
+        const nextUser: UserProfile = {
+          ...prev.user,
+          planTier: tier,
+          billingCycle: tier === "bestie_plus" ? cycle : null,
+          subscriptionExpiresAt: tier === "bestie_plus" ? expDate.toISOString() : null,
+        };
+        void syncProfileToSupabase(nextUser);
+        return { ...prev, user: nextUser };
+      });
+    },
+    [],
+  );
+
+  const startCheckoutOrder = useCallback((cycle: BillingCycle): PaymentOrder => {
+    const order = createPaymentOrder(cycle);
+    setDb((prev) => ({ ...prev, activeOrder: order }));
+    void syncOrderToSupabase(order);
+    return order;
+  }, []);
+
+  const completeCheckoutOrder = useCallback(() => {
+    setDb((prev) => {
+      const now = new Date();
+      const cycle = prev.activeOrder?.planCycle ?? prev.user.billingCycle ?? "quarterly";
+      const expDate = new Date(now.getTime());
+      expDate.setDate(expDate.getDate() + (cycle === "quarterly" ? 90 : 30));
+
+      const updatedOrder: PaymentOrder | null = prev.activeOrder
+        ? {
+            ...prev.activeOrder,
+            method: "qris",
+            status: "paid",
+            paidAt: now.toISOString(),
+          }
+        : null;
+
+      const nextUser: UserProfile = {
+        ...prev.user,
+        planTier: "bestie_plus",
+        billingCycle: cycle,
+        subscriptionExpiresAt: expDate.toISOString(),
+      };
+
+      if (updatedOrder) {
+        void syncOrderToSupabase(updatedOrder, nextUser);
+      } else {
+        void syncProfileToSupabase(nextUser);
+      }
+
+      return { ...prev, activeOrder: updatedOrder, user: nextUser };
+    });
+  }, []);
+
+  const adminBroadcastMessage = useCallback((text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setDb((prev) => {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const msg: CircleChatMessage = {
+        id: `msg_adm_${now.getTime()}`,
+        senderName: "Admin Yukie 🛡️",
+        senderEmoji: "🛡️",
+        senderRole: "admin",
+        text: trimmed,
+        timestamp: `${hh}.${mm}`,
+      };
+      void sendCircleMessageToSupabase(msg);
+      return { ...prev, circleMessages: [...prev.circleMessages, msg] };
+    });
+  }, []);
+
+  const adminDeleteCircleMessage = useCallback((messageId: string) => {
+    setDb((prev) => ({
+      ...prev,
+      circleMessages: prev.circleMessages.filter((m) => m.id !== messageId),
+    }));
+    void adminDeleteMessageInSupabase(messageId);
+  }, []);
+
+  const adminDeleteChallenge = useCallback((challengeId: string) => {
+    setDb((prev) => ({
+      ...prev,
+      sessions: prev.sessions.filter((s) => s.id !== challengeId),
+    }));
+    void adminDeleteChallengeInSupabase(challengeId);
+  }, []);
+
+  const expireActiveOrder = useCallback(() => {
+    setDb((prev) => {
+      const expired = prev.activeOrder ? { ...prev.activeOrder, status: "expired" as const } : null;
+      if (expired) void syncOrderToSupabase(expired);
+      return { ...prev, activeOrder: expired };
+    });
+  }, []);
+
+  const clearActiveOrder = useCallback(() => {
+    updateDb((prev) => ({ ...prev, activeOrder: null }));
+  }, [updateDb]);
+
+  const simulateRenewalH2 = useCallback(() => {
+    setDb((prev) => {
+      const exp = new Date();
+      exp.setHours(exp.getHours() + 36);
+      const nextUser: UserProfile = {
+        ...prev.user,
+        planTier: "bestie_plus",
+        billingCycle: prev.user.billingCycle ?? "monthly",
+        subscriptionExpiresAt: exp.toISOString(),
+      };
+      void syncProfileToSupabase(nextUser);
+      return { ...prev, user: nextUser };
+    });
+  }, []);
+
+  const connectStravaAccount = useCallback(() => {
+    setDb((prev) => {
+      if (prev.user.planTier !== "bestie_plus") return prev;
+      const next: DietYukDatabase = {
+        ...prev,
+        strava: {
+          ...prev.strava,
+          connected: true,
+          athleteName: prev.user.name,
+          athleteHandle: `@${prev.user.name.toLowerCase().replace(/[^a-z0-9]/g, "") || "bestie"}.run`,
+          lastSyncedAt: new Date().toISOString(),
+        },
+      };
+      void syncStravaToSupabase(next);
+      return next;
+    });
+  }, []);
+
+  const disconnectStravaAccount = useCallback(() => {
+    setDb((prev) => {
+      const next: DietYukDatabase = {
+        ...prev,
+        strava: { ...prev.strava, connected: false },
+      };
+      void syncStravaToSupabase(next);
+      return next;
+    });
+  }, []);
+
+  const toggleStravaAutoSync = useCallback(() => {
+    setDb((prev) => {
+      const next: DietYukDatabase = {
+        ...prev,
+        strava: {
+          ...prev.strava,
+          autoSyncToSiangMission: !prev.strava.autoSyncToSiangMission,
+        },
+      };
+      void syncStravaToSupabase(next);
+      return next;
+    });
+  }, []);
+
+  const syncStravaActivity = useCallback(
+    (workout: SyncStravaInput): ReturnType<typeof syncStravaWorkout> | null => {
+      if (db.user.planTier !== "bestie_plus" || !db.strava.connected) return null;
+      const res = syncStravaWorkout(db, workout);
+      setDb(res.nextDb);
+      void syncStravaToSupabase(res.nextDb, res.activity);
+      if (res.missionResult) {
+        void syncDaysAndStreakToSupabase(res.nextDb);
+        void logDietActionToSupabase(
+          getActiveDay(db).dayNumber,
+          "siang",
+          "strava_sync",
+          workout.title,
+        );
+      }
+      return res;
+    },
+    [db],
+  );
+
+  const giveStravaKudos = useCallback(
+    (activityId: string) => {
+      updateDb((prev) => ({
+        ...prev,
+        strava: {
+          ...prev.strava,
+          activities: prev.strava.activities.map((a) =>
+            a.id === activityId ? { ...a, kudosCount: a.kudosCount + 1 } : a,
+          ),
+        },
+      }));
+    },
+    [updateDb],
+  );
+
+  const shareStravaToCircle = useCallback((activityId: string) => {
+    setDb((prev) => {
+      if (prev.user.planTier !== "bestie_plus") return prev;
+      const act = prev.strava.activities.find((a) => a.id === activityId);
+      if (!act) return prev;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const emoji = act.type === "Run" ? "🏃" : act.type === "WeightTraining" ? "🏋️" : "🚶";
+      const newMsg: CircleChatMessage = {
+        id: `msg_stv_${now.getTime()}`,
+        senderName: prev.user.name,
+        senderEmoji: prev.user.avatarEmoji,
+        senderRole: "me",
+        streakBadge: prev.streak.currentStreak,
+        photoEmoji: `${emoji}⚡🏅`,
+        photoCaption: `Strava • ${act.distanceKm} km (${act.paceLabel})`,
+        text: `Baru sync Strava: "${act.title}" — ${act.distanceKm} km dalam ${act.durationMinutes} menit! Semangat bestie 🔥`,
+        timestamp: `${hh}.${mm}`,
+      };
+      void sendCircleMessageToSupabase(newMsg);
+      return { ...prev, circleMessages: [...prev.circleMessages, newMsg] };
+    });
+  }, []);
+
+  const submitMissionPhoto = useCallback(
+    (input: SubmitMissionPhotoInput): SubmitMissionPhotoResult => {
+      const result = applyMissionPhoto(db, input);
+      setDb(result.nextDb);
+      void syncDaysAndStreakToSupabase(result.nextDb);
+      void logDietActionToSupabase(input.dayNumber, input.slot, "photo_upload", input.caption);
+      if (result.justCompletedDay) {
+        void logDietActionToSupabase(
+          input.dayNumber,
+          input.slot,
+          "auto_unlock",
+          `Unlocked Day ${result.unlockedDayNumber ?? input.dayNumber + 1}`,
+        );
+      }
+      return result;
+    },
+    [db],
+  );
+
+  const setDayMoodTag = useCallback((dayNumber: number, moodTag: MoodTag) => {
+    setDb((prev) => {
+      const next: DietYukDatabase = {
+        ...prev,
+        days: prev.days.map((d) => (d.dayNumber === dayNumber ? { ...d, moodTag } : d)),
+      };
+      void syncDaysAndStreakToSupabase(next);
+      return next;
+    });
+  }, []);
+
+  const resetActiveDayToZero = useCallback(() => {
+    setDb((prev) => {
+      const currentActive = getActiveDay(prev);
+      const next: DietYukDatabase = {
+        ...prev,
+        days: prev.days.map((d) => {
+          if (d.dayNumber !== currentActive.dayNumber) return d;
+          return {
+            ...d,
+            status: "active",
+            missions: {
+              pagi: {
+                slot: "pagi",
+                title: "Pagi • Fuel Up",
+                subtitle: "Roti, bubur, atau nasi uduk porsi wajar — sah!",
+                completed: false,
+              },
+              siang: {
+                slot: "siang",
+                title: "Siang • Balanced & Move",
+                subtitle: "Makan siang seimbang atau bukti gerak (jalan/tangga)",
+                completed: false,
+              },
+              malam: {
+                slot: "malam",
+                title: "Malam • Mindful Closing",
+                subtitle: "Makan malam ringan + 1 tag mood hari ini",
+                completed: false,
+              },
+            },
+          };
+        }),
+      };
+      void syncDaysAndStreakToSupabase(next);
+      return next;
+    });
+  }, []);
+
+  const syncNowToServer = useCallback(async () => {
+    if (!supabase || !authUser) {
+      return { ok: false, syncedAt: new Date().toISOString() };
+    }
+    await Promise.all([
+      syncProfileToSupabase(db.user),
+      syncDaysAndStreakToSupabase(db),
+      syncYukieToSupabase(db.yukie),
+      syncStravaToSupabase(db),
+    ]);
+    const syncedAt = new Date().toISOString();
+    setLastServerSyncAt(syncedAt);
+    return { ok: true, syncedAt };
+  }, [authUser, db]);
+
+  const activeDay = useMemo(() => getActiveDay(db), [db]);
+  const completedMissionsCount = useMemo(() => getCompletedMissionCount(activeDay), [activeDay]);
+  const progressRatioLabel = useMemo(() => getProgressRatioLabel(activeDay), [activeDay]);
+
+  const value = useMemo<DietYukContextValue>(
+    () => ({
+      db,
+      hydrated,
+      supabaseConfigured: isSupabaseConfigured,
+      authUser,
+      leaderboard,
+      activeDay,
+      completedMissionsCount,
+      progressRatioLabel,
+      loginWithEmail,
+      loginWithGoogle,
+      registerWithEmail,
+      logout,
+      refreshLeaderboard,
+      completeOnboarding,
+      enterDemoAsNadia,
+      enterDemoAsAdmin,
+      exitAdminDemo,
+      reopenOnboarding,
+      resetAllDemoData,
+      selectYukiePersona,
+      updateYukieSettings,
+      toggleJoinSession,
+      createDietBarengSession,
+      updateUserLocation,
+      sendCircleMessage,
+      activateStreakFreeze,
+      setPlanPreviewTier,
+      startCheckoutOrder,
+      completeCheckoutOrder,
+      expireActiveOrder,
+      clearActiveOrder,
+      adminBroadcastMessage,
+      adminDeleteCircleMessage,
+      adminDeleteChallenge,
+      simulateRenewalH2,
+      connectStravaAccount,
+      disconnectStravaAccount,
+      toggleStravaAutoSync,
+      syncStravaActivity,
+      giveStravaKudos,
+      shareStravaToCircle,
+      submitMissionPhoto,
+      setDayMoodTag,
+      resetActiveDayToZero,
+      lastServerSyncAt,
+      syncNowToServer,
+      updateDb,
+    }),
+    [
+      db,
+      hydrated,
+      authUser,
+      leaderboard,
+      activeDay,
+      completedMissionsCount,
+      progressRatioLabel,
+      loginWithEmail,
+      loginWithGoogle,
+      registerWithEmail,
+      logout,
+      refreshLeaderboard,
+      completeOnboarding,
+      enterDemoAsNadia,
+      enterDemoAsAdmin,
+      exitAdminDemo,
+      reopenOnboarding,
+      resetAllDemoData,
+      selectYukiePersona,
+      updateYukieSettings,
+      toggleJoinSession,
+      createDietBarengSession,
+      updateUserLocation,
+      sendCircleMessage,
+      activateStreakFreeze,
+      setPlanPreviewTier,
+      startCheckoutOrder,
+      completeCheckoutOrder,
+      expireActiveOrder,
+      clearActiveOrder,
+      adminBroadcastMessage,
+      adminDeleteCircleMessage,
+      adminDeleteChallenge,
+      simulateRenewalH2,
+      connectStravaAccount,
+      disconnectStravaAccount,
+      toggleStravaAutoSync,
+      syncStravaActivity,
+      giveStravaKudos,
+      shareStravaToCircle,
+      submitMissionPhoto,
+      setDayMoodTag,
+      resetActiveDayToZero,
+      lastServerSyncAt,
+      syncNowToServer,
+      updateDb,
+    ],
+  );
+
+  return <DietYukContext.Provider value={value}>{children}</DietYukContext.Provider>;
+}
+
+export function useDietYuk() {
+  const ctx = useContext(DietYukContext);
+  if (!ctx) {
+    throw new Error("useDietYuk must be used inside <DietYukProvider>");
+  }
+  return ctx;
+}

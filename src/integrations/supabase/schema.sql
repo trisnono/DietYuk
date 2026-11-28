@@ -1,0 +1,372 @@
+-- =============================================================================
+-- DietYuk Complete Supabase PostgreSQL Schema & Row Level Security (RLS)
+-- Note: Sesuai AGENTS.md, jalankan SQL ini via Lovable Editor / Supabase SQL Editor
+-- =============================================================================
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- 1. Profiles (extends auth.users)
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT 'Bestie',
+  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+  city TEXT NOT NULL DEFAULT 'Sekitar Kamu',
+  location_lat DOUBLE PRECISION,
+  location_lng DOUBLE PRECISION,
+  location_source TEXT NOT NULL DEFAULT 'manual' CHECK (location_source IN ('auto_gps', 'manual')),
+  whatsapp_number TEXT NOT NULL DEFAULT '',
+  goal TEXT NOT NULL DEFAULT 'turun_santai' CHECK (goal IN ('turun_santai', 'energi_fit', 'kebiasaan_sehat')),
+  activity_role TEXT NOT NULL DEFAULT 'pekerja_muda' CHECK (activity_role IN ('mahasiswa', 'pekerja_muda', 'freelancer')),
+  plan_tier TEXT NOT NULL DEFAULT 'starter' CHECK (plan_tier IN ('starter', 'bestie_plus')),
+  billing_cycle TEXT CHECK (billing_cycle IN ('monthly', 'quarterly')),
+  subscription_expires_at TIMESTAMPTZ,
+  onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  avatar_emoji TEXT NOT NULL DEFAULT '🙋‍♀️',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 2. Streaks & Freeze (1x/Minggu)
+CREATE TABLE IF NOT EXISTS public.streaks (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  current_streak INTEGER NOT NULL DEFAULT 0 CHECK (current_streak >= 0),
+  longest_streak INTEGER NOT NULL DEFAULT 0 CHECK (longest_streak >= 0),
+  freeze_available_per_week INTEGER NOT NULL DEFAULT 1,
+  freeze_used_this_week INTEGER NOT NULL DEFAULT 0,
+  weekly_collage_ready BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 3. Daily Progress (3-untuk-1 Auto-Unlock Map)
+CREATE TABLE IF NOT EXISTS public.daily_progress (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  day_number INTEGER NOT NULL CHECK (day_number >= 1),
+  progress_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  status TEXT NOT NULL DEFAULT 'locked' CHECK (status IN ('completed', 'active', 'locked')),
+  unlocked_at TIMESTAMPTZ,
+  mood_tag TEXT CHECK (mood_tag IN ('happy', 'neutral', 'tired')),
+  streak_freeze_used BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id, day_number)
+);
+
+-- 4. Meals / Photo Missions (Pagi: Fuel Up, Siang: Balanced & Move, Malam: Mindful Closing)
+CREATE TABLE IF NOT EXISTS public.meals (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  daily_progress_id UUID NOT NULL REFERENCES public.daily_progress(id) ON DELETE CASCADE,
+  day_number INTEGER NOT NULL CHECK (day_number >= 1),
+  slot TEXT NOT NULL CHECK (slot IN ('pagi', 'siang', 'malam')),
+  title TEXT NOT NULL,
+  subtitle TEXT NOT NULL DEFAULT '',
+  completed BOOLEAN NOT NULL DEFAULT FALSE,
+  photo_url TEXT,
+  photo_emoji TEXT,
+  caption TEXT,
+  uploaded_at TIMESTAMPTZ,
+  UNIQUE (daily_progress_id, slot)
+);
+
+-- 5. Diet Logs (Audit trail for photo uploads, Strava sync, Auto-Unlock, Streak Freeze)
+CREATE TABLE IF NOT EXISTS public.diet_logs (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  day_number INTEGER NOT NULL,
+  slot TEXT NOT NULL CHECK (slot IN ('pagi', 'siang', 'malam')),
+  action_type TEXT NOT NULL CHECK (action_type IN ('photo_upload', 'strava_sync', 'auto_unlock', 'streak_freeze')),
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 6. Yukie AI WhatsApp Reminder Settings (Quiet Hours 22.00-06.30, Pause/Resume, 3 Personas)
+CREATE TABLE IF NOT EXISTS public.yukie_settings (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  selected_persona TEXT NOT NULL DEFAULT 'bestie_suportif'
+    CHECK (selected_persona IN ('bestie_suportif', 'sassy_jujur', 'kalem_mindful')),
+  whatsapp_connected BOOLEAN NOT NULL DEFAULT FALSE,
+  is_paused BOOLEAN NOT NULL DEFAULT FALSE,
+  quiet_hours_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  quiet_hours_start TEXT NOT NULL DEFAULT '22:00',
+  quiet_hours_end TEXT NOT NULL DEFAULT '06:30',
+  direct_camera_link_token TEXT NOT NULL DEFAULT '',
+  last_reminder_sent_at TIMESTAMPTZ
+);
+
+-- 7. Bestie+ Subscriptions & Payment Orders (QRIS & E-Wallet 15-min timer)
+CREATE TABLE IF NOT EXISTS public.bestie_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  plan_tier TEXT NOT NULL DEFAULT 'bestie_plus' CHECK (plan_tier IN ('starter', 'bestie_plus')),
+  billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('monthly', 'quarterly')),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'expired', 'cancelled')),
+  started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.payment_orders (
+  id TEXT PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  plan_cycle TEXT NOT NULL CHECK (plan_cycle IN ('monthly', 'quarterly')),
+  amount_idr INTEGER NOT NULL CHECK (amount_idr > 0),
+  method TEXT NOT NULL DEFAULT 'qris' CHECK (method = 'qris'),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'expired')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMPTZ NOT NULL,
+  paid_at TIMESTAMPTZ,
+  qris_payload TEXT NOT NULL
+);
+
+-- 8. Diet Bareng & Challenges (Lari Bareng, Gym Bareng, Virtual Step Battle)
+CREATE TABLE IF NOT EXISTS public.challenges (
+  id TEXT PRIMARY KEY,
+  category TEXT NOT NULL CHECK (category IN ('lari', 'gym', 'virtual')),
+  title TEXT NOT NULL,
+  subtitle TEXT NOT NULL,
+  location TEXT NOT NULL,
+  maps_query TEXT,
+  schedule_label TEXT NOT NULL,
+  pace_or_level TEXT NOT NULL,
+  max_participants INTEGER NOT NULL DEFAULT 25,
+  host_name TEXT NOT NULL,
+  host_city TEXT NOT NULL DEFAULT 'Sekitar Kamu',
+  created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.challenge_participants (
+  challenge_id TEXT NOT NULL REFERENCES public.challenges(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  steps_count INTEGER NOT NULL DEFAULT 0,
+  streak_score INTEGER NOT NULL DEFAULT 0,
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (challenge_id, user_id)
+);
+
+-- 9. Bestie+ Exclusive Circle Group Chat
+CREATE TABLE IF NOT EXISTS public.circle_messages (
+  id TEXT PRIMARY KEY,
+  user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  sender_name TEXT NOT NULL,
+  sender_emoji TEXT NOT NULL,
+  sender_role TEXT NOT NULL CHECK (sender_role IN ('member', 'admin', 'me')),
+  streak_badge INTEGER,
+  text TEXT NOT NULL,
+  photo_emoji TEXT,
+  photo_caption TEXT,
+  timestamp_label TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 10. Strava VIP Integration
+CREATE TABLE IF NOT EXISTS public.strava_connections (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  connected BOOLEAN NOT NULL DEFAULT FALSE,
+  athlete_name TEXT NOT NULL DEFAULT 'Bestie',
+  athlete_handle TEXT NOT NULL DEFAULT '@bestie.run',
+  club_name TEXT NOT NULL DEFAULT 'DietYuk Bestie+ Run Club 🇮🇩',
+  club_members_count INTEGER NOT NULL DEFAULT 184,
+  weekly_target_km NUMERIC(5, 2) NOT NULL DEFAULT 15.0,
+  auto_sync_to_siang_mission BOOLEAN NOT NULL DEFAULT TRUE,
+  last_synced_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS public.strava_activities (
+  id TEXT PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('Run', 'Walk', 'WeightTraining')),
+  distance_km NUMERIC(6, 2) NOT NULL DEFAULT 0,
+  duration_minutes INTEGER NOT NULL DEFAULT 0,
+  pace_label TEXT NOT NULL,
+  steps INTEGER NOT NULL DEFAULT 0,
+  recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  synced_to_mission BOOLEAN NOT NULL DEFAULT FALSE,
+  kudos_count INTEGER NOT NULL DEFAULT 0
+);
+
+-- Leaderboard view for Bestie+ Virtual Step & Streak Battle (respects RLS via security_invoker)
+CREATE OR REPLACE VIEW public.leaderboard_view
+WITH (security_invoker = true) AS
+SELECT
+  p.id AS user_id,
+  p.name,
+  p.avatar_emoji,
+  p.city,
+  p.plan_tier,
+  COALESCE(s.current_streak, 0) AS current_streak,
+  COALESCE(s.longest_streak, 0) AS longest_streak
+FROM public.profiles p
+LEFT JOIN public.streaks s ON s.user_id = p.id
+ORDER BY current_streak DESC, longest_streak DESC;
+
+-- =============================================================================
+-- INDEXES FOR FOREIGN KEYS & USER QUERIES
+-- =============================================================================
+CREATE INDEX IF NOT EXISTS idx_daily_progress_user_id ON public.daily_progress (user_id);
+CREATE INDEX IF NOT EXISTS idx_meals_user_id ON public.meals (user_id);
+CREATE INDEX IF NOT EXISTS idx_diet_logs_user_id ON public.diet_logs (user_id);
+CREATE INDEX IF NOT EXISTS idx_bestie_subscriptions_user_id ON public.bestie_subscriptions (user_id);
+CREATE INDEX IF NOT EXISTS idx_payment_orders_user_id ON public.payment_orders (user_id);
+CREATE INDEX IF NOT EXISTS idx_challenge_participants_user_id ON public.challenge_participants (user_id);
+CREATE INDEX IF NOT EXISTS idx_strava_activities_user_id ON public.strava_activities (user_id);
+
+-- =============================================================================
+-- ROW LEVEL SECURITY (RLS) POLICIES
+-- =============================================================================
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.streaks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.daily_progress ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.meals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.diet_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.yukie_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bestie_subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payment_orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.challenges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.challenge_participants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.circle_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.strava_connections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.strava_activities ENABLE ROW LEVEL SECURITY;
+
+-- Strict User-Owned Data Policies (user only accesses their own data)
+DROP POLICY IF EXISTS "Users manage own profile" ON public.profiles;
+CREATE POLICY "Users manage own profile" ON public.profiles
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = id)
+  WITH CHECK ((SELECT auth.uid()) = id);
+
+DROP POLICY IF EXISTS "Users manage own streak" ON public.streaks;
+CREATE POLICY "Users manage own streak" ON public.streaks
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "Users manage own daily_progress" ON public.daily_progress;
+CREATE POLICY "Users manage own daily_progress" ON public.daily_progress
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "Users manage own meals" ON public.meals;
+CREATE POLICY "Users manage own meals" ON public.meals
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "Users manage own diet_logs" ON public.diet_logs;
+CREATE POLICY "Users manage own diet_logs" ON public.diet_logs
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "Users manage own yukie_settings" ON public.yukie_settings;
+CREATE POLICY "Users manage own yukie_settings" ON public.yukie_settings
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "Users manage own bestie_subscriptions" ON public.bestie_subscriptions;
+CREATE POLICY "Users manage own bestie_subscriptions" ON public.bestie_subscriptions
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "Users manage own payment_orders" ON public.payment_orders;
+CREATE POLICY "Users manage own payment_orders" ON public.payment_orders
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "Users manage own strava_connections" ON public.strava_connections;
+CREATE POLICY "Users manage own strava_connections" ON public.strava_connections
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "Users manage own strava_activities" ON public.strava_activities;
+CREATE POLICY "Users manage own strava_activities" ON public.strava_activities
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+-- Shared Community / Challenges Policies
+DROP POLICY IF EXISTS "Authenticated users read challenges" ON public.challenges;
+CREATE POLICY "Authenticated users read challenges" ON public.challenges
+  FOR SELECT TO authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "Users create own challenges" ON public.challenges;
+CREATE POLICY "Users create own challenges" ON public.challenges
+  FOR INSERT TO authenticated
+  WITH CHECK ((SELECT auth.uid()) = created_by);
+
+DROP POLICY IF EXISTS "Users read challenge participants" ON public.challenge_participants;
+CREATE POLICY "Users read challenge participants" ON public.challenge_participants
+  FOR SELECT TO authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "Users manage own challenge participation" ON public.challenge_participants;
+CREATE POLICY "Users manage own challenge participation" ON public.challenge_participants
+  FOR ALL TO authenticated
+  USING ((SELECT auth.uid()) = user_id)
+  WITH CHECK ((SELECT auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "Bestie+ members read circle messages" ON public.circle_messages;
+CREATE POLICY "Bestie+ members read circle messages" ON public.circle_messages
+  FOR SELECT TO authenticated
+  USING (
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND plan_tier = 'bestie_plus')
+    OR sender_role = 'admin'
+  );
+
+DROP POLICY IF EXISTS "Bestie+ members send circle messages" ON public.circle_messages;
+CREATE POLICY "Bestie+ members send circle messages" ON public.circle_messages
+  FOR INSERT TO authenticated
+  WITH CHECK (
+    (SELECT auth.uid()) = user_id AND
+    EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND plan_tier = 'bestie_plus')
+  );
+
+-- =============================================================================
+-- ADMIN HELPER & ADMIN RLS POLICIES
+-- =============================================================================
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+STABLE
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND role = 'admin'
+  );
+$$;
+
+DROP POLICY IF EXISTS "Admins view all profiles" ON public.profiles;
+CREATE POLICY "Admins view all profiles" ON public.profiles
+  FOR SELECT TO authenticated
+  USING (public.is_admin());
+
+DROP POLICY IF EXISTS "Admins update profiles" ON public.profiles;
+CREATE POLICY "Admins update profiles" ON public.profiles
+  FOR UPDATE TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "Admins manage all payment_orders" ON public.payment_orders;
+CREATE POLICY "Admins manage all payment_orders" ON public.payment_orders
+  FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "Admins manage all challenges" ON public.challenges;
+CREATE POLICY "Admins manage all challenges" ON public.challenges
+  FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "Admins moderate circle_messages" ON public.circle_messages;
+CREATE POLICY "Admins moderate circle_messages" ON public.circle_messages
+  FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
