@@ -37,7 +37,9 @@ export function AppShell({
 
   const isBestiePlus = db.user.planTier === "bestie_plus";
   const isAdmin = Boolean(authUser && isAuthorizedAdminEmail(authUser.email));
-  const initials = getUserInitials(db.user.name);
+  const displayName = db.user.fullName || db.user.name;
+  const planLabel = isBestiePlus ? "Bestie+ VIP" : "Paket Starter";
+  const initials = getUserInitials(displayName);
 
   return (
     <div className="min-h-dvh bg-white text-[#1A1A1A] overflow-x-hidden">
@@ -68,10 +70,8 @@ export function AppShell({
                   {initials}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#1A1A1A] truncate">{db.user.name}</p>
-                  <p className="text-[11px] text-[#8A8A8A] truncate">
-                    {isBestiePlus ? "Bestie+ VIP" : "Gratis"}
-                  </p>
+                  <p className="text-xs font-bold text-[#1A1A1A] truncate">{displayName}</p>
+                  <p className="text-[11px] text-[#8A8A8A] truncate">{planLabel}</p>
                 </div>
               </div>
               <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] text-xs font-semibold shrink-0">
@@ -175,9 +175,7 @@ export function AppShell({
                   <span className="font-display font-bold text-base tracking-tight text-[#1A1A1A] block leading-tight truncate">
                     {title ?? "DietYuk"}
                   </span>
-                  <p className="text-[11px] text-[#8A8A8A] truncate">
-                    {isBestiePlus ? "Bestie+ VIP" : "Gratis"}
-                  </p>
+                  <p className="text-[11px] text-[#8A8A8A] truncate">{planLabel}</p>
                 </div>
               </Link>
 

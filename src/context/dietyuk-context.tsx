@@ -177,24 +177,43 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
         remote = await fetchUserStateFromSupabase(userId);
       }
       if (remote) {
+        const isSeedName =
+          remote.user.fullName === "Nadia Rahmawati" ||
+          remote.user.name === "Nadia" ||
+          !remote.user.fullName;
+        const effectiveName = isSeedName ? fallbackName : remote.user.name;
+        const effectiveFullName = isSeedName
+          ? fallbackName
+          : (remote.user.fullName || remote.user.name);
+
         setDb({
           ...remote,
           user: {
             ...remote.user,
+            name: effectiveName,
+            fullName: effectiveFullName,
             role: resolvedRole,
           },
         });
         setLastServerSyncAt(new Date().toISOString());
       } else {
-        setDb((prev) => ({
-          ...prev,
-          user: {
-            ...prev.user,
-            id: userId,
-            name: fallbackName || prev.user.name,
-            role: resolvedRole,
-          },
-        }));
+        setDb((prev) => {
+          const isSeedName =
+            prev.user.fullName === "Nadia Rahmawati" ||
+            prev.user.name === "Nadia" ||
+            !prev.user.fullName;
+          const finalName = fallbackName || prev.user.name;
+          return {
+            ...prev,
+            user: {
+              ...prev.user,
+              id: userId,
+              name: finalName,
+              fullName: isSeedName ? finalName : (prev.user.fullName || finalName),
+              role: resolvedRole,
+            },
+          };
+        });
       }
       const lb = await fetchLeaderboardFromSupabase();
       if (lb.length > 0) {
@@ -413,6 +432,11 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
   const updateFullProfile = useCallback(async (patch: Partial<UserProfile>) => {
     setDb((prev) => {
       const mergedUser = { ...prev.user, ...patch };
+      if (patch.fullName && !patch.name) {
+        mergedUser.name = patch.fullName.trim().split(" ")[0] || patch.fullName.trim();
+      } else if (patch.name && !patch.fullName) {
+        mergedUser.fullName = patch.name.trim();
+      }
       // Recalculate health stats if metrics changed
       if (
         patch.weightKg ||

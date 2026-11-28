@@ -56,7 +56,8 @@ export function ProfileView() {
 
   const user = db.user;
   const isBestiePlus = user.planTier === "bestie_plus";
-  const initials = getUserInitials(user.fullName || user.name);
+  const displayName = user.fullName || user.name;
+  const initials = getUserInitials(displayName);
 
   // Quick weight update state
   const [quickWeight, setQuickWeight] = useState<string>("");
@@ -190,7 +191,7 @@ export function ProfileView() {
             {user.avatarUrl ? (
               <img
                 src={user.avatarUrl}
-                alt={user.fullName || user.name}
+                alt={displayName}
                 className="w-20 h-20 rounded-full object-cover border border-[#EDEDED]"
               />
             ) : (
@@ -221,7 +222,7 @@ export function ProfileView() {
           <div className="flex-1 text-center sm:text-left min-w-0">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
               <h1 className="font-display font-bold text-xl text-[#1A1A1A]">
-                {user.fullName || user.name}
+                {displayName}
               </h1>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
                 {isBestiePlus ? "Bestie+ VIP" : "Paket Starter"}
