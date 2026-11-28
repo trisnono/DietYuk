@@ -48,9 +48,9 @@ function IndexPage() {
     );
   }
 
-  // Jika sudah menyelesaikan assessment, langsung tampilkan Dashboard
+  // Jika sudah menyelesaikan assessment, langsung tampilkan Dashboard dengan konsep simpel 5-tab baru
   return (
-    <AppShell>
+    <AppShell hideBottomNav={true} hideMobileHeader={true}>
       <DashboardView />
     </AppShell>
   );

@@ -18,10 +18,12 @@ export function AppShell({
   children,
   title,
   hideBottomNav = false,
+  hideMobileHeader = false,
 }: {
   children: ReactNode;
   title?: string;
   hideBottomNav?: boolean;
+  hideMobileHeader?: boolean;
 }) {
   const { db, authUser, progressRatioLabel } = useDietYuk();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -163,39 +165,41 @@ export function AppShell({
         {/* Main Content Column */}
         <div className="min-w-0 flex flex-col min-h-dvh lg:min-h-[calc(100dvh-3rem)]">
           {/* Clean Mobile Header (< lg) */}
-          <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#EDEDED] px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
-            <Link to="/" className="flex items-center gap-2.5 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-[#5A8F6E] text-white font-display font-bold text-xs grid place-items-center shrink-0">
-                D
-              </span>
-              <div className="min-w-0">
-                <span className="font-display font-bold text-base tracking-tight text-[#1A1A1A] block leading-tight truncate">
-                  {title ?? "DietYuk"}
+          {!hideMobileHeader && (
+            <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#EDEDED] px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+              <Link to="/" className="flex items-center gap-2.5 min-w-0">
+                <span className="w-7 h-7 rounded-lg bg-[#5A8F6E] text-white font-display font-bold text-xs grid place-items-center shrink-0">
+                  D
                 </span>
-                <p className="text-[11px] text-[#8A8A8A] truncate">
-                  {isBestiePlus ? "Bestie+ VIP" : "Gratis"}
-                </p>
-              </div>
-            </Link>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <div
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] text-xs font-semibold"
-                title="Streak aktif"
-              >
-                <Flame className="w-3.5 h-3.5 text-[#8A8A8A]" />
-                <span>{db.streak.currentStreak}</span>
-              </div>
-
-              <Link
-                to="/profile"
-                title={authUser ? `Profil: ${db.user.fullName || db.user.name}` : "Profil Saya"}
-                className="w-7 h-7 rounded-full bg-[#5A8F6E] text-white font-display font-bold text-xs grid place-items-center"
-              >
-                {initials}
+                <div className="min-w-0">
+                  <span className="font-display font-bold text-base tracking-tight text-[#1A1A1A] block leading-tight truncate">
+                    {title ?? "DietYuk"}
+                  </span>
+                  <p className="text-[11px] text-[#8A8A8A] truncate">
+                    {isBestiePlus ? "Bestie+ VIP" : "Gratis"}
+                  </p>
+                </div>
               </Link>
-            </div>
-          </header>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <div
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] text-xs font-semibold"
+                  title="Streak aktif"
+                >
+                  <Flame className="w-3.5 h-3.5 text-[#8A8A8A]" />
+                  <span>{db.streak.currentStreak}</span>
+                </div>
+
+                <Link
+                  to="/profile"
+                  title={authUser ? `Profil: ${db.user.fullName || db.user.name}` : "Profil Saya"}
+                  className="w-7 h-7 rounded-full bg-[#5A8F6E] text-white font-display font-bold text-xs grid place-items-center"
+                >
+                  {initials}
+                </Link>
+              </div>
+            </header>
+          )}
 
           {/* Clean Desktop Header (lg+) */}
           <header className="hidden lg:flex items-center justify-between gap-4 mb-6 px-1">
