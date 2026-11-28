@@ -8,7 +8,7 @@ import { useDietYuk } from "@/context/dietyuk-context";
 import { cn, getUserInitials } from "@/lib/utils";
 
 interface NavItem {
-  to: "/" | "/track" | "/circle" | "/yukie" | "/bestie" | "/profile";
+  to: "/" | "/track" | "/yukie" | "/profile";
   label: string;
   icon: typeof Home;
   badge?: string;
@@ -27,11 +27,9 @@ export function AppShell({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const navItems: NavItem[] = [
-    { to: "/", label: "Beranda", icon: Home },
-    { to: "/track", label: "Jepret", icon: Camera, badge: progressRatioLabel },
-    { to: "/circle", label: "Circle", icon: Users },
+    { to: "/", label: "Hari Ini", icon: Home },
+    { to: "/track", label: "Progres", icon: Camera, badge: progressRatioLabel },
     { to: "/yukie", label: "Yukie AI", icon: Bot },
-    { to: "/bestie", label: "Bestie+", icon: Crown },
     { to: "/profile", label: "Profil", icon: User },
   ];
 
@@ -238,7 +236,7 @@ export function AppShell({
               aria-label="Navigasi utama DietYuk"
               className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#EDEDED] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
             >
-              <ul className="mx-auto max-w-lg grid grid-cols-6 items-center gap-1">
+              <ul className="mx-auto max-w-lg grid grid-cols-4 items-center gap-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive =

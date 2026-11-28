@@ -8,6 +8,7 @@ import {
   Edit3,
   Flame,
   LogOut,
+  RotateCcw,
   Scale,
   Settings,
   ShieldCheck,
@@ -252,8 +253,15 @@ export function ProfileView() {
             {avatarMsg && <p className="mt-2 text-xs text-[#5A8F6E]">{avatarMsg}</p>}
           </div>
 
-          {/* Edit Profil Button */}
-          <div className="shrink-0">
+          {/* Action Buttons */}
+          <div className="shrink-0 flex items-center gap-2">
+            <Link
+              to="/onboarding"
+              className="rounded-xl border border-[#EDEDED] hover:bg-[#F7F7F7] text-[#1A1A1A] text-xs font-semibold flex items-center gap-1.5 px-3 py-2 transition"
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-[#8A8A8A] stroke-[1.75]" />
+              Ulangi Kuis
+            </Link>
             <Button
               type="button"
               variant="outline"

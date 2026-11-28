@@ -47,25 +47,25 @@ const EXPLORE_SERVICES = [
     href: "/track",
   },
   {
-    title: "Teman WhatsApp Yukie AI",
-    desc: "Pengingat pas jam makan, masukan santai seperti ngobrol bareng teman.",
+    title: "Teman AI Nutrisi Yukie",
+    desc: "Tanya menu, evaluasi kalori, dan masukan santai seperti ngobrol bareng ahli gizi.",
     icon: Bot,
     badge: "Yukie AI",
     href: "/yukie",
   },
   {
-    title: "Circle Olahraga Santai",
-    desc: "Temukan teman jalan sore atau workout ringan di kotamu tanpa dihakimi.",
-    icon: Users,
-    badge: "Komunitas",
-    href: "/circle",
+    title: "Riwayat & Target Tubuh",
+    desc: "Pantau perubahan berat badan, BMI, dan target mingguan Anda.",
+    icon: Scale,
+    badge: "Progres",
+    href: "/track",
   },
   {
-    title: "Streak Tanpa Tekanan",
-    desc: "Bangun konsistensi harian dengan opsi jeda santai saat butuh istirahat.",
-    icon: Flame,
-    badge: "Kebiasaan",
-    href: "/bestie",
+    title: "Perbarui Profil & Data",
+    desc: "Sesuaikan preferensi menu atau ulangi kuis assessment jika ada perubahan target.",
+    icon: Sparkles,
+    badge: "Personalisasi",
+    href: "/profile",
   },
 ];
 
@@ -189,10 +189,10 @@ export function DashboardView() {
             </p>
           </div>
           <Link
-            to="/bestie"
+            to="/profile"
             className="shrink-0 px-4 py-2 rounded-xl border border-[#EDEDED] hover:bg-[#F7F7F7] text-[#1A1A1A] text-xs font-semibold text-center transition"
           >
-            Perpanjang QRIS
+            Pengaturan Akun
           </Link>
         </section>
       )}
