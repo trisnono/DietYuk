@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bot, Camera, Crown, Flame, Home, LogIn, Shield, User, Users } from "lucide-react";
+import { Bot, Dumbbell, Flame, Home, LogIn, Shield, User, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
@@ -29,10 +29,10 @@ export function AppShell({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const navItems: NavItem[] = [
-    { to: "/", label: "Hari Ini", icon: Home },
-    { to: "/track", label: "Catat Piring", icon: Camera, badge: progressRatioLabel },
-    { to: "/yukie", label: "Yukie AI", icon: Bot },
-    { to: "/profile", label: "Profil", icon: User },
+    { to: "/", label: "Program Olahraga", icon: Flame },
+    { to: "/track", label: "Catat Latihan & Nutrisi", icon: Dumbbell, badge: progressRatioLabel },
+    { to: "/yukie", label: "Yukie AI Coach", icon: Bot },
+    { to: "/profile", label: "Profil & Target BB", icon: User },
   ];
 
   const isBestiePlus = db.user.planTier === "bestie_plus";

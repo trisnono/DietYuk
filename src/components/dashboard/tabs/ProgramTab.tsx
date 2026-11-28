@@ -1,58 +1,235 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Crown,
   Play,
+  Pause,
   Check,
   Coffee,
   X,
-  Camera,
   Flame,
-  ArrowRight,
+  Clock,
   Sparkles,
+  RotateCcw,
+  ChevronRight,
+  Dumbbell,
+  HeartPulse,
+  Trophy,
+  Activity,
+  CheckCircle2,
+  Utensils,
 } from "lucide-react";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { TodayMealTracker } from "@/components/track/TodayMealTracker";
 import { toast } from "sonner";
 
+interface ExerciseStep {
+  name: string;
+  seconds: number;
+  guide: string;
+}
+
+interface WorkoutDayPlan {
+  day: number;
+  title: string;
+  focus: string;
+  durationMinutes: number;
+  calories: number;
+  isRest: boolean;
+  exercises: ExerciseStep[];
+}
+
+// 30 Hari Kurikulum Diet Olahraga Terstruktur untuk Menurunkan Berat Badan
+const WORKOUT_PLANS: WorkoutDayPlan[] = Array.from({ length: 30 }, (_, i) => {
+  const day = i + 1;
+  const isRest = day % 4 === 0;
+
+  if (isRest) {
+    return {
+      day,
+      title: "Pemulihan Aktif & Peregangan Otot",
+      focus: "Relaksasi sendi, de-stress, dan hidrasi 2.5 liter",
+      durationMinutes: 12,
+      calories: 85,
+      isRest: true,
+      exercises: [
+        { name: "Peregangan Leher & Bahu", seconds: 35, guide: "Putar bahu perlahan, tarik napas dalam" },
+        { name: "Cat-Cow Stretch", seconds: 45, guide: "Lengkungkan dan ratakan punggung ritmis" },
+        { name: "Child's Pose", seconds: 50, guide: "Tumpukan pinggul di tumit, rilekskan tulang belakang" },
+        { name: "Hamstring Standing Stretch", seconds: 40, guide: "Luruskan satu kaki ke depan, condongkan dada" },
+        { name: "Pernapasan Diafragma Dalam", seconds: 60, guide: "Tarik napas 4 detik, hembuskan 6 detik" },
+      ],
+    };
+  }
+
+  // Fokus bergantian untuk membakar lemak & mengencangkan tubuh
+  const focusCycle = day % 3;
+  if (focusCycle === 1) {
+    return {
+      day,
+      title: day === 1 ? "Full Body Fat Burn Kickoff" : `HIIT Pembakar Lemak Tubuh (Fase ${Math.ceil(day / 3)})`,
+      focus: "Kardio pembakar kalori tinggi & percepat metabolisme",
+      durationMinutes: 16 + (day % 4),
+      calories: 180 + (day % 5) * 15,
+      isRest: false,
+      exercises: [
+        { name: "Jumping Jacks (Pemanasan)", seconds: 35, guide: "Buka tutup kaki dan tangan dengan ritme stabil" },
+        { name: "High Knees", seconds: 40, guide: "Angkat lutut setinggi pinggang, ayunkan tangan" },
+        { name: "Bodyweight Squats", seconds: 45, guide: "Dorong pinggul ke belakang, dada tetap tegak" },
+        { name: "Mountain Climbers", seconds: 40, guide: "Tarik lutut ke arah dada secepat mungkin" },
+        { name: "Burpees Pemula", seconds: 35, guide: "Turun tangan ke lantai, langkahkan kaki, berdiri tegak" },
+        { name: "Plank Hold", seconds: 45, guide: "Kencangkan perut dan pantat, tubuh lurus satu garis" },
+        { name: "Pendinginan & Tarik Napas", seconds: 35, guide: "Regangkan kedua paha dan atur detak jantung" },
+      ],
+    };
+  } else if (focusCycle === 2) {
+    return {
+      day,
+      title: `Kikis Lemak Perut & Core Ramping (Hari ${day})`,
+      focus: "Membakar lemak visceral di area lingkar pinggang",
+      durationMinutes: 15 + (day % 3),
+      calories: 165 + (day % 4) * 15,
+      isRest: false,
+      exercises: [
+        { name: "Arm Circles & Torso Twists", seconds: 35, guide: "Putar badan santai untuk menghangatkan pinggang" },
+        { name: "Bicycle Crunches", seconds: 40, guide: "Siku kanan ke lutut kiri bergantian, perut terkunci" },
+        { name: "Russian Twists", seconds: 40, guide: "Duduk condong 45 derajat, putar bahu kiri kanan" },
+        { name: "Leg Raises", seconds: 35, guide: "Angkat kaki lurus ke atas tanpa punggung melengkung" },
+        { name: "Plank Hip Dips", seconds: 40, guide: "Dari posisi plank, sentuhkan pinggul ke kanan dan kiri" },
+        { name: "Cobra Stretch", seconds: 40, guide: "Angkat dada dari matras, rasakan regangan di perut" },
+      ],
+    };
+  } else {
+    return {
+      day,
+      title: `Pengencangan Paha, Kaki & Bokong (Hari ${day})`,
+      focus: "Membakar kalori melalui aktivasi otot besar tubuh bawah",
+      durationMinutes: 18,
+      calories: 195 + (day % 3) * 15,
+      isRest: false,
+      exercises: [
+        { name: "Jogging di Tempat", seconds: 40, guide: "Lari santai di tempat untuk melumasi sendi lutut" },
+        { name: "Sumo Squats", seconds: 45, guide: "Buka kaki lebar, ujung kaki mengarah keluar 45 derajat" },
+        { name: "Alternating Lunges", seconds: 40, guide: "Langkah ke depan, turunkan lutut belakang 90 derajat" },
+        { name: "Glute Bridges", seconds: 45, guide: "Angkat pinggul ke atas, remas pantat di titik tertinggi" },
+        { name: "Calf Raises", seconds: 40, guide: "Jinjitkan tumit setinggi mungkin, tahan 1 detik" },
+        { name: "Quad Stretch", seconds: 40, guide: "Tarik tumit ke belakang mendekati bokong" },
+      ],
+    };
+  }
+});
+
 interface ProgramTabProps {
   onGoToTrack?: () => void;
   onGoToSaya?: () => void;
+  onGoToLatihan?: () => void;
 }
 
-export function ProgramTab({ onGoToTrack, onGoToSaya }: ProgramTabProps) {
-  const { db, activeDay, completedMissionsCount } = useDietYuk();
-  const [selectedDayNum, setSelectedDayNum] = useState<number | null>(null);
+export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTabProps) {
+  const { db, activeDay } = useDietYuk();
+  const [selectedDayPlan, setSelectedDayPlan] = useState<WorkoutDayPlan | null>(null);
   const [showPromoModal, setShowPromoModal] = useState(false);
+  const [showNutritionSection, setShowNutritionSection] = useState(false);
 
-  // Generate 30 days
-  const programDays = Array.from({ length: 30 }, (_, i) => {
-    const day = i + 1;
-    const isRest = day % 4 === 0;
-    const isActive = day === activeDay.dayNumber;
-    const isCompleted = day < activeDay.dayNumber || (isActive && completedMissionsCount === 3);
-
-    return {
-      day,
-      title: `Hari ${day}`,
-      subtitle: isRest ? "Hari Istirahat & Relaksasi" : "7 Latihan & 3 Piring Nutrisi",
-      isRest,
-      isActive,
-      isCompleted,
-    };
+  // Completed workouts storage (persisted across sessions)
+  const [completedWorkoutDays, setCompletedWorkoutDays] = useState<number[]>(() => {
+    try {
+      const saved = localStorage.getItem("dietyuk_completed_workout_days");
+      return saved ? JSON.parse(saved) : [1]; // Day 1 completed by default
+    } catch {
+      return [1];
+    }
   });
 
-  const completionPercentage = Math.round(
-    ((activeDay.dayNumber - 1 + completedMissionsCount / 3) / 30) * 100
-  );
+  const markWorkoutCompleted = (day: number) => {
+    setCompletedWorkoutDays((prev) => {
+      if (prev.includes(day)) return prev;
+      const next = [...prev, day];
+      try {
+        localStorage.setItem("dietyuk_completed_workout_days", JSON.stringify(next));
+      } catch {
+        // noop
+      }
+      return next;
+    });
+  };
+
+  // Workout Player State
+  const [playingWorkout, setPlayingWorkout] = useState<WorkoutDayPlan | null>(null);
+  const [currentExIndex, setCurrentExIndex] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(30);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [workoutFinishedCelebration, setWorkoutFinishedCelebration] = useState<WorkoutDayPlan | null>(null);
+
+  const startWorkoutPlayer = (plan: WorkoutDayPlan) => {
+    setSelectedDayPlan(null);
+    setPlayingWorkout(plan);
+    setCurrentExIndex(0);
+    setSecondsLeft(plan.exercises[0]?.seconds || 30);
+    setIsTimerRunning(true);
+  };
+
+  useEffect(() => {
+    if (!isTimerRunning || !playingWorkout) return;
+
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          if (currentExIndex < playingWorkout.exercises.length - 1) {
+            const nextIdx = currentExIndex + 1;
+            setCurrentExIndex(nextIdx);
+            return playingWorkout.exercises[nextIdx].seconds;
+          } else {
+            // Workout finished!
+            setIsTimerRunning(false);
+            const finishedPlan = playingWorkout;
+            setPlayingWorkout(null);
+            markWorkoutCompleted(finishedPlan.day);
+            setWorkoutFinishedCelebration(finishedPlan);
+            toast.success(`Selamat! Latihan Hari ${finishedPlan.day} berhasil diselesaikan 🎉`);
+            return 0;
+          }
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isTimerRunning, playingWorkout, currentExIndex]);
+
+  const activeTodayPlan = WORKOUT_PLANS[activeDay.dayNumber - 1] || WORKOUT_PLANS[0];
+  const isTodayWorkoutDone = completedWorkoutDays.includes(activeTodayPlan.day);
+
+  // Total stats
+  const totalBurnedCalories = completedWorkoutDays.reduce((sum, day) => {
+    const plan = WORKOUT_PLANS[day - 1];
+    return sum + (plan ? plan.calories : 0);
+  }, 0);
+
+  const totalWorkoutMinutes = completedWorkoutDays.reduce((sum, day) => {
+    const plan = WORKOUT_PLANS[day - 1];
+    return sum + (plan ? plan.durationMinutes : 0);
+  }, 0);
+
+  const completionPercentage = Math.round((completedWorkoutDays.length / 30) * 100);
 
   return (
-    <div className="space-y-5 pb-8 animate-in fade-in duration-300">
-      {/* Top Header: PROGRAM + PRO Badge */}
+    <div className="space-y-6 pb-12 animate-in fade-in duration-300">
+      {/* Top Header: PROGRAM DIET OLAHRAGA + PRO Badge */}
       <div className="flex items-center justify-between px-1">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1A1A1A] font-display">
-          PROGRAM
-        </h1>
+        <div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold mb-1">
+            <Flame className="w-3.5 h-3.5 fill-current" />
+            <span>Fokus Penurunan Lemak</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1A1A1A] font-display">
+            PROGRAM DIET OLAHRAGA
+          </h1>
+          <p className="text-xs text-neutral-500 font-medium">
+            30 Hari Latihan Kardio & Defisit Kalori Penurun Berat Badan
+          </p>
+        </div>
+
         <button
           onClick={() => setShowPromoModal(true)}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#18181B] text-[#E5B542] text-xs font-black tracking-wide shadow-sm hover:scale-105 active:scale-95 transition"
@@ -62,161 +239,513 @@ export function ProgramTab({ onGoToTrack, onGoToSaya }: ProgramTabProps) {
         </button>
       </div>
 
-      {/* Promo Banner: Black Friday Sale / Bestie+ VIP (matching screenshot) */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#141416] text-white p-5 sm:p-6 shadow-xl border border-neutral-800">
-        <div className="relative z-10 space-y-2 max-w-[80%]">
-          <div className="inline-block">
-            <span className="text-[10px] font-black uppercase tracking-widest text-[#F5C24D] bg-[#F5C24D]/10 px-2 py-0.5 rounded-md">
-              Promo Terbatas
-            </span>
+      {/* Metric Cards Bar */}
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+        <div className="bg-white rounded-2xl p-3.5 border border-neutral-200/80 shadow-2xs space-y-1">
+          <div className="flex items-center gap-1.5 text-orange-500">
+            <Flame className="w-4 h-4" />
+            <span className="text-[11px] font-bold text-neutral-500">Terbakar</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black italic tracking-tight font-display text-white">
-            DISKON 74%
-          </h2>
-          <p className="text-xs text-neutral-300">
-            Hanya <strong className="text-white text-sm">Rp 3.442,30</strong>/Minggu
+          <p className="text-lg sm:text-xl font-extrabold text-[#1A1A1A]">
+            {totalBurnedCalories} <span className="text-xs font-medium text-neutral-400">kcal</span>
           </p>
-          <p className="text-[11px] text-neutral-400">
-            Total Rp 179.000/Tahun <span className="line-through text-neutral-600">(Rp 690.000)</span>
+          <p className="text-[10px] text-neutral-400">Dari sesi workout</p>
+        </div>
+
+        <div className="bg-white rounded-2xl p-3.5 border border-neutral-200/80 shadow-2xs space-y-1">
+          <div className="flex items-center gap-1.5 text-blue-500">
+            <Clock className="w-4 h-4" />
+            <span className="text-[11px] font-bold text-neutral-500">Waktu</span>
+          </div>
+          <p className="text-lg sm:text-xl font-extrabold text-[#1A1A1A]">
+            {totalWorkoutMinutes} <span className="text-xs font-medium text-neutral-400">mnt</span>
           </p>
-          <div className="pt-2">
+          <p className="text-[10px] text-neutral-400">Latihan terlaksana</p>
+        </div>
+
+        <div className="bg-white rounded-2xl p-3.5 border border-neutral-200/80 shadow-2xs space-y-1">
+          <div className="flex items-center gap-1.5 text-emerald-500">
+            <Trophy className="w-4 h-4" />
+            <span className="text-[11px] font-bold text-neutral-500">Selesai</span>
+          </div>
+          <p className="text-lg sm:text-xl font-extrabold text-[#1A1A1A]">
+            {completedWorkoutDays.length}/30
+          </p>
+          <p className="text-[10px] text-neutral-400">{completionPercentage}% target</p>
+        </div>
+      </div>
+
+      {/* Hero Card: Workout Hari Ini */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#4338CA] text-white p-5 sm:p-6 shadow-xl border border-indigo-900/40">
+        <div className="relative z-10 space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-indigo-200 text-xs font-bold flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-amber-300" />
+              Latihan Hari Ini • Hari {activeTodayPlan.day}
+            </span>
+            {isTodayWorkoutDone && (
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold flex items-center gap-1 border border-emerald-400/30">
+                <Check className="w-3 h-3 stroke-[3]" /> Selesai
+              </span>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight font-display text-white">
+              {activeTodayPlan.title}
+            </h2>
+            <p className="text-xs sm:text-sm text-indigo-200 leading-relaxed">
+              {activeTodayPlan.focus}
+            </p>
+          </div>
+
+          {/* Quick Metrics */}
+          <div className="flex items-center gap-4 text-xs text-indigo-100/90 pt-1">
+            <div className="flex items-center gap-1.5">
+              <Clock className="w-4 h-4 text-amber-300" />
+              <span>{activeTodayPlan.durationMinutes} Menit</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Flame className="w-4 h-4 text-orange-400" />
+              <span>~{activeTodayPlan.calories} kcal terbakar</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Dumbbell className="w-4 h-4 text-indigo-300" />
+              <span>{activeTodayPlan.exercises.length} Gerakan</span>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="pt-2 flex flex-wrap items-center gap-2.5">
             <button
-              onClick={() => setShowPromoModal(true)}
-              className="px-5 py-2 rounded-full bg-gradient-to-r from-[#F5C24D] to-[#E3A824] hover:brightness-110 active:scale-95 text-[#141416] text-xs font-black tracking-wide shadow-md transition"
+              onClick={() => startWorkoutPlayer(activeTodayPlan)}
+              className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-110 active:scale-95 text-[#1A1A1A] text-xs sm:text-sm font-extrabold shadow-md flex items-center gap-2 transition"
             >
-              Klaim Sekarang!
+              <Play className="w-4 h-4 fill-current" />
+              <span>{isTodayWorkoutDone ? "Ulangi Latihan Hari Ini" : "Mulai Latihan Sekarang"}</span>
+            </button>
+
+            <button
+              onClick={() => setSelectedDayPlan(activeTodayPlan)}
+              className="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-bold transition backdrop-blur-xs"
+            >
+              Lihat Daftar Gerakan
             </button>
           </div>
         </div>
 
-        {/* Decorative Gold & Balloon Elements */}
-        <div className="absolute right-[-10px] top-[-10px] bottom-[-10px] w-36 pointer-events-none opacity-40 sm:opacity-70 flex items-center justify-center">
-          <div className="w-28 h-28 rounded-full bg-gradient-to-br from-[#F5C24D]/30 to-amber-700/20 blur-xl absolute" />
-          <Crown className="w-20 h-20 text-[#F5C24D]/25" />
-        </div>
+        {/* Decorative Background Glow */}
+        <div className="absolute right-[-20px] bottom-[-20px] w-48 h-48 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none" />
       </div>
 
-      {/* Piring Nutrisi Hari Ini (Terintegrasi Langsung) */}
-      <TodayMealTracker standalone={false} />
+      {/* Promo Banner: Bestie+ VIP Promo */}
+      <div className="relative overflow-hidden rounded-3xl bg-[#141416] text-white p-5 shadow-sm border border-neutral-800 flex items-center justify-between">
+        <div className="space-y-1 max-w-[70%]">
+          <span className="text-[10px] font-black uppercase tracking-widest text-[#F5C24D] bg-[#F5C24D]/10 px-2 py-0.5 rounded-md">
+            Program Personalisasi
+          </span>
+          <h3 className="text-base sm:text-lg font-black text-white">
+            Ingin Jadwal Olahraga Khusus Berat Badan Anda?
+          </h3>
+          <p className="text-[11px] text-neutral-400">
+            Dapatkan panduan Yukie AI dan koreksi postur olahraga tanpa batas.
+          </p>
+        </div>
+        <button
+          onClick={() => setShowPromoModal(true)}
+          className="px-4 py-2 rounded-full bg-gradient-to-r from-[#F5C24D] to-[#E3A824] hover:brightness-110 text-[#141416] text-xs font-black shrink-0 transition"
+        >
+          Lihat VIP
+        </button>
+      </div>
 
-      {/* Progress Header: Latihan Tubuh Penuh */}
-      <div className="flex items-center justify-between pt-1">
-        <h3 className="text-base font-bold text-[#1A1A1A] font-display">
-          Latihan Tubuh Penuh
-        </h3>
-        <div className="flex items-center gap-2">
-          <div className="w-24 h-2 rounded-full bg-neutral-200 overflow-hidden">
-            <div
-              className="h-full bg-indigo-600 rounded-full transition-all duration-500"
-              style={{ width: `${Math.max(5, completionPercentage)}%` }}
-            />
+      {/* Section: Kalender Program 30 Hari Olahraga */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <div>
+            <h3 className="text-lg font-extrabold text-[#1A1A1A] font-display">
+              Jadwal 30 Hari Diet Olahraga
+            </h3>
+            <p className="text-xs text-neutral-500">
+              Latihan dirancang progresif membakar timbunan lemak tubuh & mengencangkan otot
+            </p>
           </div>
-          <span className="text-xs font-bold text-neutral-600 min-w-[28px] text-right">
-            {completionPercentage}%
+          <span className="text-xs font-bold text-neutral-600 bg-neutral-100 px-2.5 py-1 rounded-full">
+            {completedWorkoutDays.length}/30 Selesai
           </span>
         </div>
-      </div>
 
-      {/* List of Days: Hari 1 (Purple Active Card), Hari 2..30 (Clean White Cards) */}
-      <div className="space-y-3">
-        {programDays.map((item) => {
-          // If active day: Purple gradient card with Mulai button!
-          if (item.isActive) {
+        {/* Days List */}
+        <div className="space-y-2.5">
+          {WORKOUT_PLANS.map((plan) => {
+            const isCompleted = completedWorkoutDays.includes(plan.day);
+            const isActive = plan.day === activeTodayPlan.day;
+
             return (
               <div
-                key={item.day}
-                className="rounded-2xl bg-gradient-to-r from-[#6366F1] to-[#818CF8] text-white p-4 sm:p-5 shadow-md flex items-center justify-between gap-3 transition"
+                key={plan.day}
+                onClick={() => setSelectedDayPlan(plan)}
+                className={`rounded-2xl p-4 transition cursor-pointer border flex items-center justify-between gap-3 ${
+                  isActive
+                    ? "bg-indigo-50/70 border-indigo-200 hover:border-indigo-300"
+                    : isCompleted
+                    ? "bg-white border-emerald-100 hover:border-emerald-200"
+                    : "bg-white border-neutral-200/80 hover:border-neutral-300 shadow-2xs"
+                }`}
               >
-                <div className="space-y-0.5">
-                  <h4 className="text-lg sm:text-xl font-extrabold tracking-tight">
-                    {item.title}
-                  </h4>
-                  <p className="text-xs text-indigo-100 font-medium">
-                    {completedMissionsCount > 0
-                      ? `${completedMissionsCount}/3 Misi Piring Selesai`
-                      : item.subtitle}
-                  </p>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-10 h-10 rounded-2xl grid place-items-center shrink-0 font-extrabold text-sm ${
+                      isCompleted
+                        ? "bg-emerald-100 text-emerald-700"
+                        : isActive
+                        ? "bg-indigo-600 text-white shadow-xs"
+                        : plan.isRest
+                        ? "bg-purple-100 text-purple-700"
+                        : "bg-neutral-100 text-neutral-600"
+                    }`}
+                  >
+                    {isCompleted ? (
+                      <Check className="w-5 h-5 stroke-[2.5]" />
+                    ) : plan.isRest ? (
+                      <Coffee className="w-5 h-5" />
+                    ) : (
+                      plan.day
+                    )}
+                  </div>
+
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-sm sm:text-base font-bold text-[#1A1A1A] truncate">
+                        Hari {plan.day}: {plan.title}
+                      </h4>
+                      {isActive && (
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold shrink-0">
+                          Hari Ini
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-neutral-400 truncate">
+                      {plan.isRest ? (
+                        <span className="text-purple-600 font-medium">Hari Istirahat & Peregangan Otot</span>
+                      ) : (
+                        <span>
+                          {plan.durationMinutes} mnt • ~{plan.calories} kcal • {plan.exercises.length} gerakan
+                        </span>
+                      )}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <Link
-                    to="/track"
-                    className="px-5 py-2 rounded-full bg-white hover:bg-neutral-100 text-[#4338CA] text-xs font-black shadow-sm active:scale-95 transition"
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      startWorkoutPlayer(plan);
+                    }}
+                    className={`p-2 rounded-xl text-xs font-bold transition flex items-center gap-1 ${
+                      isCompleted
+                        ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                        : isActive
+                        ? "bg-indigo-600 text-white hover:bg-indigo-700"
+                        : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+                    }`}
                   >
-                    Mulai
-                  </Link>
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <span className="hidden sm:inline">Latihan</span>
+                  </button>
+                  <ChevronRight className="w-4 h-4 text-neutral-300" />
                 </div>
               </div>
             );
-          }
-
-          // Inactive / Completed / Rest days
-          return (
-            <div
-              key={item.day}
-              onClick={() => setSelectedDayNum(item.day)}
-              className="rounded-2xl bg-white border border-[#EBEBEB] hover:border-neutral-300 p-4 shadow-xs flex items-center justify-between gap-3 cursor-pointer transition active:scale-[0.99]"
-            >
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <h4 className="text-base sm:text-lg font-bold text-[#1A1A1A]">
-                    {item.title}
-                  </h4>
-                  {item.isCompleted && (
-                    <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 grid place-items-center text-[10px]">
-                      <Check className="w-3 h-3 stroke-[3]" />
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-neutral-400">{item.subtitle}</p>
-              </div>
-
-              {item.isRest ? (
-                <div className="w-8 h-8 rounded-full bg-purple-50 text-purple-500 grid place-items-center">
-                  <Coffee className="w-4 h-4" />
-                </div>
-              ) : (
-                <span className="text-xs text-neutral-300 font-semibold group-hover:text-black">
-                  Lihat
-                </span>
-              )}
-            </div>
-          );
-        })}
+          })}
+        </div>
       </div>
 
-      {/* Day Detail Modal */}
-      {selectedDayNum && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-neutral-100 space-y-4">
+      {/* Section: Nutrisi Pendukung Olahraga (Pola Makan Defisit Kalori) */}
+      <div className="bg-[#FAF8F5] rounded-3xl p-5 border border-amber-200/50 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 grid place-items-center">
+              <Utensils className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-extrabold text-[#1A1A1A]">
+                Nutrisi Pendukung Olahraga
+              </h3>
+              <p className="text-xs text-neutral-500">
+                Pola makan seimbang & defisit kalori agar tenaga fit dan lemak terbakar
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setShowNutritionSection(!showNutritionSection)}
+            className="text-xs font-bold text-amber-800 hover:underline"
+          >
+            {showNutritionSection ? "Sembunyikan" : "Buka Catatan Piring"}
+          </button>
+        </div>
+
+        {showNutritionSection ? (
+          <div className="pt-2 border-t border-amber-200/40 animate-in fade-in">
+            <TodayMealTracker standalone={false} />
+          </div>
+        ) : (
+          <div className="p-3 bg-white rounded-2xl border border-amber-100 flex items-center justify-between text-xs text-neutral-600">
+            <span>Pastikan makan tinggi protein dan cukup minum air setelah latihan.</span>
+            <button
+              onClick={() => setShowNutritionSection(true)}
+              className="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-bold hover:bg-amber-200 transition"
+            >
+              Catat Piring
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Modal: Detail Rencana Latihan Hari Terpilih */}
+      {selectedDayPlan && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl border border-neutral-100 space-y-4 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#1A1A1A]">Program Hari {selectedDayNum}</h3>
+              <div>
+                <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider bg-indigo-50 px-2 py-0.5 rounded-md">
+                  Hari ke-{selectedDayPlan.day} dari 30
+                </span>
+                <h3 className="text-lg sm:text-xl font-bold text-[#1A1A1A] mt-1">
+                  {selectedDayPlan.title}
+                </h3>
+              </div>
               <button
-                onClick={() => setSelectedDayNum(null)}
-                className="w-8 h-8 rounded-full bg-neutral-100 grid place-items-center text-neutral-500"
+                onClick={() => setSelectedDayPlan(null)}
+                className="w-8 h-8 rounded-full bg-neutral-100 grid place-items-center text-neutral-500 hover:text-black"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-neutral-500">
-              {selectedDayNum % 4 === 0
-                ? "Hari ini dikhususkan untuk pemulihan otot, tidur cukup, dan minum air minimal 2.5 liter."
-                : "Fokus pada 3 piring nutrisi seimbang (Sarapan, Siang, Malam) serta aktivitas fisik 15 menit."}
+
+            <p className="text-xs text-neutral-500 leading-relaxed">
+              {selectedDayPlan.focus}
             </p>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="bg-neutral-50 p-2.5 rounded-xl border border-neutral-100">
+                <span className="text-neutral-400 block text-[10px]">Durasi Target</span>
+                <span className="font-bold text-neutral-800">{selectedDayPlan.durationMinutes} Menit</span>
+              </div>
+              <div className="bg-orange-50 p-2.5 rounded-xl border border-orange-100">
+                <span className="text-orange-400 block text-[10px]">Estimasi Kalori</span>
+                <span className="font-bold text-orange-700">~{selectedDayPlan.calories} kcal</span>
+              </div>
+            </div>
+
+            {/* List of movements */}
+            <div className="space-y-2 pt-1">
+              <h4 className="text-xs font-bold text-neutral-700 uppercase tracking-wider">
+                Daftar Gerakan ({selectedDayPlan.exercises.length})
+              </h4>
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {selectedDayPlan.exercises.map((ex, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-xl bg-neutral-50 border border-neutral-100/80 flex items-center justify-between gap-2"
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-xs font-bold text-neutral-800">
+                        {idx + 1}. {ex.name}
+                      </p>
+                      <p className="text-[11px] text-neutral-500 truncate">{ex.guide}</p>
+                    </div>
+                    <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-lg shrink-0">
+                      {ex.seconds}s
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="pt-2 space-y-2">
-              <Link
-                to="/track"
-                className="w-full py-2.5 rounded-2xl bg-[#6366F1] text-white text-xs font-bold text-center block"
-              >
-                Buka Kamera Jepret Piring
-              </Link>
               <button
-                onClick={() => setSelectedDayNum(null)}
-                className="w-full py-2.5 rounded-2xl bg-neutral-100 text-neutral-700 text-xs font-bold"
+                onClick={() => startWorkoutPlayer(selectedDayPlan)}
+                className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md transition"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>Mulai Workout Ini Sekarang</span>
+              </button>
+              <button
+                onClick={() => setSelectedDayPlan(null)}
+                className="w-full py-2.5 rounded-2xl bg-neutral-100 text-neutral-700 text-xs font-bold hover:bg-neutral-200 transition"
               >
                 Tutup
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Interactive Workout Player (Countdown Timer & Moves) */}
+      {playingWorkout && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
+          <div className="bg-[#121214] text-white w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl border border-neutral-800 space-y-6">
+            {/* Player Header */}
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-md">
+                  Hari {playingWorkout.day} • Gerakan {currentExIndex + 1} dari {playingWorkout.exercises.length}
+                </span>
+                <h3 className="text-lg font-black text-white mt-1">
+                  {playingWorkout.title}
+                </h3>
+              </div>
+              <button
+                onClick={() => {
+                  if (confirm("Ingin menghentikan latihan saat ini?")) {
+                    setPlayingWorkout(null);
+                    setIsTimerRunning(false);
+                  }
+                }}
+                className="w-8 h-8 rounded-full bg-neutral-800 grid place-items-center text-neutral-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Current Exercise Display & Animated Timer */}
+            <div className="text-center space-y-4 py-2">
+              <div className="relative w-44 h-44 mx-auto rounded-full bg-neutral-900 border-4 border-indigo-500/40 flex flex-col items-center justify-center shadow-inner">
+                <span className="text-5xl font-black font-display tracking-tight text-white">
+                  {secondsLeft}
+                </span>
+                <span className="text-xs font-bold text-neutral-400 uppercase tracking-widest mt-1">
+                  Detik
+                </span>
+                {isTimerRunning && (
+                  <span className="absolute -bottom-2 px-2.5 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-black uppercase">
+                    Aktif
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <h2 className="text-xl sm:text-2xl font-black text-amber-300">
+                  {playingWorkout.exercises[currentExIndex]?.name}
+                </h2>
+                <p className="text-xs text-neutral-300 max-w-xs mx-auto leading-relaxed">
+                  {playingWorkout.exercises[currentExIndex]?.guide}
+                </p>
+              </div>
+            </div>
+
+            {/* Next exercise preview */}
+            {currentExIndex < playingWorkout.exercises.length - 1 && (
+              <div className="bg-neutral-900/80 p-3 rounded-2xl border border-neutral-800/80 flex items-center justify-between text-xs text-neutral-400">
+                <span>Selanjutnya:</span>
+                <span className="font-bold text-white">
+                  {playingWorkout.exercises[currentExIndex + 1]?.name} (
+                  {playingWorkout.exercises[currentExIndex + 1]?.seconds}s)
+                </span>
+              </div>
+            )}
+
+            {/* Player Controls */}
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <button
+                onClick={() => {
+                  if (currentExIndex > 0) {
+                    const prevIdx = currentExIndex - 1;
+                    setCurrentExIndex(prevIdx);
+                    setSecondsLeft(playingWorkout.exercises[prevIdx].seconds);
+                  }
+                }}
+                disabled={currentExIndex === 0}
+                className="p-3 rounded-2xl bg-neutral-800 text-neutral-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none transition"
+              >
+                <RotateCcw className="w-5 h-5" />
+              </button>
+
+              <button
+                onClick={() => setIsTimerRunning(!isTimerRunning)}
+                className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-indigo-600 hover:brightness-110 active:scale-95 text-white font-black text-sm flex items-center gap-2 shadow-lg transition"
+              >
+                {isTimerRunning ? (
+                  <>
+                    <Pause className="w-5 h-5 fill-current" />
+                    <span>Jeda Latihan</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-5 h-5 fill-current" />
+                    <span>Lanjutkan</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                onClick={() => {
+                  if (currentExIndex < playingWorkout.exercises.length - 1) {
+                    const nextIdx = currentExIndex + 1;
+                    setCurrentExIndex(nextIdx);
+                    setSecondsLeft(playingWorkout.exercises[nextIdx].seconds);
+                  } else {
+                    setIsTimerRunning(false);
+                    const finishedPlan = playingWorkout;
+                    setPlayingWorkout(null);
+                    markWorkoutCompleted(finishedPlan.day);
+                    setWorkoutFinishedCelebration(finishedPlan);
+                  }
+                }}
+                className="p-3 rounded-2xl bg-neutral-800 text-neutral-300 hover:text-white transition"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Workout Finished Celebration */}
+      {workoutFinishedCelebration && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-in fade-in duration-200">
+          <div className="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border border-neutral-100 space-y-4">
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto grid place-items-center shadow-sm">
+              <CheckCircle2 className="w-9 h-9" />
+            </div>
+
+            <div className="space-y-1">
+              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+                Target Latihan Berhasil! 🎉
+              </span>
+              <h3 className="text-xl font-extrabold text-[#1A1A1A]">
+                Hari {workoutFinishedCelebration.day} Tuntas!
+              </h3>
+              <p className="text-xs text-neutral-500">
+                Kamu telah menyelesaikan sesi "{workoutFinishedCelebration.title}".
+              </p>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-around text-xs">
+              <div>
+                <span className="text-neutral-400 block text-[10px]">Kalori Terbakar</span>
+                <span className="text-base font-extrabold text-orange-600">
+                  ~{workoutFinishedCelebration.calories} kcal
+                </span>
+              </div>
+              <div className="w-px h-8 bg-orange-200/60" />
+              <div>
+                <span className="text-neutral-400 block text-[10px]">Waktu Latihan</span>
+                <span className="text-base font-extrabold text-neutral-800">
+                  {workoutFinishedCelebration.durationMinutes} mnt
+                </span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setWorkoutFinishedCelebration(null)}
+              className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md transition"
+            >
+              Simpan & Lanjutkan
+            </button>
           </div>
         </div>
       )}
@@ -238,9 +767,9 @@ export function ProgramTab({ onGoToTrack, onGoToSaya }: ProgramTabProps) {
               </button>
             </div>
             <div className="space-y-1">
-              <h3 className="text-xl font-black">Akses Tanpa Batas</h3>
+              <h3 className="text-xl font-black">Paket Latihan & Diet Personal</h3>
               <p className="text-xs text-neutral-400">
-                Konsultasi harian bersama Yukie AI, resep lengkap 30 hari, serta rencana olahraga personal.
+                Dapatkan rekomendasi intensitas olahraga disesuaikan dengan IMT/BMI, bimbingan Yukie AI, serta resep diet defisit kalori.
               </p>
             </div>
             <div className="p-4 rounded-2xl bg-neutral-900 border border-neutral-800 space-y-1">

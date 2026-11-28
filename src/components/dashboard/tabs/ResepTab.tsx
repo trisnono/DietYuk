@@ -117,19 +117,27 @@ export function ResepTab({ onSelectDayAction }: ResepTabProps) {
     <div className="space-y-5 pb-8 animate-in fade-in duration-300">
       {/* Top Bar Header */}
       <div className="flex items-center justify-between px-1">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1A1A1A] font-display">
-          RESEP
-        </h1>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1A1A1A] font-display">
+            NUTRISI DIET
+          </h1>
+          <p className="text-xs text-neutral-500 font-medium">
+            Menu asupan seimbang untuk mendukung hasil latihan & penurunan berat badan
+          </p>
+        </div>
       </div>
 
-      {/* Hero Banner: Program Makan 30 Hari (Yellow Card matching screenshot) */}
+      {/* Hero Banner: Program Nutrisi Pendukung Olahraga */}
       <div className="relative overflow-hidden rounded-3xl bg-[#FEE482] p-5 sm:p-6 shadow-sm border border-amber-200/60">
         <div className="relative z-10 max-w-[62%] sm:max-w-[65%] space-y-2">
+          <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-amber-900 bg-amber-300/60 px-2 py-0.5 rounded-md">
+            Pendamping Olahraga
+          </span>
           <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F1F1F] leading-tight font-display">
-            Program Makan 30 Hari
+            Nutrisi Defisit Kalori 30 Hari
           </h2>
           <p className="text-xs sm:text-sm text-[#4A4A4A] leading-relaxed">
-            Resep gratis sebagai rujukan Anda
+            Asupan protein & serat seimbang agar tubuh bertenaga saat workout tanpa timbunan lemak.
           </p>
           <div className="pt-2">
             <button
@@ -137,7 +145,7 @@ export function ResepTab({ onSelectDayAction }: ResepTabProps) {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-xs font-bold text-[#1A1A1A] shadow-sm hover:bg-neutral-50 active:scale-95 transition"
             >
               <ShoppingBag className="w-3.5 h-3.5 text-[#1A1A1A]" />
-              <span>Daftar Belanja</span>
+              <span>Daftar Belanja Sehat</span>
               <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
             </button>
           </div>

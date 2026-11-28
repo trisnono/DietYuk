@@ -151,6 +151,16 @@ export function TemukanTab() {
 
   return (
     <div className="space-y-6 pb-8 animate-in fade-in duration-300">
+      {/* Top Header */}
+      <div className="px-1">
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1A1A1A] font-display">
+          LATIHAN & WORKOUT
+        </h1>
+        <p className="text-xs text-neutral-500 font-medium">
+          Koleksi sesi pembakar lemak, kardio cepat, dan pengencang otot tanpa alat
+        </p>
+      </div>
+
       {/* Search Input Bar (matching screenshot pill) */}
       <div className="relative">
         <Search className="w-5 h-5 text-neutral-400 absolute left-4 top-1/2 -translate-y-1/2" />

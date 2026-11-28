@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Utensils, Compass, Zap, BarChart3, User } from "lucide-react";
+import { Dumbbell, Flame, Utensils, BarChart3, User } from "lucide-react";
 import { ResepTab } from "./tabs/ResepTab";
 import { TemukanTab } from "./tabs/TemukanTab";
 import { ProgramTab } from "./tabs/ProgramTab";
 import { LaporkanTab } from "./tabs/LaporkanTab";
 import { SayaTab } from "./tabs/SayaTab";
 
-export type DashboardTab = "resep" | "temukan" | "program" | "laporkan" | "saya";
+export type DashboardTab = "program" | "latihan" | "nutrisi" | "laporkan" | "saya";
 
 interface DashboardViewProps {
   initialTab?: DashboardTab;
@@ -16,10 +16,10 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
   const [activeTab, setActiveTab] = useState<DashboardTab>(initialTab);
 
   const navItems = [
-    { id: "resep" as const, label: "Resep", icon: Utensils },
-    { id: "temukan" as const, label: "Temukan", icon: Compass },
-    { id: "program" as const, label: "Program", icon: Zap },
-    { id: "laporkan" as const, label: "Laporkan", icon: BarChart3 },
+    { id: "program" as const, label: "Program 30H", icon: Flame },
+    { id: "latihan" as const, label: "Latihan", icon: Dumbbell },
+    { id: "nutrisi" as const, label: "Nutrisi Diet", icon: Utensils },
+    { id: "laporkan" as const, label: "Progres BB", icon: BarChart3 },
     { id: "saya" as const, label: "Saya", icon: User },
   ];
 
@@ -49,24 +49,25 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
 
       {/* Main Tab Content Display */}
       <div className="flex-1 w-full">
-        {activeTab === "resep" && (
-          <ResepTab
-            onSelectDayAction={(day) => {
-              setActiveTab("program");
-            }}
-          />
-        )}
-        {activeTab === "temukan" && <TemukanTab />}
         {activeTab === "program" && (
           <ProgramTab
             onGoToSaya={() => setActiveTab("saya")}
+            onGoToLatihan={() => setActiveTab("latihan")}
+          />
+        )}
+        {activeTab === "latihan" && <TemukanTab />}
+        {activeTab === "nutrisi" && (
+          <ResepTab
+            onSelectDayAction={() => {
+              setActiveTab("program");
+            }}
           />
         )}
         {activeTab === "laporkan" && <LaporkanTab />}
         {activeTab === "saya" && <SayaTab />}
       </div>
 
-      {/* Mobile Bottom Navigation (Matching reference screenshots exactly) */}
+      {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi Aplikasi DietYuk"
         className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EDEDED] px-2 py-1.5 pb-[max(env(safe-area-inset-bottom),0.6rem)] shadow-lg sm:max-w-xl sm:mx-auto sm:rounded-t-3xl sm:border-x"
