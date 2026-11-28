@@ -22,36 +22,36 @@ const SLOT_META: Record<
   }
 > = {
   pagi: {
-    emoji: "🌅",
-    badge: "MISI 1 • PAGI",
-    label: "Fuel Up",
+    emoji: "🍳",
+    badge: "PAGI",
+    label: "Sarapan",
     accentBg: "bg-slate-100 border-slate-200 text-slate-800",
     presets: [
-      { emoji: "🍳", caption: "Roti gandum + telur ceplok + kopi item" },
+      { emoji: "🍳", caption: "Roti gandum + telur ceplok + kopi hitam" },
       { emoji: "🥣", caption: "Bubur ayam setengah porsi tanpa kerupuk berlebih" },
-      { emoji: "🍌", caption: "Pisang + oat susu rendah lemak" },
+      { emoji: "🍌", caption: "Pisang + oatmeal susu rendah lemak" },
     ],
   },
   siang: {
-    emoji: "☀️",
-    badge: "MISI 2 • SIANG",
-    label: "Balanced & Move",
+    emoji: "🥗",
+    badge: "SIANG",
+    label: "Makan Siang",
     accentBg: "bg-slate-100 border-slate-200 text-slate-800",
     presets: [
-      { emoji: "🍛", caption: "Warteg 15rb: nasi setengah, sayur asem, telur dadar" },
-      { emoji: "🥗", caption: "Nasi merah + ayam panggang + lalapan" },
-      { emoji: "🚶", caption: "Jalan kaki sore / naik tangga kantor 5.000 langkah" },
+      { emoji: "🍛", caption: "Warteg: nasi setengah, sayur asem, lauk berprotein" },
+      { emoji: "🥗", caption: "Nasi merah + ayam panggang + lalapan segar" },
+      { emoji: "🚶", caption: "Jalan kaki santai 15 menit sehabis makan siang" },
     ],
   },
   malam: {
-    emoji: "🌙",
-    badge: "MISI 3 • MALAM",
-    label: "Mindful Closing",
+    emoji: "🍲",
+    badge: "MALAM",
+    label: "Makan Malam",
     accentBg: "bg-slate-100 border-slate-200 text-slate-800",
     presets: [
-      { emoji: "🍲", caption: "Sup ayam hangat + tahu rebus porsi santai" },
-      { emoji: "🍉", caption: "Buah potong + greek yoghurt tanpa gula" },
-      { emoji: "🧘", caption: "Makan malam ringan sebelum jam 20.00 + stretching" },
+      { emoji: "🍲", caption: "Sup ayam hangat + tahu tempe porsi santai" },
+      { emoji: "🍉", caption: "Buah potong segar + greek yoghurt tanpa gula" },
+      { emoji: "🧘", caption: "Makan malam ringan sebelum jam 20.00" },
     ],
   },
 };
@@ -229,10 +229,10 @@ export function TrackView({
             <div className="mt-3">
               <div className="flex items-center justify-between text-xs font-bold mb-1.5">
                 <span className="text-slate-600">
-                  {currentCount === 0 && "Mulai jepret Pagi (Fuel Up) dulu yuk!"}
-                  {currentCount === 1 && "1/3 masuk! Lanjut Siang (Balanced & Move) ☀️"}
-                  {currentCount === 2 && "Tinggal 1 foto lagi buat Auto-Unlock Day berikutnya!"}
-                  {currentCount === 3 && "Auto-Unlock aktif! Streak aman & level besok terbuka 🔓"}
+                  {currentCount === 0 && "Yuk mulai dengan foto sarapan kamu! 🌅"}
+                  {currentCount === 1 && "Sarapan tercatat! Lanjut makan siang ya ☀️"}
+                  {currentCount === 2 && "Tinggal 1 foto makan malam lagi buat hari ini! 🌙"}
+                  {currentCount === 3 && "Target 3 foto hari ini lengkap! Streak bertambah 🔥"}
                 </span>
                 <span className="text-indigo-600 shrink-0 ml-2">{currentPercent}%</span>
               </div>
@@ -256,8 +256,8 @@ export function TrackView({
               >
                 <Camera className="w-4 h-4" />
                 {currentCount === 3
-                  ? "Lihat / Tambah Jepretan Hari Ini"
-                  : `1-Klik Jepret (${SLOT_META[nextIncomplete].label})`}
+                  ? "Lihat Semua Foto Hari Ini"
+                  : `Foto ${SLOT_META[nextIncomplete].label} Sekarang`}
               </Button>
             </div>
           </section>
@@ -265,8 +265,8 @@ export function TrackView({
           {/* Daily Mood Tag Card */}
           <section className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5">
             <p className="text-xs font-extrabold text-slate-800">
-              Tag Mood Hari Ini{" "}
-              <span className="font-medium text-slate-500">(pelengkap Mindful Closing)</span>
+              Gimana perasaan kamu hari ini?{" "}
+              <span className="font-medium text-slate-500">(Mood harian)</span>
             </p>
             <div className="mt-2.5 grid grid-cols-3 gap-2">
               {MOOD_OPTIONS.map((mood) => {
@@ -565,49 +565,32 @@ export function TrackView({
                 🔥
               </div>
               <h2 className="mt-3 font-display font-extrabold text-2xl text-slate-900">
-                3/3 Tercapai!
+                Target Hari Ini Selesai! 🎉
               </h2>
               <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                Progres hari ini sah 100%! Streak naik jadi{" "}
-                <b className="text-orange-600">{celebration.newStreak} hari</b>.
-                {celebration.unlockedDayNumber && (
-                  <>
-                    {" "}
-                    <b className="text-brand-700">
-                      Day {celebration.unlockedDayNumber} otomatis ke-unlock! 🔓
-                    </b>
-                  </>
-                )}
+                Keren banget! 3 piring makan hari ini udah tercatat rapi. Streak kamu naik jadi{" "}
+                <b className="text-orange-600">{celebration.newStreak} hari beruntun</b>.
               </p>
 
               <div className="mt-4 rounded-2xl bg-emerald-50 border border-emerald-200 p-3 flex items-center justify-center gap-2 text-xs font-bold text-emerald-700">
-                <Unlock className="w-4 h-4" />
-                <span>
-                  {celebration.unlockedDayNumber
-                    ? `Day ${celebration.unlockedDayNumber} Siap Dijalankan (0/3)`
-                    : "Level Berikutnya Terbuka Otomatis"}
-                </span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span>Konsistensi kamu luar biasa! Lanjut besok pagi ya.</span>
               </div>
 
               <div className="mt-5 space-y-2">
-                {celebration.unlockedDayNumber && (
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      setSelectedDayNum(celebration.unlockedDayNumber!);
-                      setCelebration((c) => ({ ...c, open: false }));
-                    }}
-                    className="w-full h-11 rounded-2xl bg-mint hover:bg-emerald-600 text-white font-extrabold text-sm"
-                  >
-                    Lanjut ke Day {celebration.unlockedDayNumber} 🚀
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  onClick={() => setCelebration((c) => ({ ...c, open: false }))}
+                  className="w-full h-11 rounded-2xl dy-grad text-white font-extrabold text-sm"
+                >
+                  Selesai & Lanjut Besok ✨
+                </Button>
                 <Link
                   to="/"
                   onClick={() => setCelebration((c) => ({ ...c, open: false }))}
                   className="block w-full py-2.5 rounded-2xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
                 >
-                  Lihat Peta Streak di Home
+                  Kembali ke Beranda
                 </Link>
               </div>
             </div>

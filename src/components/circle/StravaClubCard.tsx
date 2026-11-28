@@ -70,12 +70,10 @@ export function StravaClubCard() {
     if (!res) return;
     if (res.missionResult?.justCompletedDay) {
       setSyncNotice(
-        `🔥 "${preset.title}" tersinkron & Misi Siang terisi! Progres hari ini jadi 3/3 (Auto-Unlock aktif!)`,
+        `🔥 "${preset.title}" tersinkron & makan siang tercatat! Progres hari ini 3/3 lengkap! 🎉`,
       );
     } else if (res.activity.syncedToMission) {
-      setSyncNotice(
-        `✅ "${preset.title}" tersinkron & otomatis melengkapi misi Siang (Balanced & Move)!`,
-      );
+      setSyncNotice(`✅ "${preset.title}" tersinkron & otomatis melengkapi catatan makan siang!`);
     } else {
       setSyncNotice(`✅ "${preset.title}" berhasil ditarik dari Strava!`);
     }
