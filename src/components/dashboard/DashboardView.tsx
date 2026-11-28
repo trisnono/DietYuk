@@ -444,14 +444,6 @@ export function DashboardView() {
           ))}
         </Accordion>
       </section>
-
-      {/* 8. Footer Ringkas & Hangat */}
-      <footer className="text-center py-4 text-xs text-slate-500 space-y-1 dy-scroll-fade dy-delay-4">
-        <p className="font-semibold text-slate-700">DietYuk • Teman Diet Tanpa Stres</p>
-        <p className="text-[11px] text-slate-500">
-          Dibuat dengan ❤️ agar kamu bisa hidup sehat secara konsisten & santai.
-        </p>
-      </footer>
     </div>
   );
 }

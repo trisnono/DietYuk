@@ -3,6 +3,7 @@ import { Bot, Camera, Crown, Flame, Home, LogIn, Shield, Users } from "lucide-re
 import type { ReactNode } from "react";
 
 import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
+import { AppFooter } from "@/components/layout/AppFooter";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { cn, getUserInitials } from "@/lib/utils";
 
@@ -222,11 +223,12 @@ export function AppShell({
           {/* Page Body */}
           <main
             className={cn(
-              "flex-1 w-full mx-auto max-w-3xl lg:max-w-none px-4 sm:px-6 lg:px-0 pt-4 lg:pt-0",
+              "flex-1 w-full mx-auto max-w-3xl lg:max-w-none px-4 sm:px-6 lg:px-0 pt-4 lg:pt-0 flex flex-col justify-between",
               hideBottomNav ? "pb-8" : "pb-24 lg:pb-6",
             )}
           >
-            {children}
+            <div>{children}</div>
+            <AppFooter isAdmin={isAdmin} />
           </main>
 
           {/* Mobile Bottom Navigation (< lg) */}
