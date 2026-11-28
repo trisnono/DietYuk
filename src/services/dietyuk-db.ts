@@ -1,13 +1,18 @@
 import { createInitialDietYukState } from "@/config/dietyuk-constants";
 import type {
+  ActivityLevel,
   BillingCycle,
   DailyProgress,
+  DietType,
   DietYukDatabase,
+  Gender,
+  HealthGoal,
   MissionSlot,
   MoodTag,
   PaymentOrder,
   StravaActivity,
   UserProfile,
+  WeightLogEntry,
 } from "@/types/dietyuk";
 
 export function createDefaultState(options?: { onboardingCompleted?: boolean }): DietYukDatabase {
@@ -398,4 +403,185 @@ export async function detectUserLocationFromBrowser(): Promise<{
       { enableHighAccuracy: false, timeout: 7000, maximumAge: 60000 },
     );
   });
+}
+
+/**
+ * Menghitung usia dari tanggal lahir (YYYY-MM-DD).
+ */
+export function calculateAge(birthDateStr?: string | null): number {
+  if (!birthDateStr) return 23;
+  const birth = new Date(birthDateStr);
+  if (Number.isNaN(birth.getTime())) return 23;
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const m = today.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) {
+    age -= 1;
+  }
+  return Math.max(12, Math.min(100, age));
+}
+
+export interface BmiResult {
+  bmi: number;
+  category:
+    | "Perlu Tambah Energi"
+    | "Rentang Nyaman ✨"
+    | "Bisa Dikencangin Santai"
+    | "Perlu Tambah Serat & Gerak";
+  color: string;
+  badgeBg: string;
+  advice: string;
+}
+
+/**
+ * Menghitung BMI = berat_kg / ((tinggi_cm / 100) ^ 2)
+ * Kategori Ramah & Menyenangkan (Non-Judgmental):
+ * < 18.5: Perlu Tambah Energi
+ * 18.5 - 22.9: Rentang Nyaman ✨
+ * 23.0 - 24.9: Bisa Dikencangin Santai
+ * >= 25.0: Perlu Tambah Serat & Gerak
+ */
+export function calculateBmi(weightKg?: number, heightCm?: number): BmiResult {
+  if (!weightKg || !heightCm || weightKg <= 0 || heightCm <= 0) {
+    return {
+      bmi: 0,
+      category: "Rentang Nyaman ✨",
+      color: "text-slate-600",
+      badgeBg: "bg-slate-100 text-slate-700",
+      advice: "Isi data tubuhmu ya biar tahu gambaran energi harianmu.",
+    };
+  }
+
+  const heightM = heightCm / 100;
+  const bmi = Number((weightKg / (heightM * heightM)).toFixed(1));
+
+  if (bmi < 18.5) {
+    return {
+      bmi,
+      category: "Perlu Tambah Energi",
+      color: "text-amber-600",
+      badgeBg: "bg-amber-50 text-amber-700 border-amber-200",
+      advice: "Yuk tambah asupan bergizi & camilan sehat biar badan makin bertenaga!",
+    };
+  }
+  if (bmi <= 22.9) {
+    return {
+      bmi,
+      category: "Rentang Nyaman ✨",
+      color: "text-emerald-600",
+      badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      advice: "Keren banget! Badanmu ada di rentang nyaman. Pertahankan jepret 3x sehari ya.",
+    };
+  }
+  if (bmi <= 24.9) {
+    return {
+      bmi,
+      category: "Bisa Dikencangin Santai",
+      color: "text-amber-600",
+      badgeBg: "bg-amber-50 text-amber-700 border-amber-200",
+      advice: "Sedikit kontrol porsi & jalan santai bakal bikin badan makin enteng.",
+    };
+  }
+  return {
+    bmi,
+    category: "Perlu Tambah Serat & Gerak",
+    color: "text-emerald-700",
+    badgeBg: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    advice: "Santai aja! Cukup perbanyak sayur, air putih, dan gerak santai bareng circle.",
+  };
+}
+
+/**
+ * Menghitung BMR menggunakan Rumus Mifflin-St Jeor:
+ * - Laki-laki: 10 * weight_kg + 6.25 * height_cm - 5 * age + 5
+ * - Perempuan: 10 * weight_kg + 6.25 * height_cm - 5 * age - 161
+ */
+export function calculateBmr(
+  weightKg?: number,
+  heightCm?: number,
+  age = 23,
+  gender: Gender | string = "perempuan",
+): number {
+  if (!weightKg || !heightCm || weightKg <= 0 || heightCm <= 0) {
+    return 1450;
+  }
+  const isMale = gender === "laki-laki" || gender === "male";
+  const base = 10 * weightKg + 6.25 * heightCm - 5 * Math.max(12, age);
+  return Math.round(isMale ? base + 5 : base - 161);
+}
+
+/**
+ * Menghitung Target Kalori Harian:
+ * TDEE = BMR * Faktor Aktivitas
+ * - Jarang Bergerak (sedentary): 1.2
+ * - Cukup Aktif (moderate): 1.55
+ * - Sangat Aktif (active): 1.725
+ *
+ * Penyesuaian Tujuan:
+ * - Turun Berat: TDEE - 500 kcal (batas bawah aman 1.200 kcal)
+ * - Naik Berat: TDEE + 400 kcal
+ * - Jaga Berat / Hidup Sehat: TDEE
+ */
+export function calculateDailyCalorieTarget(
+  bmr: number,
+  activityLevel: ActivityLevel | string = "cukup_aktif",
+  goal: HealthGoal | string = "turun_berat",
+): number {
+  let multiplier = 1.55;
+  if (activityLevel === "jarang_bergerak") {
+    multiplier = 1.2;
+  } else if (activityLevel === "sangat_aktif") {
+    multiplier = 1.725;
+  }
+
+  const tdee = bmr * multiplier;
+  let target = tdee;
+
+  if (goal === "turun_berat" || goal === "turun_santai") {
+    target = tdee - 500;
+  } else if (goal === "naik_berat") {
+    target = tdee + 400;
+  }
+
+  return Math.max(1200, Math.round(target));
+}
+
+/**
+ * Mencatat progres berat badan baru ke dalam UserProfile
+ */
+export function recordWeightEntry(
+  user: UserProfile,
+  newWeightKg: number,
+  note?: string,
+  nowIso?: string,
+): UserProfile {
+  const timestamp = nowIso ?? new Date().toISOString();
+  const dateStr = timestamp.slice(0, 10);
+  const height = user.heightCm ?? 160;
+  const age = calculateAge(user.birthDate);
+  const gender = user.gender ?? "perempuan";
+  const activity = user.activityLevel ?? "cukup_aktif";
+  const goal = user.goal ?? "turun_berat";
+
+  const bmiCalc = calculateBmi(newWeightKg, height);
+  const bmrCalc = calculateBmr(newWeightKg, height, age, gender);
+  const calorieTarget = calculateDailyCalorieTarget(bmrCalc, activity, goal);
+
+  const existingHistory = user.weightHistory ?? [];
+  const newEntry: WeightLogEntry = {
+    id: `wt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    weightKg: newWeightKg,
+    date: dateStr,
+    note: note?.trim() || undefined,
+    recordedAt: timestamp,
+  };
+
+  return {
+    ...user,
+    weightKg: newWeightKg,
+    bmi: bmiCalc.bmi,
+    bmr: bmrCalc,
+    dailyCalorieTarget: calorieTarget,
+    weightHistory: [newEntry, ...existingHistory.filter((item) => item.date !== dateStr)],
+  };
 }

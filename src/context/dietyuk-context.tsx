@@ -12,11 +12,16 @@ import { createInitialDietYukState, isAuthorizedAdminEmail } from "@/config/diet
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import {
   applyMissionPhoto,
+  calculateAge,
+  calculateBmi,
+  calculateBmr,
+  calculateDailyCalorieTarget,
   createDefaultState,
   createPaymentOrder,
   getActiveDay,
   getCompletedMissionCount,
   getProgressRatioLabel,
+  recordWeightEntry,
   syncStravaWorkout,
   type SubmitMissionPhotoInput,
   type SubmitMissionPhotoResult,
@@ -27,6 +32,7 @@ import {
   adminDeleteMessageInSupabase,
   bootstrapNewSupabaseUser,
   createChallengeInSupabase,
+  deleteAccountInSupabase,
   fetchLeaderboardFromSupabase,
   fetchUserStateFromSupabase,
   logDietActionToSupabase,
@@ -41,31 +47,50 @@ import {
   syncProfileToSupabase,
   syncStravaToSupabase,
   syncYukieToSupabase,
+  uploadAvatarToSupabase,
   type LeaderboardEntry,
   type SupabaseAuthResult,
 } from "@/services/supabase-dietyuk";
 import type {
+  ActivityLevel,
   BillingCycle,
   CircleChatMessage,
   DailyProgress,
   DietBarengSession,
+  DietType,
   DietYukDatabase,
+  Gender,
+  HealthGoal,
   MoodTag,
   PaymentOrder,
   UserProfile,
+  WeightLogEntry,
   YukiePersonaId,
   YukieSettings,
 } from "@/types/dietyuk";
 
-interface OnboardingPayload {
-  name: string;
-  city: string;
+export interface OnboardingPayload {
+  name?: string;
+  fullName?: string;
+  birthDate?: string;
+  gender?: Gender;
+  heightCm?: number;
+  weightKg?: number;
+  targetWeightKg?: number;
+  activityLevel?: ActivityLevel;
+  goal?: HealthGoal | "turun_santai" | "energi_fit" | "kebiasaan_sehat";
+  allergies?: string[];
+  dietType?: DietType;
+  bmi?: number;
+  bmr?: number;
+  dailyCalorieTarget?: number;
+  city?: string;
   locationCoords?: { lat: number; lng: number } | null;
-  whatsappNumber: string;
-  goal: UserProfile["goal"];
-  activityRole: UserProfile["activityRole"];
-  avatarEmoji: string;
-  selectedPersona: YukiePersonaId;
+  whatsappNumber?: string;
+  activityRole?: UserProfile["activityRole"];
+  avatarEmoji?: string;
+  avatarUrl?: string | null;
+  selectedPersona?: YukiePersonaId;
 }
 
 interface CreateSessionPayload {
@@ -91,6 +116,10 @@ interface DietYukContextValue {
   logout: () => Promise<void>;
   refreshLeaderboard: () => Promise<void>;
   completeOnboarding: (payload: OnboardingPayload) => void;
+  updateFullProfile: (patch: Partial<UserProfile>) => Promise<void>;
+  recordWeightProgress: (newWeightKg: number, note?: string) => Promise<void>;
+  uploadAvatarImage: (file: File) => Promise<{ ok: boolean; url?: string; message: string }>;
+  deleteUserAccount: () => Promise<{ ok: boolean; message: string }>;
   reopenOnboarding: () => void;
   resetAllDemoData: (onboardingCompleted?: boolean) => void;
   selectYukiePersona: (persona: YukiePersonaId) => void;
@@ -277,20 +306,57 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const completeOnboarding = useCallback((payload: OnboardingPayload) => {
-    const cleanCity = payload.city.trim() || "Sekitar Kamu";
+    const cleanCity = (payload.city ?? "").trim() || "Sekitar Kamu";
+    const displayName = payload.fullName?.trim() || payload.name?.trim() || "Bestie";
+    const height = payload.heightCm ?? 160;
+    const weight = payload.weightKg ?? 58;
+    const targetWeight = payload.targetWeightKg ?? Math.max(40, weight - 5);
+    const age = calculateAge(payload.birthDate);
+    const gender = payload.gender ?? "perempuan";
+    const activity = payload.activityLevel ?? "cukup_aktif";
+    const goal = payload.goal ?? "turun_berat";
+    const bmiVal = payload.bmi ?? calculateBmi(weight, height).bmi;
+    const bmrVal = payload.bmr ?? calculateBmr(weight, height, age, gender);
+    const calorieTarget =
+      payload.dailyCalorieTarget ?? calculateDailyCalorieTarget(bmrVal, activity, goal);
+
     setDb((prev) => {
+      const initialHistory: WeightLogEntry[] = [
+        {
+          id: `wt_init_${Date.now()}`,
+          weightKg: weight,
+          date: new Date().toISOString().slice(0, 10),
+          note: "Berat awal saat onboarding",
+          recordedAt: new Date().toISOString(),
+        },
+      ];
+
       const next: DietYukDatabase = {
         ...prev,
         user: {
           ...prev.user,
-          name: payload.name.trim() || "Bestie",
+          name: displayName,
+          fullName: displayName,
           city: cleanCity,
           locationCoords: payload.locationCoords ?? null,
           locationSource: payload.locationCoords ? "auto_gps" : "manual",
-          whatsappNumber: payload.whatsappNumber.trim() || "0812-0000-0000",
-          goal: payload.goal,
-          activityRole: payload.activityRole,
-          avatarEmoji: payload.avatarEmoji,
+          whatsappNumber: payload.whatsappNumber?.trim() || prev.user.whatsappNumber,
+          goal,
+          activityRole: payload.activityRole ?? prev.user.activityRole,
+          avatarEmoji: payload.avatarEmoji ?? prev.user.avatarEmoji,
+          avatarUrl: payload.avatarUrl ?? prev.user.avatarUrl,
+          birthDate: payload.birthDate ?? prev.user.birthDate,
+          gender,
+          heightCm: height,
+          weightKg: weight,
+          targetWeightKg: targetWeight,
+          activityLevel: activity,
+          allergies: payload.allergies ?? [],
+          dietType: payload.dietType ?? "tidak_ada",
+          bmi: bmiVal,
+          bmr: bmrVal,
+          dailyCalorieTarget: calorieTarget,
+          weightHistory: initialHistory,
           onboardingCompleted: true,
         },
         sessions: prev.sessions.map((ses) => {
@@ -318,14 +384,74 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
         }),
         yukie: {
           ...prev.yukie,
-          selectedPersona: payload.selectedPersona,
-          whatsappConnected: payload.whatsappNumber.trim().length > 0,
+          selectedPersona: payload.selectedPersona ?? prev.yukie.selectedPersona,
+          whatsappConnected: Boolean(payload.whatsappNumber?.trim() || prev.user.whatsappNumber),
         },
       };
       void syncProfileToSupabase(next.user);
       void syncYukieToSupabase(next.yukie);
       return next;
     });
+  }, []);
+
+  const updateFullProfile = useCallback(async (patch: Partial<UserProfile>) => {
+    setDb((prev) => {
+      const mergedUser = { ...prev.user, ...patch };
+      // Recalculate health stats if metrics changed
+      if (
+        patch.weightKg ||
+        patch.heightCm ||
+        patch.birthDate ||
+        patch.gender ||
+        patch.activityLevel ||
+        patch.goal
+      ) {
+        const weight = mergedUser.weightKg ?? 60;
+        const height = mergedUser.heightCm ?? 160;
+        const age = calculateAge(mergedUser.birthDate);
+        const gender = mergedUser.gender ?? "perempuan";
+        const activity = mergedUser.activityLevel ?? "cukup_aktif";
+        const goal = mergedUser.goal ?? "turun_berat";
+
+        mergedUser.bmi = calculateBmi(weight, height).bmi;
+        mergedUser.bmr = calculateBmr(weight, height, age, gender);
+        mergedUser.dailyCalorieTarget = calculateDailyCalorieTarget(mergedUser.bmr, activity, goal);
+      }
+
+      const nextDb = { ...prev, user: mergedUser };
+      void syncProfileToSupabase(mergedUser);
+      return nextDb;
+    });
+  }, []);
+
+  const recordWeightProgress = useCallback(async (newWeightKg: number, note?: string) => {
+    setDb((prev) => {
+      const updatedUser = recordWeightEntry(prev.user, newWeightKg, note);
+      const nextDb = { ...prev, user: updatedUser };
+      void syncProfileToSupabase(updatedUser);
+      return nextDb;
+    });
+  }, []);
+
+  const uploadAvatarImage = useCallback(
+    async (file: File) => {
+      const userId = authUser?.id || db.user.id;
+      const res = await uploadAvatarToSupabase(userId, file);
+      if (res.ok && res.url) {
+        await updateFullProfile({ avatarUrl: res.url });
+      }
+      return res;
+    },
+    [authUser?.id, db.user.id, updateFullProfile],
+  );
+
+  const deleteUserAccount = useCallback(async () => {
+    const res = await deleteAccountInSupabase();
+    if (res.ok) {
+      setAuthUser(null);
+      setDb(createDefaultState({ onboardingCompleted: false }));
+    }
+    return res;
   }, []);
 
   const reopenOnboarding = useCallback(() => {
@@ -816,6 +942,10 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       logout,
       refreshLeaderboard,
       completeOnboarding,
+      updateFullProfile,
+      recordWeightProgress,
+      uploadAvatarImage,
+      deleteUserAccount,
       reopenOnboarding,
       resetAllDemoData,
       selectYukiePersona,
@@ -861,6 +991,10 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       logout,
       refreshLeaderboard,
       completeOnboarding,
+      updateFullProfile,
+      recordWeightProgress,
+      uploadAvatarImage,
+      deleteUserAccount,
       reopenOnboarding,
       resetAllDemoData,
       selectYukiePersona,

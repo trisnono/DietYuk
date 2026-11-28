@@ -229,10 +229,11 @@ export function TrackView({
             <div className="mt-3">
               <div className="flex items-center justify-between text-xs font-bold mb-1.5">
                 <span className="text-slate-600">
-                  {currentCount === 0 && "Yuk mulai dengan foto sarapan kamu! 🌅"}
-                  {currentCount === 1 && "Sarapan tercatat! Lanjut makan siang ya ☀️"}
-                  {currentCount === 2 && "Tinggal 1 foto makan malam lagi buat hari ini! 🌙"}
-                  {currentCount === 3 && "Target 3 foto hari ini lengkap! Streak bertambah 🔥"}
+                  {currentCount === 0 && "Piringmu masih kosong nih, yuk jepret sarapan enakmu! 🍳"}
+                  {currentCount === 1 && "Satu piring aman! Sekarang saatnya makan siang asyik 🥗"}
+                  {currentCount === 2 &&
+                    "Tinggal 1 jepretan lagi, streak kamu bakal membara malam ini! 🔥"}
+                  {currentCount === 3 && "Boom! 3/3 tuntas! Perut kenyang, streak resmi aman 🎉"}
                 </span>
                 <span className="text-indigo-600 shrink-0 ml-2">{currentPercent}%</span>
               </div>
@@ -565,25 +566,26 @@ export function TrackView({
                 🔥
               </div>
               <h2 className="mt-3 font-display font-extrabold text-2xl text-slate-900">
-                Target Hari Ini Selesai! 🎉
+                Boom! Streak {celebration.newStreak} Hari Membara! 🔥
               </h2>
               <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                Keren banget! 3 piring makan hari ini udah tercatat rapi. Streak kamu naik jadi{" "}
-                <b className="text-orange-600">{celebration.newStreak} hari beruntun</b>.
+                Keren parah! 3 piring makan hari ini udah tercatat rapi tanpa drama. Perut kenyang,
+                hati senang, streak kamu resmi naik jadi{" "}
+                <b className="text-orange-600">{celebration.newStreak} hari beruntun</b>!
               </p>
 
               <div className="mt-4 rounded-2xl bg-emerald-50 border border-emerald-200 p-3 flex items-center justify-center gap-2 text-xs font-bold text-emerald-700">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Konsistensi kamu luar biasa! Lanjut besok pagi ya.</span>
+                <span>Konsistensi kamu nagih banget! Lanjut santai bareng bestie ya.</span>
               </div>
 
               <div className="mt-5 space-y-2">
                 <Button
                   type="button"
                   onClick={() => setCelebration((c) => ({ ...c, open: false }))}
-                  className="w-full h-11 rounded-2xl dy-grad text-white font-extrabold text-sm"
+                  className="w-full h-11 rounded-2xl dy-grad text-white font-extrabold text-sm shadow-md"
                 >
-                  Selesai & Lanjut Besok ✨
+                  Lanjut Besok Pagi Bareng Bestie 🚀
                 </Button>
                 <Link
                   to="/"

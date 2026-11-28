@@ -1,14 +1,18 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   BellOff,
   BellRing,
   Camera,
   CheckCircle2,
   Crown,
+  Flame,
   Lock,
   Moon,
   PauseCircle,
   PlayCircle,
+  ShieldCheck,
+  Sparkles,
+  Target,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -192,6 +196,65 @@ export function YukieView() {
               >
                 {previewQuietMode ? "Lihat Jam Aktif" : "Cek Mode Jam Hening"}
               </button>
+            </div>
+          </section>
+
+          {/* 3. Personalisasi Alergi & Tujuan Sehat */}
+          <section className="rounded-3xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                Personalisasi Alergi & Target AI
+              </h2>
+              <Link
+                to="/profile"
+                className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700"
+              >
+                Ubah di Profil &rarr;
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">Tujuan</span>
+                <span className="font-extrabold text-slate-800">
+                  {db.user.goal === "turun_berat"
+                    ? "Turun Berat"
+                    : db.user.goal === "naik_berat"
+                      ? "Naik Berat"
+                      : "Jaga Berat / Sehat"}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                  Target Kalori
+                </span>
+                <span className="font-extrabold text-emerald-700">
+                  {db.user.dailyCalorieTarget ?? 1600} kkal/hari
+                </span>
+              </div>
+            </div>
+
+            <div className="text-xs text-slate-600 space-y-1">
+              <p className="font-semibold text-slate-700">Pantangan Alergi Terdaftar:</p>
+              <div className="flex flex-wrap gap-1.5">
+                {db.user.allergies && db.user.allergies.length > 0 ? (
+                  db.user.allergies.map((a) => (
+                    <span
+                      key={a}
+                      className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px]"
+                    >
+                      ✓ Bebas {a}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-slate-400 italic">Tidak ada alergi makanan</span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-500 pt-1">
+                Yukie AI otomatis memfilter saran piring agar tidak menyarankan bahan yang memicu
+                alergi.
+              </p>
             </div>
           </section>
         </div>

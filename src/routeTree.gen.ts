@@ -15,6 +15,7 @@ import { Route as BestieRouteImport } from './routes/bestie'
 import { Route as CircleRouteImport } from './routes/circle'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as YukieRouteImport } from './routes/yukie'
 
@@ -48,6 +49,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrackRoute = TrackRouteImport.update({
   id: '/track',
   path: '/track',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/circle': typeof CircleRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
+  '/profile': typeof ProfileRoute
   '/track': typeof TrackRoute
   '/yukie': typeof YukieRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/circle': typeof CircleRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
+  '/profile': typeof ProfileRoute
   '/track': typeof TrackRoute
   '/yukie': typeof YukieRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/circle': typeof CircleRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
+  '/profile': typeof ProfileRoute
   '/track': typeof TrackRoute
   '/yukie': typeof YukieRoute
 }
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/circle'
     | '/login'
     | '/onboarding'
+    | '/profile'
     | '/track'
     | '/yukie'
   fileRoutesByTo: FileRoutesByTo
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/circle'
     | '/login'
     | '/onboarding'
+    | '/profile'
     | '/track'
     | '/yukie'
   id:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/circle'
     | '/login'
     | '/onboarding'
+    | '/profile'
     | '/track'
     | '/yukie'
   fileRoutesById: FileRoutesById
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   CircleRoute: typeof CircleRoute
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
+  ProfileRoute: typeof ProfileRoute
   TrackRoute: typeof TrackRoute
   YukieRoute: typeof YukieRoute
 }
@@ -178,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/track': {
       id: '/track'
       path: '/track'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   CircleRoute: CircleRoute,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
+  ProfileRoute: ProfileRoute,
   TrackRoute: TrackRoute,
   YukieRoute: YukieRoute,
 }

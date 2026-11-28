@@ -119,17 +119,17 @@ export function LoginView() {
             </Link>
 
             <h2 className="mt-8 font-display font-extrabold text-2xl lg:text-3xl leading-tight">
-              Simpan Progres & Streak Kamu di Cloud.
+              Makan Enak, Badan Enak, Bareng Bestie ✨
             </h2>
             <p className="mt-3 text-sm text-indigo-100 leading-relaxed">
-              Masuk dengan email untuk menyinkronkan catatan foto 3/3, status Bestie+, agenda Diet
-              Bareng, dan pengingat Yukie AI di semua perangkat.
+              Nggak ada pantangan aneh-aneh atau hitung kalori bikin pusing. Cukup jepret piringmu
+              3x sehari, ditemenin Yukie AI biar kamu nggak berjuang sendirian.
             </p>
           </div>
 
           <div className="relative z-10 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 p-3.5 flex items-center gap-2.5 text-xs">
             <Flame className="w-5 h-5 text-amber-300 fill-amber-300 shrink-0" />
-            <span>Cukup 3 foto sehari — tanpa hitung kalori yang bikin stres.</span>
+            <span>Tetap boleh jajan boba & makan enak dengan porsi santai!</span>
           </div>
         </aside>
 
@@ -282,17 +282,17 @@ export function LoginView() {
                     <Button
                       type="submit"
                       disabled={emailLoading}
-                      className="w-full h-11 rounded-xl dy-grad text-white font-bold text-sm"
+                      className="w-full h-11 rounded-xl dy-grad text-white font-bold text-sm shadow-md"
                     >
                       {authMode === "login" ? (
                         <>
                           <LogIn className="w-4 h-4" />
-                          {emailLoading ? "Memproses..." : "Masuk"}
+                          {emailLoading ? "Memproses..." : "Masuk & Lanjutin Streak Seru 🔥"}
                         </>
                       ) : (
                         <>
-                          <UserPlus className="w-4 h-4" />
-                          {emailLoading ? "Mendaftar..." : "Buat Akun"}
+                          <Sparkles className="w-4 h-4" />
+                          {emailLoading ? "Menyiapkan..." : "Mulai Diet Seru Hari Ini 🚀"}
                         </>
                       )}
                     </Button>

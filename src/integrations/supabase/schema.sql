@@ -9,22 +9,50 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   name TEXT NOT NULL DEFAULT 'Bestie',
+  full_name TEXT,
   role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
   city TEXT NOT NULL DEFAULT 'Sekitar Kamu',
   location_lat DOUBLE PRECISION,
   location_lng DOUBLE PRECISION,
   location_source TEXT NOT NULL DEFAULT 'manual' CHECK (location_source IN ('auto_gps', 'manual')),
   whatsapp_number TEXT NOT NULL DEFAULT '',
-  goal TEXT NOT NULL DEFAULT 'turun_santai' CHECK (goal IN ('turun_santai', 'energi_fit', 'kebiasaan_sehat')),
-  activity_role TEXT NOT NULL DEFAULT 'pekerja_muda' CHECK (activity_role IN ('mahasiswa', 'pekerja_muda', 'freelancer')),
+  goal TEXT NOT NULL DEFAULT 'turun_berat',
+  activity_role TEXT NOT NULL DEFAULT 'pekerja_muda',
   plan_tier TEXT NOT NULL DEFAULT 'starter' CHECK (plan_tier IN ('starter', 'bestie_plus')),
   billing_cycle TEXT CHECK (billing_cycle IN ('monthly', 'quarterly')),
   subscription_expires_at TIMESTAMPTZ,
   onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
   avatar_emoji TEXT NOT NULL DEFAULT '🙋‍♀️',
+  avatar_url TEXT,
+  birth_date DATE,
+  gender TEXT CHECK (gender IN ('laki-laki', 'perempuan', 'male', 'female')),
+  height_cm NUMERIC,
+  weight_kg NUMERIC,
+  target_weight_kg NUMERIC,
+  activity_level TEXT CHECK (activity_level IN ('jarang_bergerak', 'cukup_aktif', 'sangat_aktif')),
+  allergies TEXT[] DEFAULT '{}',
+  diet_type TEXT DEFAULT 'tidak_ada',
+  bmi NUMERIC,
+  bmr NUMERIC,
+  daily_calorie_target INTEGER,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Migrasi aman untuk database yang sudah berjalan:
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS full_name TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS birth_date DATE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS gender TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS height_cm NUMERIC;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS weight_kg NUMERIC;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS target_weight_kg NUMERIC;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS activity_level TEXT;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS allergies TEXT[] DEFAULT '{}';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS diet_type TEXT DEFAULT 'tidak_ada';
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS bmi NUMERIC;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS bmr NUMERIC;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS daily_calorie_target INTEGER;
 
 -- 2. Streaks & Freeze (1x/Minggu)
 CREATE TABLE IF NOT EXISTS public.streaks (

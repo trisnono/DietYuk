@@ -5,12 +5,17 @@ import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import {
   applyMissionPhoto,
   buildGoogleMapsUrl,
+  calculateAge,
+  calculateBmi,
+  calculateBmr,
+  calculateDailyCalorieTarget,
   createPaymentOrder,
   formatIdr,
   getActiveDay,
   getDaysUntilExpiration,
   getProgressRatioLabel,
   isWithinQuietHours,
+  recordWeightEntry,
   shouldShowRenewalReminder,
   syncStravaWorkout,
 } from "@/services/dietyuk-db";
@@ -198,5 +203,70 @@ describe("DietYuk business rules & Supabase client", () => {
         locationCoords: { lat: -6.8915, lng: 107.6107 },
       }),
     ).toBe("https://www.google.com/maps/search/taman%20lari%20Coblong/@-6.8915,107.6107,14z");
+  });
+
+  it("calculates accurate BMI and health category based on Kemenkes / Asia-Pasifik standards", () => {
+    // Normal: 58 kg / 1.6 m ^ 2 = 22.65 -> 22.7
+    const normal = calculateBmi(58, 160);
+    expect(normal.bmi).toBe(22.7);
+    expect(normal.category).toBe("Rentang Nyaman ✨");
+
+    // Underweight: 42 kg / 1.6 m ^ 2 = 16.4
+    const under = calculateBmi(42, 160);
+    expect(under.bmi).toBe(16.4);
+    expect(under.category).toBe("Perlu Tambah Energi");
+
+    // Overweight: 60 kg / 1.6 m ^ 2 = 23.4
+    const over = calculateBmi(60, 160);
+    expect(over.bmi).toBe(23.4);
+    expect(over.category).toBe("Bisa Dikencangin Santai");
+
+    // Higher weight: 75 kg / 1.6 m ^ 2 = 29.3
+    const high = calculateBmi(75, 160);
+    expect(high.bmi).toBe(29.3);
+    expect(high.category).toBe("Perlu Tambah Serat & Gerak");
+  });
+
+  it("calculates accurate BMR using Mifflin-St Jeor formula for both genders", () => {
+    // Nadia: 58 kg, 160 cm, 23 thn, perempuan
+    // 10 * 58 + 6.25 * 160 - 5 * 23 - 161 = 580 + 1000 - 115 - 161 = 1304
+    const femaleBmr = calculateBmr(58, 160, 23, "perempuan");
+    expect(femaleBmr).toBe(1304);
+
+    // Male: 70 kg, 175 cm, 25 thn, laki-laki
+    // 10 * 70 + 6.25 * 175 - 5 * 25 + 5 = 700 + 1093.75 - 125 + 5 = 1673.75 -> 1674
+    const maleBmr = calculateBmr(70, 175, 25, "laki-laki");
+    expect(maleBmr).toBe(1674);
+  });
+
+  it("calculates daily calorie target based on PAL and deficit/surplus health goal", () => {
+    // BMR 1400, Cukup Aktif (PAL 1.55) -> TDEE 2170
+    // Turun berat: 2170 - 500 = 1670 kcal
+    const deficitTarget = calculateDailyCalorieTarget(1400, "cukup_aktif", "turun_berat");
+    expect(deficitTarget).toBe(1670);
+
+    // Naik berat: 2170 + 400 = 2570 kcal
+    const surplusTarget = calculateDailyCalorieTarget(1400, "cukup_aktif", "naik_berat");
+    expect(surplusTarget).toBe(2570);
+
+    // Safe floor of 1200 kcal
+    const lowTarget = calculateDailyCalorieTarget(900, "jarang_bergerak", "turun_berat");
+    expect(lowTarget).toBe(1200);
+  });
+
+  it("records new weight entries, recalculates stats, and updates history log", () => {
+    const db = createInitialDietYukState({ onboardingCompleted: true });
+    const updated = recordWeightEntry(
+      db.user,
+      57.5,
+      "Pagi hari setelah jalan santai",
+      "2026-11-29T08:00:00+07:00",
+    );
+
+    expect(updated.weightKg).toBe(57.5);
+    expect(updated.weightHistory?.[0].weightKg).toBe(57.5);
+    expect(updated.weightHistory?.[0].date).toBe("2026-11-29");
+    expect(updated.weightHistory?.[0].note).toBe("Pagi hari setelah jalan santai");
+    expect(updated.bmi).toBe(22.5);
   });
 });

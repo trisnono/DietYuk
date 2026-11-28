@@ -7,8 +7,11 @@ import {
   Crown,
   Flame,
   HelpCircle,
+  Scale,
   Sparkles,
+  TrendingDown,
   Users,
+  Zap,
 } from "lucide-react";
 
 import {
@@ -25,38 +28,38 @@ import type { MissionSlot } from "@/types/dietyuk";
 
 const SLOT_ORDER: MissionSlot[] = ["pagi", "siang", "malam"];
 const SLOT_INFO: Record<MissionSlot, { emoji: string; name: string; waktu: string }> = {
-  pagi: { emoji: "🍳", name: "Sarapan", waktu: "Pagi" },
-  siang: { emoji: "🥗", name: "Makan Siang", waktu: "Siang" },
-  malam: { emoji: "🍲", name: "Makan Malam", waktu: "Malam" },
+  pagi: { emoji: "🍳", name: "Sarapan Segar", waktu: "Pagi" },
+  siang: { emoji: "🥗", name: "Makan Siang Asyik", waktu: "Siang" },
+  malam: { emoji: "🍲", name: "Makan Malam Santai", waktu: "Malam" },
 };
 
 const SERVICES = [
   {
-    title: "Foto Piring 3x Sehari",
-    desc: "Cukup foto sarapan, makan siang, dan makan malam. Tanpa timbangan & tanpa hitung gramasi kalori yang bikin stres.",
+    title: "Jepret Piring 3x Sehari",
+    desc: "Foto makananmu dalam 5 detik. Tanpa stres timbang porsi, tetap sadar makan enak.",
     icon: Camera,
-    badge: "Metode Inti",
+    badge: "Metode Asyik",
     href: "/track",
   },
   {
-    title: "Pendamping WhatsApp Yukie AI",
-    desc: "Pengingat ramah di jam makan dengan link 1-klik langsung buka kamera. Beri masukan santai agar porsi terjaga.",
+    title: "Teman WhatsApp Yukie AI",
+    desc: "Pengingat ramah pas jam makan, kasih masukan santai kayak chat sama sahabat sendiri.",
     icon: Bot,
     badge: "Yukie AI",
     href: "/yukie",
   },
   {
-    title: "Diet Bareng & Strava Club",
-    desc: "Temukan circle olahraga santai di kotamu: jalan pagi, lari santai CFD, atau gym pemula tanpa judge.",
+    title: "Circle Olahraga Santai",
+    desc: "Temukan teman jalan sore atau workout tipis-tipis di kotamu tanpa dihakimi.",
     icon: Users,
-    badge: "Komunitas",
+    badge: "Anti Sendirian",
     href: "/circle",
   },
   {
-    title: "Streak & Freeze Kebiasaan",
-    desc: "Bangun kebiasaan jangka panjang lewat Streak harian. Kuota jeda mingguan bikin kamu tetap aman saat liburan.",
+    title: "Streak Anti Gagal",
+    desc: "Kumpulin api streak harianmu! Ada fitur jeda mingguan kalo lagi pengen libur santai.",
     icon: Flame,
-    badge: "Konsistensi",
+    badge: "Bikin Nagih",
     href: "/bestie",
   },
 ];
@@ -64,33 +67,33 @@ const SERVICES = [
 const FAQS = [
   {
     id: "faq-1",
-    q: "Apakah saya harus diet ketat dan dilarang makan nasi?",
-    a: "Nggak sama sekali! Kunci DietYuk adalah kesadaran porsi dan konsistensi harian, bukan menyiksa diri. Nasi padang, warteg, atau masakan rumahan tetap boleh dinikmati dengan porsi santai tanpa rasa bersalah.",
+    q: "Masih boleh makan nasi padang atau jajan boba nggak?",
+    a: "Boleh banget! Di DietYuk nggak ada makanan musuh. Kuncinya porsi santai & sadar piring, jadi kamu tetap bisa nongkrong asyik bareng teman.",
   },
   {
     id: "faq-2",
-    q: "Kenapa cukup pakai 3 foto sehari tanpa hitung kalori?",
-    a: "Riset membuktikan sebagian besar orang gagal diet karena lelah menimbang makanan dan mengetik gramasi kalori setiap hari. Dengan mengambil foto piringmu (sarapan, siang, malam), otakmu otomatis lebih sadar (mindful) terhadap apa yang masuk tanpa rasa tertekan.",
+    q: "Kenapa cuma modal 3 foto sehari tanpa hitung kalori ribet?",
+    a: "Karena nimbang makanan dan ngetik gramasi setiap hari itu bikin capek mental. Lewat 3 jepretan piring, otakmu otomatis mindful tanpa rasa tertekan.",
   },
   {
     id: "faq-3",
-    q: "Bagaimana cara kerja Yukie AI di WhatsApp?",
-    a: "Yukie adalah asisten diet ramah di WhatsApp. Di jam makan siang atau malam, Yukie bisa mengingatkanmu dengan pesan singkat berisi link 1-klik untuk langsung jepret piringmu. Otomatis berhenti mengingatkan begitu 3 fotomu hari itu selesai.",
+    q: "Gimana cara Yukie AI nemenin di WhatsApp?",
+    a: "Yukie bakal nge-chat ramah pas jam makan dengan link 1-klik buka kamera. Begitu 3 piringmu beres, Yukie otomatis berhenti biar waktu istirahatmu tenang.",
   },
   {
     id: "faq-4",
-    q: "Apa itu Diet Bareng dan Strava Club?",
-    a: "Diet Bareng adalah wadah buat kamu yang ingin cari teman olahraga santai di kotamu (seperti jalan santai di CFD, lari sore, atau gym pemula) dengan prinsip 'No Judge'. Kamu juga bisa menyambungkan akun Strava untuk mencatat progres jalan atau lari.",
+    q: "Apa serunya gabung Diet Bareng?",
+    a: "Kamu bisa ketemu circle jalan santai CFD atau gym pemula di kotamu. Semuanya suportif, anti-judge, dan tujuannya have fun bareng!",
   },
   {
     id: "faq-5",
-    q: "Apakah foto piring makanan saya aman & privat?",
-    a: "Sangat privat dan aman. Catatan foto makananmu hanya bisa diakses oleh akunmu sendiri dan dilindungi enkripsi Row Level Security (RLS) di database cloud Supabase.",
+    q: "Foto piring makananku aman & privat nggak?",
+    a: "Sangat aman dan privat! Foto kamu cuma bisa dilihat sama kamu sendiri dan dilindungi enkripsi database Supabase.",
   },
   {
     id: "faq-6",
-    q: "Bagaimana cara berlangganan Bestie+?",
-    a: "Pembayaran sangat mudah cukup sekali bayar pakai QRIS (BCA, Mandiri, GoPay, OVO, ShopeePay, dll). Tanpa kartu kredit dan tanpa sistem auto-debit yang memotong saldo diam-diam.",
+    q: "Gimana cara langganan Bestie+?",
+    a: "Cukup sekali scan QRIS (GoPay, ShopeePay, BCA, dll). Tanpa kartu kredit dan tanpa potong saldo diam-diam!",
   },
 ];
 
@@ -106,17 +109,18 @@ export function DashboardView() {
     SLOT_ORDER.find((slot) => !activeDay.missions[slot].completed) ?? null;
 
   const getGreetingHeadline = () => {
-    if (completedMissionsCount === 3) return "Target makan hari ini tuntas! 🎉";
-    if (nextSlot === "malam") return "Tinggal foto makan malam yuk! 🌙";
-    if (nextSlot === "siang") return "Sudah makan siang belum? ☀️";
-    return "Yuk mulai dengan sarapan sehat! 🌅";
+    if (completedMissionsCount === 3)
+      return "Piring hari ini tuntas! Perut kenyang, hati senang 🎉";
+    if (nextSlot === "malam") return "Makan malam santai dulu yuk, jangan lupa dijepret ya 🌙";
+    if (nextSlot === "siang") return "Udah masuk jam makan siang nih, mau makan apa hari ini? ☀️";
+    return "Pagi bestie! Awali hari dengan sarapan yang bikin happy 🌅";
   };
 
   const getButtonText = () => {
-    if (completedMissionsCount === 3) return "Lihat Catatan Hari Ini";
-    if (nextSlot === "malam") return "Foto Makan Malam Sekarang";
-    if (nextSlot === "siang") return "Foto Makan Siang Sekarang";
-    return "Foto Sarapan Sekarang";
+    if (completedMissionsCount === 3) return "Cek Piring Enak Hari Ini";
+    if (nextSlot === "malam") return "Jepret Makan Malam Santai Sekarang 🍲";
+    if (nextSlot === "siang") return "Jepret Makan Siang Asyik Sekarang 🥗";
+    return "Jepret Sarapan Segar Sekarang 🍳";
   };
 
   return (
@@ -167,13 +171,70 @@ export function DashboardView() {
         </div>
       </section>
 
+      {/* Target Kalori & Progress Berat Badan (Live Health Sync) */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        {/* Target Kalori Harian Card */}
+        <div className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
+          <div className="space-y-1">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              Target Kalori Harian
+            </span>
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-display font-extrabold text-2xl text-slate-900">
+                {db.user.dailyCalorieTarget ?? 1600}
+              </span>
+              <span className="text-xs font-bold text-emerald-600">kkal / hari</span>
+            </div>
+            <p className="text-[11px] text-slate-500">Porsi seimbang tanpa ribet timbang gramasi</p>
+          </div>
+          <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100/80 text-emerald-600 grid place-items-center shrink-0">
+            <Flame className="w-6 h-6" />
+          </div>
+        </div>
+
+        {/* Progress Berat Badan Card */}
+        <div className="rounded-3xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                Progres Berat Badan
+              </span>
+              {db.user.bmi && (
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                  BMI {db.user.bmi}
+                </span>
+              )}
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="font-display font-extrabold text-2xl text-slate-900">
+                {db.user.weightKg ?? 58} kg
+              </span>
+              <span className="text-xs font-semibold text-slate-400">
+                → Target {db.user.targetWeightKg ?? 52} kg
+              </span>
+            </div>
+            <Link
+              to="/profile"
+              className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 inline-flex items-center gap-1"
+            >
+              Update Berat di Profil &rarr;
+            </Link>
+          </div>
+          <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200/80 text-slate-700 grid place-items-center shrink-0">
+            <Scale className="w-6 h-6 text-emerald-600" />
+          </div>
+        </div>
+      </section>
+
       {/* 2. Kartu Piring Hari Ini (Clean, Real Human Copy, Eye Catching) */}
       <section className="rounded-3xl bg-white border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="font-display font-extrabold text-lg text-slate-900">Piring Hari Ini</h3>
+            <h3 className="font-display font-extrabold text-lg text-slate-900">
+              Piring Enak Hari Ini 🍽️
+            </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Cukup 3 foto sehari. Nasi padang atau warteg porsi santai tetap sah!
+              Cukup jepret 3x pas makan. Nasi padang, ayam geprek, atau es boba tetep sah dinikmati!
             </p>
           </div>
           <span
@@ -370,11 +431,14 @@ export function DashboardView() {
         <div className="flex items-center justify-between gap-2">
           <div>
             <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-100 mb-1">
-              Layanan DietYuk
+              Kenapa DietYuk Beda? ✨
             </span>
             <h3 className="font-display font-extrabold text-lg text-slate-900">
-              Solusi Diet Santai, Nyata & Tanpa Stres
+              Semua Jadi Ringan Kalo Bareng-Bareng 🌿
             </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Cara santai yang bikin perjalanan sehatmu anti bosen dan anti ribet.
+            </p>
           </div>
           <Sparkles className="w-5 h-5 text-indigo-600 shrink-0" />
         </div>

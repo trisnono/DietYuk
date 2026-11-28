@@ -10,22 +10,52 @@ export type PaymentMethodType = "qris";
 export type PaymentStatus = "pending" | "paid" | "expired";
 export type UserRole = "user" | "admin";
 
+export type Gender = "laki-laki" | "perempuan";
+export type ActivityLevel = "jarang_bergerak" | "cukup_aktif" | "sangat_aktif";
+export type HealthGoal = "turun_berat" | "naik_berat" | "jaga_berat" | "hidup_sehat";
+export type DietType =
+  "tidak_ada" | "vegetarian" | "vegan" | "keto" | "low_carb" | "intermittent_fasting" | "lainnya";
+
+export interface WeightLogEntry {
+  id: string;
+  weightKg: number;
+  date: string; // YYYY-MM-DD
+  note?: string;
+  recordedAt: string;
+}
+
 export interface UserProfile {
   id: string;
   name: string;
+  fullName?: string;
   role: UserRole;
   city: string;
   locationCoords?: { lat: number; lng: number } | null;
   locationSource?: "auto_gps" | "manual";
   whatsappNumber: string;
-  goal: "turun_santai" | "energi_fit" | "kebiasaan_sehat";
+  goal: HealthGoal | "turun_santai" | "energi_fit" | "kebiasaan_sehat";
   activityRole: "mahasiswa" | "pekerja_muda" | "freelancer";
   planTier: PlanTier;
   billingCycle: BillingCycle | null;
   subscriptionExpiresAt: string | null; // ISO timestamp for H-2 renewal check
   onboardingCompleted: boolean;
   avatarEmoji: string;
+  avatarUrl?: string | null;
   createdAt: string;
+
+  // Profil Kesehatan Lengkap & Onboarding 4 Langkah
+  birthDate?: string; // YYYY-MM-DD
+  gender?: Gender;
+  heightCm?: number;
+  weightKg?: number;
+  targetWeightKg?: number;
+  activityLevel?: ActivityLevel;
+  allergies?: string[];
+  dietType?: DietType;
+  bmi?: number;
+  bmr?: number;
+  dailyCalorieTarget?: number;
+  weightHistory?: WeightLogEntry[];
 }
 
 export interface PhotoMissionEntry {

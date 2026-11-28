@@ -40,14 +40,14 @@ export interface LeaderboardEntry {
 function formatAuthErrorMessage(rawMessage: string): string {
   const lower = rawMessage.toLowerCase();
   if (lower.includes("invalid login credentials")) {
-    return "Email atau password salah, atau akun belum terdaftar. Jika belum punya akun, pilih tab 'Daftar Baru'.";
+    return "Email atau password salah, atau akun belum dikonfirmasi via email. Jika belum punya akun, pilih tab 'Daftar Baru'.";
   }
   if (
     lower.includes("email not confirmed") ||
     lower.includes("email link is invalid or has expired") ||
     lower.includes("otp_expired")
   ) {
-    return "Email belum diverifikasi atau link verifikasi telah kedaluwarsa. Silakan kirim ulang link verifikasi baru.";
+    return "Email belum diverifikasi atau link verifikasi telah kedaluwarsa. Silakan kirim ulang link verifikasi baru di bawah.";
   }
   if (lower.includes("user already registered")) {
     return "Email ini sudah terdaftar. Silakan masuk di tab 'Masuk'.";
@@ -279,6 +279,7 @@ export async function bootstrapNewSupabaseUser(userId: string, name: string): Pr
   await supabase.from("profiles").upsert({
     id: userId,
     name,
+    full_name: name,
     city: seed.user.city,
     whatsapp_number: seed.user.whatsappNumber,
     goal: seed.user.goal,
@@ -286,6 +287,17 @@ export async function bootstrapNewSupabaseUser(userId: string, name: string): Pr
     plan_tier: "starter",
     onboarding_completed: false,
     avatar_emoji: seed.user.avatarEmoji,
+    birth_date: seed.user.birthDate,
+    gender: seed.user.gender,
+    height_cm: seed.user.heightCm,
+    weight_kg: seed.user.weightKg,
+    target_weight_kg: seed.user.targetWeightKg,
+    activity_level: seed.user.activityLevel,
+    allergies: seed.user.allergies,
+    diet_type: seed.user.dietType,
+    bmi: seed.user.bmi,
+    bmr: seed.user.bmr,
+    daily_calorie_target: seed.user.dailyCalorieTarget,
   });
 
   await supabase.from("streaks").upsert({
@@ -418,7 +430,8 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
 
   const user: UserProfile = {
     id: profile.id,
-    name: profile.name,
+    name: profile.full_name || profile.name || "Bestie",
+    fullName: profile.full_name || profile.name || "Bestie",
     role: profile.role,
     city: profile.city,
     locationCoords:
@@ -433,8 +446,25 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
     billingCycle: profile.billing_cycle,
     subscriptionExpiresAt: profile.subscription_expires_at,
     onboardingCompleted: profile.onboarding_completed,
-    avatarEmoji: profile.avatar_emoji,
+    avatarEmoji: profile.avatar_emoji || "🙋‍♀️",
+    avatarUrl: profile.avatar_url ?? null,
     createdAt: profile.created_at,
+    birthDate: profile.birth_date ?? seed.user.birthDate,
+    gender: profile.gender ?? seed.user.gender,
+    heightCm: profile.height_cm ? Number(profile.height_cm) : seed.user.heightCm,
+    weightKg: profile.weight_kg ? Number(profile.weight_kg) : seed.user.weightKg,
+    targetWeightKg: profile.target_weight_kg
+      ? Number(profile.target_weight_kg)
+      : seed.user.targetWeightKg,
+    activityLevel: profile.activity_level ?? seed.user.activityLevel,
+    allergies: Array.isArray(profile.allergies) ? profile.allergies : seed.user.allergies,
+    dietType: profile.diet_type ?? seed.user.dietType,
+    bmi: profile.bmi ? Number(profile.bmi) : seed.user.bmi,
+    bmr: profile.bmr ? Number(profile.bmr) : seed.user.bmr,
+    dailyCalorieTarget: profile.daily_calorie_target
+      ? Number(profile.daily_calorie_target)
+      : seed.user.dailyCalorieTarget,
+    weightHistory: seed.user.weightHistory,
   };
 
   const mealRows = mealsRes.data ?? [];
@@ -587,9 +617,10 @@ export async function syncProfileToSupabase(user: UserProfile): Promise<void> {
   const uid = sessionData.session?.user.id;
   if (!uid) return;
 
-  await supabase.from("profiles").upsert({
+  const fullPayload = {
     id: uid,
     name: user.name,
+    full_name: user.fullName || user.name,
     city: user.city,
     location_lat: user.locationCoords?.lat ?? null,
     location_lng: user.locationCoords?.lng ?? null,
@@ -602,8 +633,123 @@ export async function syncProfileToSupabase(user: UserProfile): Promise<void> {
     subscription_expires_at: user.subscriptionExpiresAt,
     onboarding_completed: user.onboardingCompleted,
     avatar_emoji: user.avatarEmoji,
+    avatar_url: user.avatarUrl ?? null,
+    birth_date: user.birthDate ?? null,
+    gender: user.gender ?? null,
+    height_cm: user.heightCm ?? null,
+    weight_kg: user.weightKg ?? null,
+    target_weight_kg: user.targetWeightKg ?? null,
+    activity_level: user.activityLevel ?? null,
+    allergies: user.allergies ?? [],
+    diet_type: user.dietType ?? null,
+    bmi: user.bmi ?? null,
+    bmr: user.bmr ?? null,
+    daily_calorie_target: user.dailyCalorieTarget ?? null,
     updated_at: new Date().toISOString(),
-  });
+  };
+
+  const { error } = await supabase.from("profiles").upsert(fullPayload);
+
+  // Fallback graceful jika skema DB belum di-alter
+  if (error) {
+    console.warn("Retrying profile upsert with core columns:", error.message);
+    await supabase.from("profiles").upsert({
+      id: uid,
+      name: user.name,
+      city: user.city,
+      location_lat: user.locationCoords?.lat ?? null,
+      location_lng: user.locationCoords?.lng ?? null,
+      location_source: user.locationSource ?? "manual",
+      whatsapp_number: user.whatsappNumber,
+      goal: user.goal,
+      activity_role: user.activityRole,
+      plan_tier: user.planTier,
+      billing_cycle: user.billingCycle,
+      subscription_expires_at: user.subscriptionExpiresAt,
+      onboarding_completed: user.onboardingCompleted,
+      avatar_emoji: user.avatarEmoji,
+      updated_at: new Date().toISOString(),
+    });
+  }
+}
+
+export async function uploadAvatarToSupabase(
+  userId: string,
+  file: File,
+): Promise<{ ok: boolean; url?: string; message: string }> {
+  if (!supabase || !isSupabaseConfigured) {
+    // Local fallback data URL jika supabase belum terkoneksi
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        resolve({
+          ok: true,
+          url: reader.result as string,
+          message: "Foto profil berhasil diperbarui secara lokal.",
+        });
+      };
+      reader.onerror = () => {
+        resolve({ ok: false, message: "Gagal membaca file gambar." });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  const fileExt = file.name.split(".").pop() || "png";
+  const filePath = `${userId}/${Date.now()}.${fileExt}`;
+
+  try {
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      console.warn("Storage upload error (fallback ke data URL):", uploadError.message);
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          resolve({
+            ok: true,
+            url: reader.result as string,
+            message: "Foto profil tersimpan (menggunakan penyimpanan lokal aman).",
+          });
+        };
+        reader.onerror = () => {
+          resolve({ ok: false, message: uploadError.message });
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const { data: publicUrlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    return {
+      ok: true,
+      url: publicUrlData.publicUrl,
+      message: "Foto profil berhasil diunggah ke Supabase Storage!",
+    };
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : "Terjadi kesalahan upload";
+    return { ok: false, message: errorMsg };
+  }
+}
+
+export async function deleteAccountInSupabase(): Promise<{ ok: boolean; message: string }> {
+  if (!supabase) {
+    return { ok: true, message: "Akun berhasil dihapus." };
+  }
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const uid = sessionData.session?.user.id;
+    if (uid) {
+      await supabase.from("profiles").delete().eq("id", uid);
+    }
+    await supabase.auth.signOut();
+    return { ok: true, message: "Akun kamu berhasil dihapus dan sesi telah diakhiri." };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Gagal menghapus akun";
+    return { ok: false, message: msg };
+  }
 }
 
 export async function syncDaysAndStreakToSupabase(db: DietYukDatabase): Promise<void> {

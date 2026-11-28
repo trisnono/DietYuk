@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bot, Camera, Crown, Flame, Home, LogIn, Shield, Users } from "lucide-react";
+import { Bot, Camera, Crown, Flame, Home, LogIn, Shield, User, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
@@ -8,7 +8,7 @@ import { useDietYuk } from "@/context/dietyuk-context";
 import { cn, getUserInitials } from "@/lib/utils";
 
 interface NavItem {
-  to: "/" | "/track" | "/circle" | "/yukie" | "/bestie";
+  to: "/" | "/track" | "/circle" | "/yukie" | "/bestie" | "/profile";
   label: string;
   icon: typeof Home;
   badge?: string;
@@ -32,6 +32,7 @@ export function AppShell({
     { to: "/circle", label: "Circle", icon: Users },
     { to: "/yukie", label: "Yukie AI", icon: Bot },
     { to: "/bestie", label: "Bestie+", icon: Crown },
+    { to: "/profile", label: "Profil", icon: User },
   ];
 
   const isBestiePlus = db.user.planTier === "bestie_plus";
@@ -59,7 +60,7 @@ export function AppShell({
 
             {/* User Profile Pill */}
             <Link
-              to="/login"
+              to="/profile"
               className="rounded-2xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 p-3 flex items-center justify-between gap-2 transition"
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -189,8 +190,8 @@ export function AppShell({
               </div>
 
               <Link
-                to="/login"
-                title={authUser ? `Akun: ${db.user.name}` : "Masuk / Akun"}
+                to="/profile"
+                title={authUser ? `Profil: ${db.user.fullName || db.user.name}` : "Profil Saya"}
                 className="w-8 h-8 rounded-full dy-grad text-white font-display font-extrabold text-xs grid place-items-center shadow-xs"
               >
                 {initials}
@@ -205,7 +206,7 @@ export function AppShell({
                 {title ?? "Beranda"}
               </h1>
               <p className="text-xs text-slate-500">
-                Catat 3 foto harian tanpa ribet hitung kalori
+                Makan enak, badan enak, jepret 3x sehari bareng bestie ✨
               </p>
             </div>
 
@@ -237,7 +238,7 @@ export function AppShell({
               aria-label="Navigasi utama DietYuk"
               className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
             >
-              <ul className="mx-auto max-w-lg grid grid-cols-5 items-center gap-1">
+              <ul className="mx-auto max-w-lg grid grid-cols-6 items-center gap-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive =
