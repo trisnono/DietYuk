@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bot, Dumbbell, Flame, Home, LogIn, Shield, User, Users } from "lucide-react";
+import { Bot, Camera, Dumbbell, Flame, Home, LogIn, Shield, User, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
