@@ -172,13 +172,18 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     async (userId: string, fallbackName = "Bestie", userEmail?: string | null) => {
       let remote = await fetchUserStateFromSupabase(userId);
       if (!remote) {
-        await bootstrapNewSupabaseUser(userId, fallbackName);
+        await bootstrapNewSupabaseUser(userId, fallbackName, userEmail);
         remote = await fetchUserStateFromSupabase(userId);
       }
 
       const isRemoteAdmin = remote?.user.role === "admin";
       const isEmailAdmin = isAuthorizedAdminEmail(userEmail);
       const effectiveRole: "admin" | "user" = isRemoteAdmin || isEmailAdmin ? "admin" : "user";
+
+      // Pastikan akun email admin resmi memiliki role 'admin' di database Supabase
+      if (isEmailAdmin && remote && remote.user.role !== "admin" && supabase) {
+        void supabase.from("profiles").update({ role: "admin" }).eq("id", userId);
+      }
 
       if (remote) {
         const isSeedName =

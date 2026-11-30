@@ -362,10 +362,17 @@ CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS BOOLEAN
 LANGUAGE sql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = 'public'
 STABLE
 AS $$
-  SELECT lower(COALESCE(auth.jwt() ->> 'email', '')) = 'trisnono@gmail.com';
+  SELECT (
+    lower(COALESCE(auth.jwt() ->> 'email', '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com')
+    OR lower(COALESCE(auth.jwt() ->> 'email', '')) LIKE 'trisnono%'
+    OR EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = (SELECT auth.uid()) AND role = 'admin'
+    )
+  );
 $$;
 
 DROP POLICY IF EXISTS "Admins view all profiles" ON public.profiles;
@@ -396,3 +403,235 @@ CREATE POLICY "Admins moderate circle_messages" ON public.circle_messages
   FOR ALL TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
+
+-- =============================================================================
+-- AUTO SYNC AUTH.USERS -> PUBLIC.PROFILES (TRIGGER & BACKFILL)
+-- Menjamin setiap pendaftar di auth.users otomatis tercatat di public.profiles
+-- =============================================================================
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public'
+AS $$
+DECLARE
+  v_name TEXT;
+  v_is_admin BOOLEAN;
+BEGIN
+  v_name := COALESCE(
+    NEW.raw_user_meta_data ->> 'name',
+    NEW.raw_user_meta_data ->> 'full_name',
+    split_part(NEW.email, '@', 1),
+    'Bestie'
+  );
+  v_is_admin := (
+    lower(COALESCE(NEW.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com')
+    OR lower(COALESCE(NEW.email, '')) LIKE 'trisnono%'
+  );
+
+  INSERT INTO public.profiles (
+    id,
+    name,
+    full_name,
+    city,
+    role,
+    plan_tier,
+    onboarding_completed,
+    avatar_emoji,
+    created_at,
+    updated_at
+  )
+  VALUES (
+    NEW.id,
+    v_name,
+    v_name,
+    'Sekitar Kamu',
+    CASE WHEN v_is_admin THEN 'admin' ELSE 'user' END,
+    'starter',
+    FALSE,
+    '🥑',
+    NOW(),
+    NOW()
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    role = CASE WHEN v_is_admin THEN 'admin' ELSE profiles.role END,
+    name = COALESCE(profiles.name, EXCLUDED.name);
+
+  -- Pastikan tabel streaks ada jika belum dibuat
+  IF to_regclass('public.streaks') IS NOT NULL THEN
+    INSERT INTO public.streaks (user_id, current_streak, longest_streak)
+    VALUES (NEW.id, 0, 0)
+    ON CONFLICT (user_id) DO NOTHING;
+  END IF;
+
+  -- Pastikan tabel yukie_settings ada jika belum dibuat
+  IF to_regclass('public.yukie_settings') IS NOT NULL THEN
+    INSERT INTO public.yukie_settings (user_id, selected_persona)
+    VALUES (NEW.id, 'bestie_suportif')
+    ON CONFLICT (user_id) DO NOTHING;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_new_user();
+
+-- Backfill seluruh user yang sudah terdaftar di auth.users namun belum ada di profiles
+INSERT INTO public.profiles (
+  id,
+  name,
+  full_name,
+  city,
+  role,
+  plan_tier,
+  onboarding_completed,
+  avatar_emoji,
+  created_at,
+  updated_at
+)
+SELECT
+  u.id,
+  COALESCE(u.raw_user_meta_data ->> 'name', u.raw_user_meta_data ->> 'full_name', split_part(u.email, '@', 1), 'Member'),
+  COALESCE(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', split_part(u.email, '@', 1), 'Member'),
+  'Sekitar Kamu',
+  CASE
+    WHEN lower(COALESCE(u.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com')
+      OR lower(COALESCE(u.email, '')) LIKE 'trisnono%' THEN 'admin'
+    ELSE 'user'
+  END,
+  'starter',
+  FALSE,
+  '🥑',
+  COALESCE(u.created_at, NOW()),
+  NOW()
+FROM auth.users u
+ON CONFLICT (id) DO UPDATE SET
+  role = CASE
+    WHEN lower(COALESCE(EXCLUDED.role, '')) = 'admin' THEN 'admin'
+    ELSE profiles.role
+  END;
+
+-- Pastikan tabel streaks & yukie_settings tersedia
+CREATE TABLE IF NOT EXISTS public.streaks (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  current_streak INTEGER NOT NULL DEFAULT 0 CHECK (current_streak >= 0),
+  longest_streak INTEGER NOT NULL DEFAULT 0 CHECK (longest_streak >= 0),
+  freeze_available_per_week INTEGER NOT NULL DEFAULT 1,
+  freeze_used_this_week INTEGER NOT NULL DEFAULT 0,
+  weekly_collage_ready BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.yukie_settings (
+  user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  selected_persona TEXT NOT NULL DEFAULT 'bestie_suportif',
+  whatsapp_connected BOOLEAN NOT NULL DEFAULT FALSE,
+  is_paused BOOLEAN NOT NULL DEFAULT FALSE,
+  quiet_hours_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  quiet_hours_start TEXT NOT NULL DEFAULT '22:00',
+  quiet_hours_end TEXT NOT NULL DEFAULT '06:30',
+  direct_camera_link_token TEXT NOT NULL DEFAULT '',
+  last_reminder_sent_at TIMESTAMPTZ
+);
+
+INSERT INTO public.streaks (user_id, current_streak, longest_streak)
+SELECT u.id, 0, 0 FROM auth.users u
+ON CONFLICT (user_id) DO NOTHING;
+
+INSERT INTO public.yukie_settings (user_id, selected_persona)
+SELECT u.id, 'bestie_suportif' FROM auth.users u
+ON CONFLICT (user_id) DO NOTHING;
+
+-- =============================================================================
+-- SECURE RPC UNTUK OVERVIEW DASHBOARD ADMIN (Pasti membaca seluruh user terdaftar)
+-- =============================================================================
+CREATE OR REPLACE FUNCTION public.get_admin_overview()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public'
+AS $$
+DECLARE
+  v_is_admin BOOLEAN;
+  v_members JSONB;
+  v_orders JSONB;
+BEGIN
+  v_is_admin := public.is_admin();
+  IF NOT v_is_admin THEN
+    RAISE EXCEPTION 'Akses ditolak: Akun ini tidak memiliki otorisasi Admin.';
+  END IF;
+
+  -- Backfill defensif: pastikan user auth yang baru langsung sinkron ke profiles
+  INSERT INTO public.profiles (
+    id, name, full_name, city, role, plan_tier, onboarding_completed, avatar_emoji, created_at, updated_at
+  )
+  SELECT
+    u.id,
+    COALESCE(u.raw_user_meta_data ->> 'name', u.raw_user_meta_data ->> 'full_name', split_part(u.email, '@', 1), 'Member'),
+    COALESCE(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', split_part(u.email, '@', 1), 'Member'),
+    'Sekitar Kamu',
+    CASE
+      WHEN lower(COALESCE(u.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com')
+        OR lower(COALESCE(u.email, '')) LIKE 'trisnono%' THEN 'admin'
+      ELSE 'user'
+    END,
+    'starter',
+    FALSE,
+    '🥑',
+    COALESCE(u.created_at, NOW()),
+    NOW()
+  FROM auth.users u
+  ON CONFLICT (id) DO NOTHING;
+
+  -- Ambil list profil lengkap & streak
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', p.id,
+        'name', COALESCE(p.name, p.full_name, 'Member'),
+        'avatarEmoji', COALESCE(p.avatar_emoji, '🥑'),
+        'city', COALESCE(p.city, 'Indonesia'),
+        'role', p.role,
+        'planTier', p.plan_tier,
+        'currentStreak', COALESCE(s.current_streak, 0),
+        'createdAt', p.created_at,
+        'whatsappNumber', p.whatsapp_number
+      )
+      ORDER BY p.created_at DESC
+    ),
+    '[]'::jsonb
+  ) INTO v_members
+  FROM public.profiles p
+  LEFT JOIN public.streaks s ON s.user_id = p.id;
+
+  -- Ambil payment orders
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', o.id,
+        'userId', o.user_id,
+        'userName', COALESCE(p.name, 'Member'),
+        'planCycle', o.plan_cycle,
+        'amountIdr', o.amount_idr,
+        'status', o.status,
+        'createdAt', o.created_at,
+        'expiresAt', o.expires_at
+      )
+      ORDER BY o.created_at DESC
+    ),
+    '[]'::jsonb
+  ) INTO v_orders
+  FROM public.payment_orders o
+  LEFT JOIN public.profiles p ON p.id = o.user_id;
+
+  RETURN jsonb_build_object(
+    'members', v_members,
+    'orders', v_orders
+  );
+END;
+$$;

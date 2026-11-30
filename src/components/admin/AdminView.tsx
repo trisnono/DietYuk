@@ -72,7 +72,26 @@ export function AdminView() {
     setLoadingRemote(true);
     const res = await fetchAdminOverviewFromSupabase();
     setLoadingRemote(false);
-    setMembers(res.members);
+
+    let effectiveMembers = res.members;
+    // Jika profil admin yang sedang login belum termuat (misal sinkronisasi awal RLS),
+    // sertakan profil admin aktif agar total pendaftar tidak 0 secara keliru.
+    if (authUser && !effectiveMembers.some((m) => m.id === authUser.id)) {
+      const currentAdminRecord: AdminMemberRecord = {
+        id: authUser.id,
+        name: db.user.name || "Pemilik DietYuk",
+        avatarEmoji: db.user.avatarEmoji || "🥑",
+        city: db.user.city || "Sekitar Kamu",
+        role: "admin",
+        planTier: db.user.planTier || "starter",
+        currentStreak: db.streak.currentStreak || 0,
+        createdAt: db.user.createdAt || new Date().toISOString(),
+        whatsappNumber: db.user.whatsappNumber,
+      };
+      effectiveMembers = [currentAdminRecord, ...effectiveMembers];
+    }
+
+    setMembers(effectiveMembers);
     setOrders(res.orders);
   };
 

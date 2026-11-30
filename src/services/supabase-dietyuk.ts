@@ -1,4 +1,4 @@
-import { createInitialDietYukState } from "@/config/dietyuk-constants";
+import { createInitialDietYukState, isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import {
   isSupabaseConfigured,
   supabase,
@@ -272,9 +272,14 @@ export async function signOutFromSupabase(): Promise<void> {
   await supabase.auth.signOut();
 }
 
-export async function bootstrapNewSupabaseUser(userId: string, name: string): Promise<void> {
+export async function bootstrapNewSupabaseUser(
+  userId: string,
+  name: string,
+  userEmail?: string | null,
+): Promise<void> {
   if (!supabase) return;
   const seed = createInitialDietYukState({ onboardingCompleted: false });
+  const isAdmin = isAuthorizedAdminEmail(userEmail);
 
   await supabase.from("profiles").upsert({
     id: userId,
@@ -285,7 +290,7 @@ export async function bootstrapNewSupabaseUser(userId: string, name: string): Pr
     goal: seed.user.goal,
     activity_role: seed.user.activityRole,
     plan_tier: "starter",
-    role: "user",
+    role: isAdmin ? "admin" : "user",
     onboarding_completed: false,
     avatar_emoji: seed.user.avatarEmoji,
     birth_date: seed.user.birthDate,
@@ -1042,11 +1047,32 @@ export async function fetchAdminOverviewFromSupabase(): Promise<{
 }> {
   if (!supabase) return { members: [], orders: [] };
 
+  // 1. Coba RPC get_admin_overview yang mengakses seluruh data secara aman (SECURITY DEFINER)
+  try {
+    const { data: rpcData, error: rpcErr } = await (supabase as any).rpc("get_admin_overview");
+    if (!rpcErr && rpcData && Array.isArray(rpcData.members)) {
+      return {
+        members: rpcData.members,
+        orders: rpcData.orders ?? [],
+      };
+    }
+  } catch {
+    // Abaikan jika RPC belum di-execute di Supabase SQL Editor
+  }
+
+  // 2. Fallback query langsung dari tabel public.profiles, streaks, payment_orders
   const [profilesRes, streaksRes, ordersRes] = await Promise.all([
-    supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(50),
+    supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(100),
     supabase.from("streaks").select("user_id, current_streak"),
-    supabase.from("payment_orders").select("*").order("created_at", { ascending: false }).limit(50),
+    supabase.from("payment_orders").select("*").order("created_at", { ascending: false }).limit(100),
   ]);
+
+  if (profilesRes.error) {
+    console.warn("fetchAdminOverview profiles warning:", profilesRes.error.message);
+  }
+  if (ordersRes.error) {
+    console.warn("fetchAdminOverview orders warning:", ordersRes.error.message);
+  }
 
   const profiles = profilesRes.data ?? [];
   const streaks = streaksRes.data ?? [];
