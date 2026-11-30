@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
 });
 
 function IndexPage() {
-  const { db, hydrated } = useDietYuk();
+  const { db, hydrated, authUser } = useDietYuk();
 
   if (!hydrated) {
     return (
@@ -35,24 +35,24 @@ function IndexPage() {
     );
   }
 
-  // Jika belum menyelesaikan assessment awal, tampilkan AssessmentFunnel interaktif
-  if (!db.user.onboardingCompleted) {
+  // Jika pengguna sudah login ATAU sudah menyelesaikan onboarding assessment, langsung tampilkan Dashboard
+  if (authUser || db.user.onboardingCompleted) {
     return (
-      <AssessmentFunnel
-        onComplete={() => {
-          if (typeof window !== "undefined") {
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }
-        }}
-      />
+      <AppShell hideBottomNav={true} hideMobileHeader={true}>
+        <DashboardView />
+      </AppShell>
     );
   }
 
-  // Jika sudah menyelesaikan assessment, langsung tampilkan Dashboard dengan konsep simpel 5-tab baru
+  // Jika belum login dan belum menyelesaikan assessment, tampilkan AssessmentFunnel
   return (
-    <AppShell hideBottomNav={true} hideMobileHeader={true}>
-      <DashboardView />
-    </AppShell>
+    <AssessmentFunnel
+      onComplete={() => {
+        if (typeof window !== "undefined") {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }}
+    />
   );
 }
 

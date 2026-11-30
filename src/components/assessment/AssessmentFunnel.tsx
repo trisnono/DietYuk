@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import {
   Activity,
   ArrowLeft,
@@ -59,7 +60,7 @@ const MOTIVATION_OPTIONS = [
 ];
 
 export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
-  const { db, completeOnboarding } = useDietYuk();
+  const { db, authUser, completeOnboarding, skipOnboarding } = useDietYuk();
 
   // Current step 0..15
   // 0: Welcome / Hero
@@ -248,10 +249,14 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
             </div>
 
             <button
-              onClick={handleNext}
+              type="button"
+              onClick={() => {
+                skipOnboarding();
+                onComplete();
+              }}
               className="text-xs font-semibold text-neutral-400 hover:text-neutral-700 px-2 py-1"
             >
-              Lewati
+              Lewati ke Dashboard
             </button>
           </header>
         )}
@@ -284,13 +289,44 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                 </p>
               </div>
 
-              <div className="w-full pt-4">
+              <div className="w-full pt-4 space-y-3">
                 <Button
                   onClick={handleNext}
                   className="w-full h-14 rounded-full bg-black hover:bg-neutral-800 text-white font-bold text-base shadow-lg active:scale-[0.98] transition"
                 >
                   Lanjut
                 </Button>
+
+                {authUser ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      skipOnboarding();
+                      onComplete();
+                    }}
+                    className="w-full text-xs font-semibold text-neutral-500 hover:text-neutral-900"
+                  >
+                    Lewati & Langsung ke Dashboard &rarr;
+                  </Button>
+                ) : (
+                  <div className="flex items-center justify-center gap-3 text-xs text-neutral-500 pt-1">
+                    <Link to="/login" className="font-semibold text-emerald-600 hover:underline">
+                      Sudah punya akun? Masuk
+                    </Link>
+                    <span>•</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        skipOnboarding();
+                        onComplete();
+                      }}
+                      className="hover:text-neutral-800 underline"
+                    >
+                      Lewati ke Dashboard
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}

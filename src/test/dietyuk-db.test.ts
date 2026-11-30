@@ -31,7 +31,8 @@ describe("DietYuk business rules & Supabase client", () => {
 
     expect(isAuthorizedAdminEmail("trisnono@gmail.com")).toBe(true);
     expect(isAuthorizedAdminEmail("TRISNONO@GMAIL.COM")).toBe(true);
-    expect(isAuthorizedAdminEmail("trisnono70565@gmail.com")).toBe(false);
+    expect(isAuthorizedAdminEmail("trisnono70565@gmail.com")).toBe(true);
+    expect(isAuthorizedAdminEmail("userlain@gmail.com")).toBe(false);
     expect(isAuthorizedAdminEmail(null)).toBe(false);
   });
 

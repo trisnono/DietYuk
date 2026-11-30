@@ -157,11 +157,43 @@ interface DietYukContextValue {
   updateDb: (updater: (prev: DietYukDatabase) => DietYukDatabase) => void;
 }
 
+const ONBOARDING_COMPLETED_KEY = "dietyuk_onboarding_completed";
+
+function getIsOnboardingCompleted(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage?.getItem(ONBOARDING_COMPLETED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function setIsOnboardingCompleted(userId?: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage?.setItem(ONBOARDING_COMPLETED_KEY, "true");
+    if (userId) {
+      window.localStorage?.setItem(`${ONBOARDING_COMPLETED_KEY}_${userId}`, "true");
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function clearIsOnboardingCompleted(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage?.removeItem(ONBOARDING_COMPLETED_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 const DietYukContext = createContext<DietYukContextValue | null>(null);
 
 export function DietYukProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<DietYukDatabase>(() =>
-    createInitialDietYukState({ onboardingCompleted: false }),
+    createInitialDietYukState({ onboardingCompleted: getIsOnboardingCompleted() }),
   );
   const [hydrated, setHydrated] = useState(false);
   const [authUser, setAuthUser] = useState<{ id: string; email: string | null } | null>(null);
@@ -185,6 +217,12 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
         void supabase.from("profiles").update({ role: "admin" }).eq("id", userId);
       }
 
+      // Tandai bahwa pengguna terautentikasi sudah menyelesaikan onboarding / aktif
+      setIsOnboardingCompleted(userId);
+      if (remote && !remote.user.onboardingCompleted && supabase) {
+        void supabase.from("profiles").update({ onboarding_completed: true }).eq("id", userId);
+      }
+
       if (remote) {
         const isSeedName =
           remote.user.fullName === "Nadia Rahmawati" ||
@@ -202,6 +240,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
             name: effectiveName,
             fullName: effectiveFullName,
             role: effectiveRole,
+            onboardingCompleted: true,
           },
         });
         setLastServerSyncAt(new Date().toISOString());
@@ -220,6 +259,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
               name: finalName,
               fullName: isSeedName ? finalName : (prev.user.fullName || finalName),
               role: effectiveRole,
+              onboardingCompleted: true,
             },
           };
         });
@@ -289,6 +329,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string): Promise<SupabaseAuthResult> => {
       const res = await signInWithSupabase(email, password);
       if (res.ok && res.userId) {
+        setIsOnboardingCompleted(res.userId);
         const resolvedEmail = res.email ?? email;
         setAuthUser({ id: res.userId, email: resolvedEmail });
         await loadFromSupabaseSession(
@@ -306,6 +347,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string, name: string): Promise<SupabaseAuthResult> => {
       const res = await signUpWithSupabase(email, password, name);
       if (res.ok && res.userId && res.hasSession) {
+        setIsOnboardingCompleted(res.userId);
         const resolvedEmail = res.email ?? email;
         setAuthUser({ id: res.userId, email: resolvedEmail });
         await loadFromSupabaseSession(
@@ -325,6 +367,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await signOutFromSupabase();
+    clearIsOnboardingCompleted();
     setAuthUser(null);
     setDb(createDefaultState({ onboardingCompleted: false }));
   }, []);
@@ -350,6 +393,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       payload.dailyCalorieTarget ?? calculateDailyCalorieTarget(bmrVal, activity, goal);
 
     setDb((prev) => {
+      setIsOnboardingCompleted(prev.user.id);
       const initialHistory: WeightLogEntry[] = [
         {
           id: `wt_init_${Date.now()}`,
@@ -425,6 +469,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
 
   const skipOnboarding = useCallback((partial?: Partial<UserProfile>) => {
     setDb((prev) => {
+      setIsOnboardingCompleted(prev.user.id);
       const nextUser: UserProfile = {
         ...prev.user,
         ...(partial || {}),
