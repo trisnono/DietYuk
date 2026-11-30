@@ -376,15 +376,23 @@ AS $$
 $$;
 
 DROP POLICY IF EXISTS "Admins view all profiles" ON public.profiles;
-CREATE POLICY "Admins view all profiles" ON public.profiles
-  FOR SELECT TO authenticated
-  USING (public.is_admin());
+DROP POLICY IF EXISTS "Users manage own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Profiles readable by authenticated" ON public.profiles;
 
-DROP POLICY IF EXISTS "Admins update profiles" ON public.profiles;
-CREATE POLICY "Admins update profiles" ON public.profiles
+-- Setiap user login dapat melihat profil publik (untuk leaderboard, circle, & admin overview)
+CREATE POLICY "Profiles readable by authenticated" ON public.profiles
+  FOR SELECT TO authenticated
+  USING (true);
+
+-- User hanya dapat update/insert profil miliknya sendiri, kecuali Admin
+CREATE POLICY "Users update own profile" ON public.profiles
   FOR UPDATE TO authenticated
-  USING (public.is_admin())
-  WITH CHECK (public.is_admin());
+  USING ((SELECT auth.uid()) = id OR public.is_admin())
+  WITH CHECK ((SELECT auth.uid()) = id OR public.is_admin());
+
+CREATE POLICY "Users insert own profile" ON public.profiles
+  FOR INSERT TO authenticated
+  WITH CHECK ((SELECT auth.uid()) = id OR public.is_admin());
 
 DROP POLICY IF EXISTS "Admins manage all payment_orders" ON public.payment_orders;
 CREATE POLICY "Admins manage all payment_orders" ON public.payment_orders
@@ -635,3 +643,70 @@ BEGIN
   );
 END;
 $$;
+
+-- =============================================================================
+-- DIRECT RPC get_admin_users()
+-- Membaca langsung tabel auth.users digabung dengan profiles secara realtime
+-- =============================================================================
+CREATE OR REPLACE FUNCTION public.get_admin_users()
+RETURNS TABLE (
+  id UUID,
+  name TEXT,
+  email TEXT,
+  avatar_emoji TEXT,
+  city TEXT,
+  role TEXT,
+  plan_tier TEXT,
+  current_streak INTEGER,
+  created_at TIMESTAMPTZ,
+  whatsapp_number TEXT
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public', 'auth'
+AS $$
+BEGIN
+  -- Backfill defensif: pastikan user auth yang baru langsung sinkron ke profiles
+  INSERT INTO public.profiles (
+    id, name, full_name, city, role, plan_tier, onboarding_completed, avatar_emoji, created_at, updated_at
+  )
+  SELECT
+    u.id,
+    COALESCE(u.raw_user_meta_data ->> 'name', u.raw_user_meta_data ->> 'full_name', split_part(u.email, '@', 1), 'Member'),
+    COALESCE(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', split_part(u.email, '@', 1), 'Member'),
+    'Sekitar Kamu',
+    CASE
+      WHEN lower(COALESCE(u.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com')
+        OR lower(COALESCE(u.email, '')) LIKE 'trisnono%' THEN 'admin'
+      ELSE 'user'
+    END,
+    'starter',
+    FALSE,
+    '🥑',
+    COALESCE(u.created_at, NOW()),
+    NOW()
+  FROM auth.users u
+  ON CONFLICT (id) DO UPDATE SET
+    name = COALESCE(profiles.name, EXCLUDED.name);
+
+  RETURN QUERY
+  SELECT
+    u.id,
+    COALESCE(p.name, p.full_name, u.raw_user_meta_data ->> 'name', u.raw_user_meta_data ->> 'full_name', split_part(u.email, '@', 1), 'Member')::TEXT AS name,
+    u.email::TEXT AS email,
+    COALESCE(p.avatar_emoji, '🥑')::TEXT AS avatar_emoji,
+    COALESCE(p.city, 'Sekitar Kamu')::TEXT AS city,
+    COALESCE(p.role, CASE WHEN lower(COALESCE(u.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com') THEN 'admin' ELSE 'user' END)::TEXT AS role,
+    COALESCE(p.plan_tier, 'starter')::TEXT AS plan_tier,
+    COALESCE(s.current_streak, 0)::INTEGER AS current_streak,
+    u.created_at AS created_at,
+    COALESCE(p.whatsapp_number, '')::TEXT AS whatsapp_number
+  FROM auth.users u
+  LEFT JOIN public.profiles p ON p.id = u.id
+  LEFT JOIN public.streaks s ON s.user_id = u.id
+  ORDER BY u.created_at DESC;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_admin_users() TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, anon;

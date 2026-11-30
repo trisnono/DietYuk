@@ -250,6 +250,7 @@ export function AdminView() {
       const matchSearch =
         !q ||
         m.name.toLowerCase().includes(q) ||
+        (m.email && m.email.toLowerCase().includes(q)) ||
         m.city.toLowerCase().includes(q) ||
         m.id.toLowerCase().includes(q) ||
         (m.whatsappNumber && m.whatsappNumber.includes(q));
@@ -560,7 +561,7 @@ export function AdminView() {
                                 )}
                               </p>
                               <p className="text-[11px] text-[#8A8A8A] truncate">
-                                {m.city} {m.whatsappNumber ? `• ${m.whatsappNumber}` : ""}
+                                {m.email ? `${m.email} • ` : ""}{m.city} {m.whatsappNumber ? `• ${m.whatsappNumber}` : ""}
                               </p>
                             </div>
                           </div>

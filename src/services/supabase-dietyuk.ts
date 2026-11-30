@@ -1021,6 +1021,7 @@ export async function fetchLeaderboardFromSupabase(): Promise<LeaderboardEntry[]
 export interface AdminMemberRecord {
   id: string;
   name: string;
+  email?: string;
   avatarEmoji: string;
   city: string;
   role: "user" | "admin";
@@ -1047,17 +1048,45 @@ export async function fetchAdminOverviewFromSupabase(): Promise<{
 }> {
   if (!supabase) return { members: [], orders: [] };
 
-  // 1. Coba RPC get_admin_overview yang mengakses seluruh data secara aman (SECURITY DEFINER)
+  // 1. Panggil RPC get_admin_users() yang membaca langsung dari auth.users & profiles
   try {
-    const { data: rpcData, error: rpcErr } = await (supabase as any).rpc("get_admin_overview");
-    if (!rpcErr && rpcData && Array.isArray(rpcData.members)) {
+    const { data: rpcMembers, error: rpcErr } = await (supabase as any).rpc("get_admin_users");
+    if (!rpcErr && Array.isArray(rpcMembers) && rpcMembers.length > 0) {
+      const { data: ordersData } = await supabase
+        .from("payment_orders")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      const orders: AdminQrisOrderRecord[] = (ordersData ?? []).map((o: any) => ({
+        id: o.id,
+        userId: o.user_id,
+        userName: rpcMembers.find((m: any) => m.id === o.user_id)?.name ?? "Member",
+        planCycle: o.plan_cycle,
+        amountIdr: o.amount_idr,
+        status: o.status,
+        createdAt: o.created_at,
+        expiresAt: o.expires_at,
+      }));
+
       return {
-        members: rpcData.members,
-        orders: rpcData.orders ?? [],
+        members: rpcMembers.map((m: any) => ({
+          id: m.id,
+          name: m.name,
+          email: m.email,
+          avatarEmoji: m.avatar_emoji || "🥑",
+          city: m.city || "Sekitar Kamu",
+          role: m.role === "admin" ? "admin" : "user",
+          planTier: m.plan_tier === "bestie_plus" ? "bestie_plus" : "starter",
+          currentStreak: m.current_streak ?? 0,
+          createdAt: m.created_at,
+          whatsappNumber: m.whatsapp_number,
+        })),
+        orders,
       };
     }
-  } catch {
-    // Abaikan jika RPC belum di-execute di Supabase SQL Editor
+  } catch (err) {
+    console.warn("RPC get_admin_users fallback notice:", err);
   }
 
   // 2. Fallback query langsung dari tabel public.profiles, streaks, payment_orders
