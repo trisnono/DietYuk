@@ -934,27 +934,58 @@ export async function syncOrderToSupabase(order: PaymentOrder, user?: UserProfil
   const uid = sessionData.session?.user.id;
   if (!uid) return;
 
-  await supabase.from("payment_orders").upsert({
-    id: order.id,
-    user_id: uid,
-    plan_cycle: order.planCycle,
-    amount_idr: order.amountIdr,
-    method: "qris",
-    status: order.status,
-    created_at: order.createdAt,
-    expires_at: order.expiresAt,
-    paid_at: order.paidAt ?? null,
-    qris_payload: order.qrisPayload,
-  });
+  // 1. Coba panggil RPC submit_qris_order jika tersedia
+  try {
+    const { error: rpcErr } = await (supabase as any).rpc("submit_qris_order", {
+      p_order_id: order.id,
+      p_plan_cycle: order.planCycle,
+      p_amount_idr: order.amountIdr,
+      p_qris_payload: order.qrisPayload,
+      p_status: order.status,
+    });
+    if (!rpcErr) {
+      if (order.status === "paid" && user) {
+        await syncProfileToSupabase(user);
+      }
+      return;
+    }
+  } catch {
+    // Fallback ke direct upsert di bawah
+  }
+
+  // 2. Direct upsert ke payment_orders
+  try {
+    const { error: orderErr } = await supabase.from("payment_orders").upsert({
+      id: order.id,
+      user_id: uid,
+      plan_cycle: order.planCycle,
+      amount_idr: order.amountIdr,
+      method: "qris",
+      status: order.status,
+      created_at: order.createdAt,
+      expires_at: order.expiresAt,
+      paid_at: order.paidAt ?? null,
+      qris_payload: order.qrisPayload,
+    });
+    if (orderErr) {
+      console.warn("syncOrderToSupabase upsert payment_orders notice:", orderErr.message);
+    }
+  } catch (err) {
+    console.warn("syncOrderToSupabase upsert payment_orders exception:", err);
+  }
 
   if (order.status === "paid" && user?.subscriptionExpiresAt) {
-    await supabase.from("bestie_subscriptions").insert({
-      user_id: uid,
-      plan_tier: "bestie_plus",
-      billing_cycle: order.planCycle,
-      status: "active",
-      expires_at: user.subscriptionExpiresAt,
-    });
+    try {
+      await supabase.from("bestie_subscriptions").insert({
+        user_id: uid,
+        plan_tier: "bestie_plus",
+        billing_cycle: order.planCycle,
+        status: "active",
+        expires_at: user.subscriptionExpiresAt,
+      });
+    } catch {
+      // Table may not exist yet, ignore
+    }
     await syncProfileToSupabase(user);
   }
 }
@@ -1048,15 +1079,53 @@ export async function fetchAdminOverviewFromSupabase(): Promise<{
 }> {
   if (!supabase) return { members: [], orders: [] };
 
-  // 1. Panggil RPC get_admin_users() yang membaca langsung dari auth.users & profiles
+  // 1. Coba panggil RPC get_admin_overview() yang mengembalikan members & orders secara realtime (Security Definer)
+  try {
+    const { data: overviewData, error: overviewErr } = await (supabase as any).rpc("get_admin_overview");
+    if (!overviewErr && overviewData && Array.isArray(overviewData.members)) {
+      const members: AdminMemberRecord[] = (overviewData.members ?? []).map((m: any) => ({
+        id: m.id,
+        name: m.name,
+        email: m.email,
+        avatarEmoji: m.avatarEmoji || m.avatar_emoji || "🥑",
+        city: m.city || "Sekitar Kamu",
+        role: m.role === "admin" ? "admin" : "user",
+        planTier: m.planTier === "bestie_plus" || m.plan_tier === "bestie_plus" ? "bestie_plus" : "starter",
+        currentStreak: m.currentStreak ?? m.current_streak ?? 0,
+        createdAt: m.createdAt || m.created_at,
+        whatsappNumber: m.whatsappNumber || m.whatsapp_number,
+      }));
+
+      const orders: AdminQrisOrderRecord[] = (overviewData.orders ?? []).map((o: any) => ({
+        id: o.id,
+        userId: o.userId || o.user_id,
+        userName: o.userName || o.user_name || "Member",
+        planCycle: o.planCycle || o.plan_cycle,
+        amountIdr: o.amountIdr || o.amount_idr,
+        status: o.status,
+        createdAt: o.createdAt || o.created_at,
+        expiresAt: o.expiresAt || o.expires_at,
+      }));
+
+      return { members, orders };
+    }
+  } catch (err) {
+    console.warn("RPC get_admin_overview notice:", err);
+  }
+
+  // 2. Fallback: Panggil RPC get_admin_users() yang membaca langsung dari auth.users & profiles
   try {
     const { data: rpcMembers, error: rpcErr } = await (supabase as any).rpc("get_admin_users");
     if (!rpcErr && Array.isArray(rpcMembers) && rpcMembers.length > 0) {
-      const { data: ordersData } = await supabase
+      const { data: ordersData, error: ordersErr } = await supabase
         .from("payment_orders")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(100);
+
+      if (ordersErr) {
+        console.warn("fetchAdminOverview payment_orders query warning:", ordersErr.message);
+      }
 
       const orders: AdminQrisOrderRecord[] = (ordersData ?? []).map((o: any) => ({
         id: o.id,
@@ -1089,7 +1158,7 @@ export async function fetchAdminOverviewFromSupabase(): Promise<{
     console.warn("RPC get_admin_users fallback notice:", err);
   }
 
-  // 2. Fallback query langsung dari tabel public.profiles, streaks, payment_orders
+  // 3. Fallback query langsung dari tabel public.profiles, streaks, payment_orders
   const [profilesRes, streaksRes, ordersRes] = await Promise.all([
     supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(100),
     supabase.from("streaks").select("user_id, current_streak"),
@@ -1139,6 +1208,19 @@ export async function adminSetOrderStatusInSupabase(
   status: "paid" | "expired",
 ): Promise<void> {
   if (!supabase) return;
+
+  // 1. Coba panggil RPC admin_verify_order jika tersedia
+  try {
+    const { error: rpcErr } = await (supabase as any).rpc("admin_verify_order", {
+      target_order_id: orderId,
+      new_status: status,
+    });
+    if (!rpcErr) return;
+  } catch {
+    // Fallback ke direct update
+  }
+
+  // 2. Direct update payment_orders dan profiles
   const nowIso = new Date().toISOString();
   await supabase
     .from("payment_orders")
@@ -1167,6 +1249,20 @@ export async function adminUpdateMemberInSupabase(
   patch: { planTier?: "starter" | "bestie_plus"; role?: "user" | "admin" },
 ): Promise<void> {
   if (!supabase) return;
+
+  // 1. Coba panggil RPC admin_set_member_plan jika tersedia
+  try {
+    const { error: rpcErr } = await (supabase as any).rpc("admin_set_member_plan", {
+      target_user_id: userId,
+      new_plan: patch.planTier ?? null,
+      new_role: patch.role ?? null,
+    });
+    if (!rpcErr) return;
+  } catch {
+    // Fallback ke direct update
+  }
+
+  // 2. Direct update profiles
   await supabase
     .from("profiles")
     .update({

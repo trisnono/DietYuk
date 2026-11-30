@@ -708,5 +708,158 @@ BEGIN
 END;
 $$;
 
+-- =============================================================================
+-- SECURE RPC: ADMIN SET MEMBER PLAN & ROLE
+-- =============================================================================
+CREATE OR REPLACE FUNCTION public.admin_set_member_plan(
+  target_user_id UUID,
+  new_plan TEXT DEFAULT NULL,
+  new_role TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public'
+AS $$
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Akses ditolak: Hanya Admin yang dapat mengubah paket/role pengguna.';
+  END IF;
+
+  UPDATE public.profiles
+  SET
+    plan_tier = COALESCE(new_plan, plan_tier),
+    role = COALESCE(new_role, role),
+    updated_at = NOW()
+  WHERE id = target_user_id;
+
+  RETURN jsonb_build_object('success', true, 'userId', target_user_id);
+END;
+$$;
+
+-- =============================================================================
+-- SECURE RPC: ADMIN VERIFY / APPROVE QRIS ORDER
+-- =============================================================================
+CREATE OR REPLACE FUNCTION public.admin_verify_order(
+  target_order_id TEXT,
+  new_status TEXT
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public'
+AS $$
+DECLARE
+  v_user_id UUID;
+  v_plan_cycle TEXT;
+  v_exp TIMESTAMPTZ;
+BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Akses ditolak: Hanya Admin yang dapat memverifikasi order pembayaran.';
+  END IF;
+
+  SELECT user_id, plan_cycle INTO v_user_id, v_plan_cycle
+  FROM public.payment_orders
+  WHERE id = target_order_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order tidak ditemukan: %', target_order_id;
+  END IF;
+
+  UPDATE public.payment_orders
+  SET
+    status = new_status,
+    paid_at = CASE WHEN new_status = 'paid' THEN NOW() ELSE NULL END
+  WHERE id = target_order_id;
+
+  IF new_status = 'paid' THEN
+    v_exp := NOW() + (CASE WHEN v_plan_cycle = 'quarterly' THEN INTERVAL '90 days' ELSE INTERVAL '30 days' END);
+    UPDATE public.profiles
+    SET
+      plan_tier = 'bestie_plus',
+      billing_cycle = v_plan_cycle,
+      subscription_expires_at = v_exp,
+      updated_at = NOW()
+    WHERE id = v_user_id;
+  END IF;
+
+  RETURN jsonb_build_object('success', true, 'orderId', target_order_id, 'status', new_status);
+END;
+$$;
+
+-- =============================================================================
+-- SECURE RPC: SUBMIT QRIS ORDER (USER OR SIMULATION)
+-- =============================================================================
+CREATE OR REPLACE FUNCTION public.submit_qris_order(
+  p_order_id TEXT,
+  p_plan_cycle TEXT,
+  p_amount_idr INTEGER,
+  p_qris_payload TEXT,
+  p_status TEXT DEFAULT 'pending'
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public'
+AS $$
+DECLARE
+  v_uid UUID;
+  v_exp TIMESTAMPTZ;
+BEGIN
+  v_uid := auth.uid();
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Harus login untuk membuat order.';
+  END IF;
+
+  INSERT INTO public.payment_orders (
+    id, user_id, plan_cycle, amount_idr, method, status, created_at, expires_at, paid_at, qris_payload
+  )
+  VALUES (
+    p_order_id,
+    v_uid,
+    p_plan_cycle,
+    p_amount_idr,
+    'qris',
+    p_status,
+    NOW(),
+    NOW() + INTERVAL '15 minutes',
+    CASE WHEN p_status = 'paid' THEN NOW() ELSE NULL END,
+    p_qris_payload
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    status = EXCLUDED.status,
+    paid_at = EXCLUDED.paid_at;
+
+  IF p_status = 'paid' THEN
+    v_exp := NOW() + (CASE WHEN p_plan_cycle = 'quarterly' THEN INTERVAL '90 days' ELSE INTERVAL '30 days' END);
+    UPDATE public.profiles
+    SET
+      plan_tier = 'bestie_plus',
+      billing_cycle = p_plan_cycle,
+      subscription_expires_at = v_exp,
+      updated_at = NOW()
+    WHERE id = v_uid;
+  END IF;
+
+  RETURN jsonb_build_object('success', true, 'orderId', p_order_id, 'status', p_status);
+END;
+$$;
+
+-- =============================================================================
+-- PERMISSION GRANTS (Wajib agar API Supabase / PostgREST tidak 'permission denied')
+-- =============================================================================
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON ROUTINES TO anon, authenticated, service_role;
+
+GRANT EXECUTE ON FUNCTION public.get_admin_overview() TO authenticated, anon;
 GRANT EXECUTE ON FUNCTION public.get_admin_users() TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.admin_set_member_plan(UUID, TEXT, TEXT) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.admin_verify_order(TEXT, TEXT) TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.submit_qris_order(TEXT, TEXT, INTEGER, TEXT, TEXT) TO authenticated, anon;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, anon;
