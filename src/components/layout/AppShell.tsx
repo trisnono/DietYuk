@@ -186,6 +186,17 @@ export function AppShell({
               </Link>
 
               <div className="flex items-center gap-2 shrink-0">
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    title="Admin Panel"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1A1A1A] text-white text-[11px] font-bold shadow-xs transition hover:bg-black"
+                  >
+                    <Shield className="w-3 h-3 text-[#5A8F6E]" />
+                    <span>Admin</span>
+                  </Link>
+                )}
+
                 <div
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] text-xs font-semibold"
                   title="Streak aktif"
@@ -216,15 +227,26 @@ export function AppShell({
               </p>
             </div>
 
-            {!pathname.startsWith("/track") && (
-              <Link
-                to="/track"
-                className="px-4 py-2 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-semibold transition inline-flex items-center gap-1.5"
-              >
-                <Camera className="w-3.5 h-3.5 stroke-[1.75]" />
-                Jepret Foto ({progressRatioLabel})
-              </Link>
-            )}
+            <div className="flex items-center gap-2">
+              {isAdmin && !pathname.startsWith("/admin") && (
+                <Link
+                  to="/admin"
+                  className="px-3.5 py-2 rounded-xl bg-[#1A1A1A] hover:bg-black text-white text-xs font-semibold transition inline-flex items-center gap-1.5 shadow-xs"
+                >
+                  <Shield className="w-3.5 h-3.5 text-[#5A8F6E] stroke-[1.75]" />
+                  <span>Admin Panel</span>
+                </Link>
+              )}
+              {!pathname.startsWith("/track") && (
+                <Link
+                  to="/track"
+                  className="px-4 py-2 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-semibold transition inline-flex items-center gap-1.5"
+                >
+                  <Camera className="w-3.5 h-3.5 stroke-[1.75]" />
+                  Jepret Foto ({progressRatioLabel})
+                </Link>
+              )}
+            </div>
           </header>
 
           {/* Page Body */}

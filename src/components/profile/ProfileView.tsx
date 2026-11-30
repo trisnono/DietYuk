@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Scale,
   Settings,
+  Shield,
   ShieldCheck,
   Trash2,
   TrendingDown,
@@ -20,6 +21,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
+import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { cn, getUserInitials } from "@/lib/utils";
 import {
@@ -56,6 +58,9 @@ export function ProfileView() {
 
   const user = db.user;
   const isBestiePlus = user.planTier === "bestie_plus";
+  const isAdmin = Boolean(
+    authUser && (user.role === "admin" || isAuthorizedAdminEmail(authUser.email)),
+  );
   const displayName = user.fullName || user.name;
   const initials = getUserInitials(displayName);
 
@@ -227,6 +232,15 @@ export function ProfileView() {
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
                 {isBestiePlus ? "Bestie+ VIP" : "Paket Starter"}
               </span>
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#1A1A1A] text-white inline-flex items-center gap-1 hover:bg-black transition shadow-xs"
+                >
+                  <Shield className="w-3 h-3 text-[#5A8F6E]" />
+                  <span>Admin Panel</span>
+                </Link>
+              )}
             </div>
 
             <p className="text-xs text-[#8A8A8A] mb-3 truncate">
