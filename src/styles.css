@@ -479,4 +479,224 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   Specialized Workout Exercise Animation Keyframes (Fluid & Natural)
+   -------------------------------------------------------------------------- */
+/* Bicycle Crunches */
+@keyframes dy-crunch-head {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  50% {
+    transform: rotate(4deg) translateY(-2px);
+  }
+}
+
+@keyframes dy-bicycle-leg-left {
+  0% {
+    transform: scaleX(1) translateX(0) rotate(0deg);
+  }
+  50% {
+    transform: scaleX(0.75) translateX(30px) rotate(-15deg);
+  }
+  100% {
+    transform: scaleX(1) translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes dy-bicycle-leg-right {
+  0% {
+    transform: scaleX(0.7) translateX(-30px) rotate(15deg);
+  }
+  50% {
+    transform: scaleX(1) translateX(0) rotate(0deg);
+  }
+  100% {
+    transform: scaleX(0.7) translateX(-30px) rotate(15deg);
+  }
+}
+
+@keyframes dy-bicycle-elbow {
+  0%, 100% {
+    transform: rotate(0deg) translateX(0);
+  }
+  50% {
+    transform: rotate(12deg) translateX(10px) translateY(-4px);
+  }
+}
+
+/* Torso Twist & Arm Circles */
+@keyframes dy-torso-full-twist {
+  0% {
+    transform: rotate(0deg) scaleX(1);
+  }
+  25% {
+    transform: rotate(-18deg) scaleX(0.88);
+  }
+  50% {
+    transform: rotate(0deg) scaleX(1);
+  }
+  75% {
+    transform: rotate(18deg) scaleX(0.88);
+  }
+  100% {
+    transform: rotate(0deg) scaleX(1);
+  }
+}
+
+@keyframes dy-arm-circle-orbit {
+  0% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-3px) translateX(2px);
+  }
+  50% {
+    transform: translateY(0) translateX(0);
+  }
+  75% {
+    transform: translateY(3px) translateX(-2px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* Russian Twist */
+@keyframes dy-russian-twist-action {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-14deg) translateY(2px);
+  }
+  75% {
+    transform: rotate(14deg) translateY(2px);
+  }
+}
+
+@keyframes dy-twist-hands {
+  0%, 100% {
+    transform: translateX(0) translateY(0);
+  }
+  25% {
+    transform: translateX(-18px) translateY(4px);
+  }
+  75% {
+    transform: translateX(18px) translateY(4px);
+  }
+}
+
+/* Leg Raise */
+@keyframes dy-leg-raise-cycle {
+  0% {
+    transform: rotate(0deg);
+  }
+  45% {
+    transform: rotate(-78deg);
+  }
+  55% {
+    transform: rotate(-78deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+/* Plank Dips & Tension */
+@keyframes dy-plank-hip-dips {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  25% {
+    transform: rotate(-6deg) translateY(5px);
+  }
+  75% {
+    transform: rotate(6deg) translateY(5px);
+  }
+}
+
+@keyframes dy-plank-hold-tension {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+/* Mountain Climbers */
+@keyframes dy-climber-knee-left {
+  0%, 100% {
+    transform: translateX(0) translateY(0);
+  }
+  50% {
+    transform: translateX(28px) translateY(-14px);
+  }
+}
+
+/* Jumping Jacks */
+@keyframes dy-jumping-jack-cycle {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-12px) scale(1.03);
+  }
+  70% {
+    transform: translateY(0) scale(0.97);
+  }
+}
+
+/* High Knees */
+@keyframes dy-high-knees-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* Lunges */
+@keyframes dy-lunge-dip {
+  0%, 100% {
+    transform: translateY(0) scaleY(1);
+  }
+  45%, 55% {
+    transform: translateY(22px) scaleY(0.9);
+  }
+}
+
+/* Glute Bridge */
+@keyframes dy-bridge-thrust {
+  0%, 100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  45%, 55% {
+    transform: rotate(-16deg) translateY(-8px);
+  }
+}
+
+/* Cobra Stretch */
+@keyframes dy-cobra-breathe {
+  0%, 100% {
+    transform: scale(1) translateY(0);
+  }
+  50% {
+    transform: scale(1.03) translateY(-4px);
+  }
+}
+
+/* Cat Cow */
+@keyframes dy-cat-cow-wave {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.85) translateY(4px);
+  }
+}
+
+
 
