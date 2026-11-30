@@ -116,17 +116,17 @@ export function LoginView() {
             </Link>
 
             <h2 className="mt-12 font-display font-bold text-2xl lg:text-3xl leading-tight text-[#1A1A1A]">
-              Makan Enak, Badan Sehat, Tanpa Ribet
+              Panduan Diet & Olahraga Harian Tanpa Menyiksa Diri
             </h2>
             <p className="mt-3 text-xs sm:text-sm text-[#8A8A8A] leading-relaxed">
-              Cukup 3 foto piring sehari untuk membangun kesadaran makan yang seimbang dan
-              berkelanjutan bersama teman.
+              Kombinasi pola makan seimbang dan program workout harian terarah. Pantau nutrisi, bakar
+              kalori, dan capai body goals bareng Yukie AI serta circle suportif.
             </p>
           </div>
 
           <div className="rounded-xl border border-[#EDEDED] bg-white p-3.5 flex items-center gap-2.5 text-xs text-[#4A4A4A]">
-            <Flame className="w-4 h-4 text-[#8A8A8A] shrink-0 stroke-[1.75]" />
-            <span>Makan dengan sadar dan tenang tanpa perlu timbangan.</span>
+            <Flame className="w-4 h-4 text-[#5A8F6E] shrink-0 stroke-[1.75]" />
+            <span>Seimbangkan nutrisi mindful & rutinitas olahraga harian.</span>
           </div>
         </aside>
 
