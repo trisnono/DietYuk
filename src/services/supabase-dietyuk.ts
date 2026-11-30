@@ -433,7 +433,7 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
     id: profile.id,
     name: profile.full_name || profile.name || "Bestie",
     fullName: profile.full_name || profile.name || "Bestie",
-    role: profile.role,
+    role: profile.role === "admin" ? "admin" : "user",
     city: profile.city,
     locationCoords:
       profile.location_lat !== null && profile.location_lng !== null
