@@ -285,6 +285,7 @@ export async function bootstrapNewSupabaseUser(userId: string, name: string): Pr
     goal: seed.user.goal,
     activity_role: seed.user.activityRole,
     plan_tier: "starter",
+    role: "user",
     onboarding_completed: false,
     avatar_emoji: seed.user.avatarEmoji,
     birth_date: seed.user.birthDate,
@@ -1020,6 +1021,8 @@ export interface AdminMemberRecord {
   role: "user" | "admin";
   planTier: "starter" | "bestie_plus";
   currentStreak: number;
+  createdAt?: string;
+  whatsappNumber?: string;
 }
 
 export interface AdminQrisOrderRecord {
@@ -1050,12 +1053,14 @@ export async function fetchAdminOverviewFromSupabase(): Promise<{
 
   const members: AdminMemberRecord[] = profiles.map((p) => ({
     id: p.id,
-    name: p.name,
-    avatarEmoji: p.avatar_emoji,
-    city: p.city,
-    role: p.role,
-    planTier: p.plan_tier,
+    name: p.name || p.full_name || "Member",
+    avatarEmoji: p.avatar_emoji || "🥑",
+    city: p.city || "Indonesia",
+    role: p.role === "admin" ? "admin" : "user",
+    planTier: p.plan_tier === "bestie_plus" ? "bestie_plus" : "starter",
     currentStreak: streaks.find((s) => s.user_id === p.id)?.current_streak ?? 0,
+    createdAt: p.created_at,
+    whatsappNumber: p.whatsapp_number,
   }));
 
   const orders: AdminQrisOrderRecord[] = (ordersRes.data ?? []).map((o) => ({

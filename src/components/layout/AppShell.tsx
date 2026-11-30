@@ -37,7 +37,9 @@ export function AppShell({
   ];
 
   const isBestiePlus = db.user.planTier === "bestie_plus";
-  const isAdmin = Boolean(authUser && isAuthorizedAdminEmail(authUser.email));
+  const isAdmin = Boolean(
+    authUser && (db.user.role === "admin" || isAuthorizedAdminEmail(authUser.email))
+  );
   const displayName = db.user.fullName || db.user.name;
   const planLabel = isBestiePlus ? "Bestie+ VIP" : "Paket Starter";
   const initials = getUserInitials(displayName);
