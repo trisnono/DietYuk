@@ -170,12 +170,16 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
 
   const loadFromSupabaseSession = useCallback(
     async (userId: string, fallbackName = "Bestie", userEmail?: string | null) => {
-      const resolvedRole: "admin" | "user" = isAuthorizedAdminEmail(userEmail) ? "admin" : "user";
       let remote = await fetchUserStateFromSupabase(userId);
       if (!remote) {
         await bootstrapNewSupabaseUser(userId, fallbackName);
         remote = await fetchUserStateFromSupabase(userId);
       }
+
+      const isRemoteAdmin = remote?.user.role === "admin";
+      const isEmailAdmin = isAuthorizedAdminEmail(userEmail);
+      const effectiveRole: "admin" | "user" = isRemoteAdmin || isEmailAdmin ? "admin" : "user";
+
       if (remote) {
         const isSeedName =
           remote.user.fullName === "Nadia Rahmawati" ||
@@ -192,7 +196,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
             ...remote.user,
             name: effectiveName,
             fullName: effectiveFullName,
-            role: resolvedRole,
+            role: effectiveRole,
           },
         });
         setLastServerSyncAt(new Date().toISOString());
@@ -210,7 +214,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
               id: userId,
               name: finalName,
               fullName: isSeedName ? finalName : (prev.user.fullName || finalName),
-              role: resolvedRole,
+              role: effectiveRole,
             },
           };
         });
