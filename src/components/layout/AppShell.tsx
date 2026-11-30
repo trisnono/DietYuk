@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bot, Camera, Dumbbell, Flame, Home, LogIn, Shield, User, Users } from "lucide-react";
+import { Bot, Camera, Crown, Dumbbell, Flame, Home, LogIn, Shield, User, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
@@ -9,7 +9,7 @@ import { useDietYuk } from "@/context/dietyuk-context";
 import { cn, getUserInitials } from "@/lib/utils";
 
 interface NavItem {
-  to: "/" | "/track" | "/yukie" | "/profile";
+  to: "/" | "/track" | "/bestie" | "/yukie" | "/profile";
   label: string;
   icon: typeof Home;
   badge?: string;
@@ -29,14 +29,15 @@ export function AppShell({
   const { db, authUser, progressRatioLabel } = useDietYuk();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
+  const isBestiePlus = db.user.planTier === "bestie_plus";
   const navItems: NavItem[] = [
     { to: "/", label: "Program Olahraga", icon: Flame },
     { to: "/track", label: "Catat Latihan & Nutrisi", icon: Dumbbell, badge: progressRatioLabel },
+    { to: "/bestie", label: "Langganan VIP", icon: Crown, badge: isBestiePlus ? "VIP" : "PRO" },
     { to: "/yukie", label: "Yukie AI Coach", icon: Bot },
     { to: "/profile", label: "Profil & Target BB", icon: User },
   ];
 
-  const isBestiePlus = db.user.planTier === "bestie_plus";
   const isAdmin = Boolean(
     authUser && (db.user.role === "admin" || isAuthorizedAdminEmail(authUser.email))
   );
@@ -266,7 +267,7 @@ export function AppShell({
               aria-label="Navigasi utama DietYuk"
               className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#EDEDED] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
             >
-              <ul className="mx-auto max-w-lg grid grid-cols-4 items-center gap-1">
+              <ul className="mx-auto max-w-lg grid grid-cols-5 items-center gap-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive =

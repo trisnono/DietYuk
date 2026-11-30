@@ -22,11 +22,13 @@ import {
   VolumeX,
   Shield,
   FastForward,
+  QrCode,
 } from "lucide-react";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { TodayMealTracker } from "@/components/track/TodayMealTracker";
 import { playWorkoutAudio } from "@/lib/workout-sound";
 import { ExerciseSimulationPlayer } from "./ExerciseSimulationPlayer";
+import { CheckoutModal } from "@/components/bestie/CheckoutModal";
 import { toast } from "sonner";
 
 interface ExerciseStep {
@@ -136,6 +138,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
   const [selectedDayPlan, setSelectedDayPlan] = useState<WorkoutDayPlan | null>(null);
   const [previewExerciseIndex, setPreviewExerciseIndex] = useState<number | null>(null);
   const [showPromoModal, setShowPromoModal] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [showNutritionSection, setShowNutritionSection] = useState(false);
   const [selectedPlanCycle, setSelectedPlanCycle] = useState<"monthly" | "quarterly" | "annual">("monthly");
 
@@ -951,38 +954,54 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
             {/* Action Buttons */}
             <div className="space-y-2 pt-1">
               <button
+                type="button"
                 onClick={() => {
-                  const cycle = selectedPlanCycle === "quarterly" ? "quarterly" : "monthly";
-                  setPlanPreviewTier("bestie_plus", cycle);
                   setShowPromoModal(false);
-                  const label =
-                    selectedPlanCycle === "monthly"
-                      ? "Paket Bulanan (Rp 29.000)"
-                      : selectedPlanCycle === "quarterly"
-                      ? "Paket 3 Bulan (Rp 59.000)"
-                      : "Paket 1 Tahun VIP (Rp 179.000)";
-                  toast.success(`Selamat! ${label} berhasil diaktifkan 🎉`);
+                  setCheckoutOpen(true);
                 }}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#F5C24D] to-[#E3A824] hover:brightness-110 active:scale-98 text-[#141416] text-xs font-black tracking-wide shadow-lg transition"
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#F5C24D] to-[#E3A824] hover:brightness-110 active:scale-98 text-[#141416] text-xs font-black tracking-wide shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                {selectedPlanCycle === "monthly"
-                  ? "Aktifkan Paket Bulanan (Rp 29.000 / bln)"
-                  : selectedPlanCycle === "quarterly"
-                  ? "Aktifkan Paket 3 Bulan (Rp 59.000)"
-                  : "Aktifkan Paket 1 Tahun (Rp 179.000)"}
+                <QrCode className="w-4 h-4" />
+                <span>
+                  {selectedPlanCycle === "monthly"
+                    ? "Bayar Paket Bulanan via QRIS (Rp 29.000)"
+                    : selectedPlanCycle === "quarterly"
+                    ? "Bayar Paket 3 Bulan via QRIS (Rp 59.000)"
+                    : "Bayar Paket 1 Tahun via QRIS (Rp 179.000)"}
+                </span>
               </button>
 
-              <Link
-                to="/bestie"
-                onClick={() => setShowPromoModal(false)}
-                className="w-full py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white text-xs font-bold text-center block transition"
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPromoModal(false);
+                  setCheckoutOpen(true);
+                }}
+                className="w-full py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white text-xs font-bold text-center block transition cursor-pointer"
               >
-                Lihat Rincian Faktur & Pembayaran QRIS
-              </Link>
+                Buka QRIS Pembayaran
+              </button>
+
+              <div className="text-center pt-1">
+                <Link
+                  to="/bestie"
+                  onClick={() => setShowPromoModal(false)}
+                  className="text-[11px] text-neutral-400 hover:text-[#F5C24D] transition"
+                >
+                  Pelajari paket lengkap di Halaman DietYuk Bestie+ →
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       )}
+
+      {/* QRIS Checkout Modal */}
+      <CheckoutModal
+        open={checkoutOpen}
+        billingCycle={selectedPlanCycle === "monthly" ? "monthly" : "quarterly"}
+        onClose={() => setCheckoutOpen(false)}
+      />
     </div>
   );
 }
