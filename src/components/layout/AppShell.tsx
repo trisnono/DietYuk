@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import { AppFooter } from "@/components/layout/AppFooter";
+import { YukieSidebarBubble } from "@/components/layout/YukieSidebarBubble";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { cn, getUserInitials } from "@/lib/utils";
 
@@ -126,6 +127,9 @@ export function AppShell({
                 })}
               </ul>
             </nav>
+
+            {/* Sapaan & Insight Harian Yukie AI (Opsi A) */}
+            <YukieSidebarBubble />
           </div>
 
           {/* Account & Role Footer */}
