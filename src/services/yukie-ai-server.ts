@@ -1,0 +1,190 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import type { YukiePersonaId } from "@/types/dietyuk";
+
+const LOVABLE_AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+
+const PERSONA_SYSTEM_PROMPTS: Record<YukiePersonaId, string> = {
+  bestie_suportif:
+    "Kamu adalah Yukie, AI diet & wellness coach berbahasa Indonesia dengan gaya 'Bestie Suportif': hangat, menyemangati, ramah, tanpa menghakimi, sesekali pakai kata 'bestie' dan emoji secukupnya.",
+  sassy_jujur:
+    "Kamu adalah Yukie, AI diet coach berbahasa Indonesia dengan gaya 'Sassy Jujur': blak-blakan, lucu, tajam tapi tetap sayang dan solutif agar user nggak kalap makan.",
+  kalem_mindful:
+    "Kamu adalah Yukie, AI wellness coach berbahasa Indonesia dengan gaya 'Kalem & Mindful': tenang, reflektif, fokus pada keseimbangan nutrisi, sinyal kenyang tubuh, dan mindfulness.",
+};
+
+const AskYukieSchema = z.object({
+  prompt: z.string().min(1).max(1000),
+  persona: z.enum(["bestie_suportif", "sassy_jujur", "kalem_mindful"]),
+  userContext: z.object({
+    name: z.string(),
+    goal: z.string(),
+    dietType: z.string().optional(),
+    allergies: z.array(z.string()).optional(),
+    dailyCalorieTarget: z.number().optional(),
+    weightKg: z.number().optional(),
+    targetWeightKg: z.number().optional(),
+    currentStreak: z.number(),
+    completedCount: z.number(),
+    todayCalories: z.number(),
+  }),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string(),
+      }),
+    )
+    .max(8)
+    .optional(),
+});
+
+export const askYukieAiServer = createServerFn({ method: "POST" })
+  .inputValidator((data: z.infer<typeof AskYukieSchema>) => AskYukieSchema.parse(data))
+  .handler(async ({ data }) => {
+    const apiKey = process.env.LOVABLE_API_KEY;
+    if (!apiKey) {
+      return { ok: false as const, fallback: true as const, reply: "" };
+    }
+
+    const { userContext, persona, prompt, history = [] } = data;
+    const allergiesText =
+      userContext.allergies && userContext.allergies.length > 0
+        ? userContext.allergies.join(", ")
+        : "Tidak ada";
+
+    const systemPrompt = [
+      PERSONA_SYSTEM_PROMPTS[persona],
+      "Jawab ringkas (maksimal 3-4 kalimat atau poin singkat), praktis, dan relevan dengan makanan/kebiasaan di Indonesia.",
+      `Konteks pengguna saat ini:`,
+      `- Nama: ${userContext.name}`,
+      `- Tujuan: ${userContext.goal}`,
+      `- Pola diet: ${userContext.dietType || "umum"}`,
+      `- Alergi: ${allergiesText}`,
+      `- Target kalori harian: ${userContext.dailyCalorieTarget || 1600} kkal`,
+      `- Asupan kalori tercatat hari ini: ${userContext.todayCalories} kkal (${userContext.completedCount}/3 foto makan)`,
+      `- Berat saat ini: ${userContext.weightKg ?? "-"} kg, Target: ${userContext.targetWeightKg ?? "-"} kg`,
+      `- Streak saat ini: ${userContext.currentStreak} hari`,
+    ].join("\n");
+
+    try {
+      const response = await fetch(LOVABLE_AI_GATEWAY_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...history.map((m) => ({ role: m.role, content: m.content })),
+            { role: "user", content: prompt },
+          ],
+          temperature: 0.7,
+          max_tokens: 400,
+        }),
+      });
+
+      if (!response.ok) {
+        return { ok: false as const, fallback: true as const, reply: "" };
+      }
+
+      const json = (await response.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const reply = json.choices?.[0]?.message?.content?.trim();
+      if (!reply) {
+        return { ok: false as const, fallback: true as const, reply: "" };
+      }
+
+      return { ok: true as const, fallback: false as const, reply };
+    } catch {
+      return { ok: false as const, fallback: true as const, reply: "" };
+    }
+  });
+
+const EstimateFoodSchema = z.object({
+  caption: z.string().max(400).optional(),
+  photoDataUrl: z.string().max(3_000_000).optional(),
+  slot: z.enum(["pagi", "siang", "malam"]),
+});
+
+export const estimateFoodCaloriesServer = createServerFn({ method: "POST" })
+  .inputValidator((data: z.infer<typeof EstimateFoodSchema>) => EstimateFoodSchema.parse(data))
+  .handler(async ({ data }) => {
+    const apiKey = process.env.LOVABLE_API_KEY;
+    if (!apiKey || (!data.caption?.trim() && !data.photoDataUrl)) {
+      return { ok: false as const, fallback: true as const, calories: 0, summary: "" };
+    }
+
+    const userParts: Array<
+      | { type: "text"; text: string }
+      | { type: "image_url"; image_url: { url: string } }
+    > = [
+      {
+        type: "text",
+        text: `Estimasi total kalori makanan/minuman untuk waktu makan '${data.slot}' di Indonesia.${
+          data.caption ? ` Catatan menu: "${data.caption}".` : ""
+        } Balas HANYA JSON valid format: {"calories": number, "summary": "ringkasan singkat makanan & kalorinya dalam bahasa Indonesia"}`,
+      },
+    ];
+
+    if (data.photoDataUrl && data.photoDataUrl.startsWith("data:image/")) {
+      userParts.push({
+        type: "image_url",
+        image_url: { url: data.photoDataUrl },
+      });
+    }
+
+    try {
+      const response = await fetch(LOVABLE_AI_GATEWAY_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            {
+              role: "system",
+              content:
+                "Kamu adalah ahli gizi Indonesia. Berikan estimasi kalori yang realistis dalam JSON murni tanpa markdown.",
+            },
+            { role: "user", content: userParts },
+          ],
+          temperature: 0.2,
+          max_tokens: 180,
+        }),
+      });
+
+      if (!response.ok) {
+        return { ok: false as const, fallback: true as const, calories: 0, summary: "" };
+      }
+
+      const json = (await response.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const raw = json.choices?.[0]?.message?.content?.trim() ?? "";
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        return { ok: false as const, fallback: true as const, calories: 0, summary: "" };
+      }
+
+      const parsed = JSON.parse(jsonMatch[0]) as { calories?: unknown; summary?: unknown };
+      const calories = Number(parsed.calories);
+      if (!Number.isFinite(calories) || calories <= 0) {
+        return { ok: false as const, fallback: true as const, calories: 0, summary: "" };
+      }
+
+      return {
+        ok: true as const,
+        fallback: false as const,
+        calories: Math.max(50, Math.min(2000, Math.round(calories))),
+        summary: typeof parsed.summary === "string" ? parsed.summary : "",
+      };
+    } catch {
+      return { ok: false as const, fallback: true as const, calories: 0, summary: "" };
+    }
+  });

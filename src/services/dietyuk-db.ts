@@ -45,6 +45,15 @@ export function getNextIncompleteSlot(day: DailyProgress): MissionSlot {
   return slots.find((slot) => !day.missions[slot].completed) ?? "malam";
 }
 
+export function getDayTotalCalories(day: DailyProgress): number {
+  const slots: MissionSlot[] = ["pagi", "siang", "malam"];
+  return slots.reduce((sum, slot) => {
+    const mission = day.missions[slot];
+    if (!mission.completed) return sum;
+    return sum + (typeof mission.calories === "number" && mission.calories > 0 ? mission.calories : 0);
+  }, 0);
+}
+
 function createLockedDay(dayNumber: number, baseDateIso: string): DailyProgress {
   const baseDate = new Date(baseDateIso);
   const nextDate = Number.isNaN(baseDate.getTime()) ? new Date() : new Date(baseDate.getTime());
@@ -84,6 +93,7 @@ export interface SubmitMissionPhotoInput {
   caption: string;
   photoEmoji: string;
   photoUrl?: string;
+  calories?: number;
   moodTag?: MoodTag;
   nowIso?: string;
 }
@@ -114,6 +124,9 @@ export function applyMissionPhoto(
       caption: input.caption.trim() || "Jepretan sehat hari ini",
       photoEmoji: input.photoEmoji || "📸",
       ...(input.photoUrl ? { photoUrl: input.photoUrl } : {}),
+      ...(typeof input.calories === "number" && input.calories > 0
+        ? { calories: Math.round(input.calories) }
+        : {}),
       uploadedAt: timestamp,
     };
 

@@ -13,12 +13,14 @@ import {
   formatIdr,
   getActiveDay,
   getDaysUntilExpiration,
+  getDayTotalCalories,
   getProgressRatioLabel,
   isWithinQuietHours,
   recordWeightEntry,
   shouldShowRenewalReminder,
   syncStravaWorkout,
 } from "@/services/dietyuk-db";
+import { estimateIndonesianFoodCalories } from "@/services/food-calories";
 
 describe("DietYuk business rules & Supabase client", () => {
   it("initializes Supabase client & restricts admin access strictly to trisnono@gmail.com", () => {
@@ -269,5 +271,31 @@ describe("DietYuk business rules & Supabase client", () => {
     expect(updated.weightHistory?.[0].date).toBe("2026-11-29");
     expect(updated.weightHistory?.[0].note).toBe("Pagi hari setelah jalan santai");
     expect(updated.bmi).toBe(22.5);
+  });
+
+  it("estimates Indonesian food calories and sums daily meal calories dynamically", () => {
+    const est = estimateIndonesianFoodCalories("Nasi merah + dada ayam panggang + sayur", "siang");
+    expect(est.calories).toBe(145 + 195 + 65);
+    expect(est.matchedItems.length).toBe(3);
+
+    const db = createInitialDietYukState({ onboardingCompleted: true });
+    const day1 = getActiveDay(db);
+    const res1 = applyMissionPhoto(db, {
+      dayNumber: day1.dayNumber,
+      slot: "pagi",
+      caption: "Oatmeal + pisang",
+      photoEmoji: "🥣",
+      calories: 320,
+    });
+    const res2 = applyMissionPhoto(res1.nextDb, {
+      dayNumber: day1.dayNumber,
+      slot: "siang",
+      caption: "Warteg sehat",
+      photoEmoji: "🍱",
+      calories: 420,
+    });
+
+    const updatedDay = getActiveDay(res2.nextDb);
+    expect(getDayTotalCalories(updatedDay)).toBe(740);
   });
 });

@@ -66,6 +66,7 @@ export interface PhotoMissionEntry {
   photoUrl?: string;
   photoEmoji?: string;
   caption?: string;
+  calories?: number;
   uploadedAt?: string;
 }
 

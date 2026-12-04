@@ -6,7 +6,9 @@ import {
   Coffee,
   Flame,
   ImagePlus,
+  Loader2,
   Moon,
+  Sparkles,
   Utensils,
   X,
   Lock,
@@ -15,8 +17,15 @@ import { Button } from "@/components/ui/button";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { MOOD_OPTIONS } from "@/config/dietyuk-constants";
 import { cn } from "@/lib/utils";
-import { getCompletedMissionCount, getNextIncompleteSlot } from "@/services/dietyuk-db";
+import {
+  getCompletedMissionCount,
+  getDayTotalCalories,
+  getNextIncompleteSlot,
+} from "@/services/dietyuk-db";
+import { estimateIndonesianFoodCalories } from "@/services/food-calories";
+import { estimateFoodCaloriesServer } from "@/services/yukie-ai-server";
 import type { MissionSlot, MoodTag } from "@/types/dietyuk";
+import { toast } from "sonner";
 
 export const SLOT_ORDER: MissionSlot[] = ["pagi", "siang", "malam"];
 
@@ -27,7 +36,7 @@ export const SLOT_META: Record<
     label: string;
     icon: typeof Coffee;
     timeDesc: string;
-    presets: Array<{ caption: string }>;
+    presets: Array<{ caption: string; calories: number }>;
   }
 > = {
   pagi: {
@@ -36,9 +45,9 @@ export const SLOT_META: Record<
     icon: Coffee,
     timeDesc: "06.00 - 10.00 WIB",
     presets: [
-      { caption: "Roti gandum + telur ceplok + kopi hitam" },
-      { caption: "Bubur ayam setengah porsi tanpa kerupuk berlebih" },
-      { caption: "Pisang + oatmeal susu rendah lemak" },
+      { caption: "Roti gandum + telur ceplok + kopi hitam", calories: 270 },
+      { caption: "Bubur ayam setengah porsi tanpa kerupuk berlebih", calories: 240 },
+      { caption: "Pisang + oatmeal susu rendah lemak", calories: 330 },
     ],
   },
   siang: {
@@ -47,9 +56,9 @@ export const SLOT_META: Record<
     icon: Utensils,
     timeDesc: "11.30 - 14.00 WIB",
     presets: [
-      { caption: "Warteg: nasi setengah, sayur asem, lauk berprotein" },
-      { caption: "Nasi merah + ayam panggang + lalapan segar" },
-      { caption: "Jalan kaki santai 15 menit sehabis makan siang" },
+      { caption: "Warteg: nasi setengah, sayur asem, lauk berprotein", calories: 420 },
+      { caption: "Nasi merah + ayam panggang + lalapan segar", calories: 405 },
+      { caption: "Gado-gado / pecel sayur + tahu tempe + telur", calories: 445 },
     ],
   },
   malam: {
@@ -58,9 +67,9 @@ export const SLOT_META: Record<
     icon: Moon,
     timeDesc: "18.00 - 20.30 WIB",
     presets: [
-      { caption: "Sup ayam hangat + tahu tempe porsi santai" },
-      { caption: "Buah potong segar + greek yoghurt tanpa gula" },
-      { caption: "Makan malam ringan sebelum jam 20.00" },
+      { caption: "Sup ayam hangat + tahu tempe porsi santai", calories: 290 },
+      { caption: "Buah potong segar + greek yoghurt tanpa gula", calories: 195 },
+      { caption: "Ikan dori/ayam panggang + tumis sayuran", calories: 340 },
     ],
   },
 };
@@ -90,6 +99,8 @@ export function TodayMealTracker({
     initialSlot ?? getNextIncompleteSlot(activeDay)
   );
   const [caption, setCaption] = useState<string>("");
+  const [caloriesInput, setCaloriesInput] = useState<string>("");
+  const [estimatingCalories, setEstimatingCalories] = useState<boolean>(false);
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [selectedMood, setSelectedMood] = useState<MoodTag>(activeDay.moodTag ?? "happy");
 
@@ -115,6 +126,8 @@ export function TodayMealTracker({
   const currentDay = db.days.find((d) => d.dayNumber === selectedDayNum) ?? activeDay;
   const currentCount = getCompletedMissionCount(currentDay);
   const currentPercent = Math.round((currentCount / 3) * 100);
+  const totalDayCalories = getDayTotalCalories(currentDay);
+  const dailyCalorieTarget = db.user.dailyCalorieTarget ?? 1600;
 
   const openCameraForSlot = (slot: MissionSlot) => {
     const existing = currentDay.missions[slot];
@@ -123,9 +136,48 @@ export function TodayMealTracker({
     setCaption(
       existing.completed ? (existing.caption ?? defaultPreset.caption) : defaultPreset.caption
     );
+    setCaloriesInput(
+      existing.completed && existing.calories
+        ? String(existing.calories)
+        : String(defaultPreset.calories)
+    );
     setPhotoUrl(existing.photoUrl);
     setSelectedMood(currentDay.moodTag ?? "happy");
     setCameraOpen(true);
+  };
+
+  const handleAutoEstimateCalories = async () => {
+    setEstimatingCalories(true);
+    try {
+      const serverRes = await estimateFoodCaloriesServer({
+        data: {
+          caption: caption.trim() || undefined,
+          photoDataUrl: photoUrl,
+          slot: activeSlot,
+        },
+      });
+      if (serverRes.ok && serverRes.calories > 0) {
+        setCaloriesInput(String(serverRes.calories));
+        toast.success(
+          serverRes.summary
+            ? `Estimasi AI: ~${serverRes.calories} kkal (${serverRes.summary})`
+            : `Estimasi AI: ~${serverRes.calories} kkal`
+        );
+        return;
+      }
+    } catch {
+      // Fallback ke estimator lokal Indonesia
+    } finally {
+      setEstimatingCalories(false);
+    }
+
+    const localEst = estimateIndonesianFoodCalories(caption, activeSlot);
+    setCaloriesInput(String(localEst.calories));
+    toast.success(
+      localEst.matchedItems.length > 0
+        ? `Estimasi (~${localEst.calories} kkal): ${localEst.matchedItems.join(", ")}`
+        : `Estimasi standar ${SLOT_META[activeSlot].label}: ~${localEst.calories} kkal`
+    );
   };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -140,15 +192,24 @@ export function TodayMealTracker({
     reader.readAsDataURL(file);
   };
 
-  const handleSubmitSnap = (customPreset?: { caption: string }) => {
+  const handleSubmitSnap = (customPreset?: { caption: string; calories?: number }) => {
     if (currentDay.status === "locked") return;
 
     const finalCaption = customPreset?.caption ?? caption;
+    const parsedCal = Number(caloriesInput);
+    const resolvedCalories =
+      typeof customPreset?.calories === "number"
+        ? customPreset.calories
+        : Number.isFinite(parsedCal) && parsedCal > 0
+          ? Math.round(parsedCal)
+          : estimateIndonesianFoodCalories(finalCaption, activeSlot).calories;
+
     const result = submitMissionPhoto({
       dayNumber: currentDay.dayNumber,
       slot: activeSlot,
       caption: finalCaption,
       photoEmoji: "📷",
+      calories: resolvedCalories,
       ...(photoUrl ? { photoUrl } : {}),
       ...(activeSlot === "malam" || currentCount === 2 ? { moodTag: selectedMood } : {}),
     });
@@ -240,7 +301,9 @@ export function TodayMealTracker({
               {currentCount === 2 && "Tinggal 1 foto makan malam untuk menuntaskan hari ini"}
               {currentCount === 3 && "Lengkap! 3 piring nutrisi hari ini telah tercatat rapi"}
             </span>
-            <span className="text-emerald-600 font-bold ml-2 shrink-0">{currentCount}/3 Foto ({currentPercent}%)</span>
+            <span className="text-emerald-600 font-bold ml-2 shrink-0">
+              {currentCount}/3 Foto • {totalDayCalories}/{dailyCalorieTarget} kkal
+            </span>
           </div>
           <div className="h-2 w-full rounded-full bg-neutral-100 overflow-hidden">
             <div
@@ -303,6 +366,11 @@ export function TodayMealTracker({
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600">
                           <Check className="w-3 h-3 stroke-[3]" />
                           Tercatat
+                          {typeof mission.calories === "number" && mission.calories > 0 && (
+                            <span className="ml-1 px-1.5 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200/70 text-[10px]">
+                              ~{mission.calories} kkal
+                            </span>
+                          )}
                         </span>
                       )}
                     </div>
@@ -449,7 +517,14 @@ export function TodayMealTracker({
                     onClick={() => handleSubmitSnap(preset)}
                     className="w-full text-left p-3 rounded-xl border border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 bg-white transition flex items-center justify-between gap-2"
                   >
-                    <span className="text-xs text-neutral-700 font-medium">{preset.caption}</span>
+                    <div className="min-w-0">
+                      <span className="text-xs text-neutral-700 font-medium block">
+                        {preset.caption}
+                      </span>
+                      <span className="text-[10px] font-bold text-orange-600">
+                        ~{preset.calories} kkal
+                      </span>
+                    </div>
                     <span className="text-xs font-bold text-emerald-600 shrink-0">
                       Pilih &rarr;
                     </span>
@@ -467,8 +542,39 @@ export function TodayMealTracker({
                 type="text"
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
-                placeholder="Misal: Nasi merah separuh + dada ayam panggang..."
+                placeholder="Misal: Nasi merah separuh + dada ayam panggang + kopi susu..."
                 className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 text-xs font-medium focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            {/* Dynamic Calorie Input & AI Estimator */}
+            <div className="mt-3 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-neutral-700">
+                  Estimasi Kalori (kkal)
+                </label>
+                <button
+                  type="button"
+                  disabled={estimatingCalories}
+                  onClick={handleAutoEstimateCalories}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition disabled:opacity-50"
+                >
+                  {estimatingCalories ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3 h-3" />
+                  )}
+                  <span>{estimatingCalories ? "Menghitung..." : "Hitung Otomatis / AI"}</span>
+                </button>
+              </div>
+              <input
+                type="number"
+                min={0}
+                max={3000}
+                value={caloriesInput}
+                onChange={(e) => setCaloriesInput(e.target.value)}
+                placeholder="Contoh: 420"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 text-xs font-bold focus:outline-none focus:border-emerald-500"
               />
             </div>
 

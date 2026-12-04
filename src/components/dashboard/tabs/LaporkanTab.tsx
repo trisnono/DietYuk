@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus, X, ChevronLeft, ChevronRight, Scale, Check, Flame, TrendingDown, Target, Activity, Utensils } from "lucide-react";
 import { useDietYuk } from "@/context/dietyuk-context";
+import { getDayTotalCalories } from "@/services/dietyuk-db";
 import { toast } from "sonner";
 
 export function LaporkanTab() {
@@ -49,13 +50,13 @@ export function LaporkanTab() {
       ? (weightHistory[weightHistory.length - 1].weightKg - weightHistory[0].weightKg).toFixed(1)
       : (currentWeight - targetWeight > 0 ? `-${(currentWeight - targetWeight).toFixed(1)} target` : "0.0");
 
-  // Calorie Deficit Calculation
+  // Calorie Deficit Calculation (Dinamis dari makanan yang dicatat hari ini)
   const isTodayWorkoutDone = completedWorkoutDays.includes(activeDay.dayNumber);
   const todayBurnKcal = isTodayWorkoutDone ? 210 : 0;
   const dailyTargetCalories = db.user.dailyCalorieTarget ?? 1500;
-  const estimatedIntakeToday = 1450;
-  const netCaloriesToday = estimatedIntakeToday - todayBurnKcal;
-  const isDeficitAchieved = netCaloriesToday <= dailyTargetCalories;
+  const loggedCaloriesToday = getDayTotalCalories(activeDay);
+  const netCaloriesToday = loggedCaloriesToday - todayBurnKcal;
+  const isDeficitAchieved = loggedCaloriesToday > 0 && netCaloriesToday <= dailyTargetCalories;
 
   // Days of month generator
   const daysInMonth = 30; // standard 30-day program view
@@ -181,16 +182,26 @@ export function LaporkanTab() {
             </div>
           </div>
           <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${
-            isDeficitAchieved ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+            loggedCaloriesToday === 0
+              ? "bg-neutral-100 text-neutral-600"
+              : isDeficitAchieved
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-amber-100 text-amber-800"
           }`}>
-            {isDeficitAchieved ? "Defisit Terjaga ✅" : "Perlu Tambah Kardio"}
+            {loggedCaloriesToday === 0
+              ? "Belum Catat Makan"
+              : isDeficitAchieved
+                ? "Defisit Terjaga ✅"
+                : "Perlu Tambah Kardio"}
           </span>
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-center text-xs">
           <div className="bg-white/80 p-2.5 rounded-2xl border border-orange-100">
             <span className="text-[10px] text-neutral-400 block">Asupan Makanan</span>
-            <span className="font-extrabold text-neutral-800">~{estimatedIntakeToday} kcal</span>
+            <span className="font-extrabold text-neutral-800">
+              {loggedCaloriesToday > 0 ? `${loggedCaloriesToday} kcal` : "0 kcal"}
+            </span>
           </div>
           <div className="bg-white/80 p-2.5 rounded-2xl border border-orange-100">
             <span className="text-[10px] text-orange-600 block">Bakar Olahraga</span>
@@ -198,9 +209,17 @@ export function LaporkanTab() {
           </div>
           <div className="bg-white/80 p-2.5 rounded-2xl border border-emerald-100">
             <span className="text-[10px] text-emerald-700 block">Kalori Bersih</span>
-            <span className="font-extrabold text-emerald-700">~{netCaloriesToday} kcal</span>
+            <span className="font-extrabold text-emerald-700">
+              {loggedCaloriesToday > 0 ? `${netCaloriesToday} kcal` : `-${todayBurnKcal} kcal`}
+            </span>
           </div>
         </div>
+        <p className="text-[11px] text-neutral-500">
+          Target harianmu: <strong className="text-neutral-800">{dailyTargetCalories} kcal</strong>.{" "}
+          {loggedCaloriesToday === 0
+            ? "Catat foto makanan di Program 30H agar hitungan defisit akurat."
+            : `Sisa jatah kalori hari ini: ${Math.max(0, dailyTargetCalories - netCaloriesToday)} kcal.`}
+        </p>
       </div>
 
       {/* View: Kalender Latihan */}

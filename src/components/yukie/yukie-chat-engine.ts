@@ -21,14 +21,30 @@ export const SUGGESTED_QUESTIONS = [
   "🏃 Lagi mager tapi pengen bakar kalori, gimana caranya?",
 ];
 
+export interface YukieChatContext {
+  todayCalories?: number;
+  completedCount?: number;
+}
+
 export function generateYukieAiReply(
   prompt: string,
   persona: YukiePersonaId,
   user: UserProfile,
+  context?: YukieChatContext,
 ): { text: string; action?: ChatMessage["suggestedAction"] } {
   const q = prompt.toLowerCase();
   const userName = user.name || "Bestie";
   const calTarget = user.dailyCalorieTarget || 1600;
+  const todayCal = context?.todayCalories ?? 0;
+  const remainingCal = Math.max(0, calTarget - todayCal);
+  const dietNote =
+    user.dietType && user.dietType !== "tidak_ada"
+      ? ` (pola diet ${user.dietType.replace("_", " ")})`
+      : "";
+  const allergyNote =
+    user.allergies && user.allergies.length > 0
+      ? ` Catatan: aku juga hindari bahan ${user.allergies.join(", ")} buatmu.`
+      : "";
 
   // 1. Warteg / Makan Siang
   if (q.includes("warteg") || q.includes("makan siang") || q.includes("500 kcal") || q.includes("lunch")) {
@@ -146,19 +162,24 @@ Pilih salah satu lalu foto buat setor misi Pagi yuk! 🌤️`,
     }
   }
 
+  const calSummary =
+    todayCal > 0
+      ? ` Hari ini kamu baru masuk ~${todayCal} kkal, masih ada sisa ~${remainingCal} kkal dari target ${calTarget} kkal.`
+      : ` Target harianmu ${calTarget} kkal/hari${dietNote}.`;
+
   // General response
   if (persona === "sassy_jujur") {
     return {
-      text: `Pertanyaan bagus, ${userName}! 💅 Inti dari target ${calTarget} kcal kamu itu sederhana: utamakan makanan asli berprotein tinggi (ayam, telur, tahu, tempe, ikan), jangan minum kalori manis kosong, dan tetap setor 3 foto progres harianmu. Butuh rekomendasi menu spesifik apa lagi nih? Spill ke aku!`,
+      text: `Pertanyaan bagus, ${userName}! 💅${calSummary}${allergyNote} Utamakan makanan asli berprotein tinggi, kurangi minuman manis kosong, dan tetap setor 3 foto progres harianmu. Mau tanya menu apa lagi nih?`,
       action: { label: "Cek Progres Foto Hari Ini", route: "/track" },
     };
   } else if (persona === "kalem_mindful") {
     return {
-      text: `Terima kasih sudah berkonsultasi, ${userName} 🧘. Ingatlah bahwa perjalanan kesehatanmu berakar pada konsistensi yang tenang, bukan kesempurnaan yang menekan. Fokus pada porsi seimbang harian (~${calTarget} kcal) dan dengarkan tubuhmu dengan penuh kepedulian. Ada hal lain yang ingin kamu diskusikan seputar nutrisi?`,
+      text: `Terima kasih sudah berkonsultasi, ${userName} 🧘.${calSummary}${allergyNote} Fokus pada porsi seimbang dan dengarkan sinyal kenyang tubuhmu dengan penuh kesadaran. Ada hal lain yang ingin kamu diskusikan seputar nutrisi?`,
     };
   } else {
     return {
-      text: `Pertanyaan yang bagus banget bestie! 🤗 Untuk target kalorimu (~${calTarget} kcal/hari), kuncinya adalah jangan sampai kelaparan ekstrim ya. Perbanyak serat sayuran dan protein agar metabolisme tetap ngebut. Kamu bisa tanya rekomendasi makanan apa saja, resep warteg, atau cara mengakali camilan favoritmu! Yuk ceritain apa yang lagi pengen kamu makan 🥑✨`,
+      text: `Pertanyaan yang bagus banget bestie! 🤗${calSummary}${allergyNote} Perbanyak serat sayuran dan protein agar metabolisme tetap ngebut tanpa kelaparan. Yuk ceritain apa yang lagi pengen kamu makan hari ini 🥑✨`,
       action: { label: "Catat Piring Misi Hari Ini", route: "/track" },
     };
   }
