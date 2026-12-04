@@ -21,19 +21,36 @@ export function PlankPose({
   isLowImpact?: boolean;
 }) {
   const bodyRef = useRef<SVGGElement>(null);
+  const torsoSkinRef = useRef<SVGPathElement>(null);
+  const torsoBraRef = useRef<SVGPathElement>(null);
+  const waistbandRef = useRef<SVGRectElement>(null);
+  const legPathRef = useRef<SVGPathElement>(null);
   const breathLineRef = useRef<SVGPathElement>(null);
 
   usePhaseAnimation(isPlaying, isDips ? 2.4 : 3.0, (p) => {
     const theta = p * Math.PI * 2;
     if (isDips) {
-      // Smooth side-to-side hip dip: center -> right -> center -> left
-      const dip = Math.sin(theta); // -1..1
-      const hipDropY = Math.abs(dip) * 14;
-      const hipShiftX = dip * 8;
-      const rot = dip * 12;
-      bodyRef.current?.setAttribute(
+      // Smooth side-to-side hip dip while shoulders & toes stay anchored on mat!
+      const dip = Math.sin(theta); // -1 (left) .. 0 (center) .. +1 (right)
+      const hipY = 120 + Math.abs(dip) * 18; // dips down toward mat (138)
+      const hipX = 142 + dip * 5;
+      const twistRot = dip * 14;
+
+      torsoSkinRef.current?.setAttribute(
+        "d",
+        `M 78 110 Q 110 ${(114 + Math.abs(dip) * 14).toFixed(2)} ${hipX.toFixed(2)} ${hipY.toFixed(2)}`
+      );
+      torsoBraRef.current?.setAttribute(
+        "d",
+        `M 78 110 Q 94 ${(112 + Math.abs(dip) * 7).toFixed(2)} 110 ${(115 + Math.abs(dip) * 10).toFixed(2)}`
+      );
+      waistbandRef.current?.setAttribute(
         "transform",
-        `translate(${hipShiftX.toFixed(2)}, ${hipDropY.toFixed(2)}) rotate(${rot.toFixed(2)} 140 124)`
+        `translate(${hipX.toFixed(2)}, ${hipY.toFixed(2)}) rotate(${(9 + twistRot).toFixed(2)})`
+      );
+      legPathRef.current?.setAttribute(
+        "d",
+        `M ${hipX.toFixed(2)} ${hipY.toFixed(2)} Q 184 ${(131 + Math.abs(dip) * 8).toFixed(2)} 224 142`
       );
     } else {
       // Plank Hold: subtle core-bracing breath & micro-stabilization
@@ -52,27 +69,26 @@ export function PlankPose({
         <svg viewBox="0 0 280 180" className="w-full h-48 sm:h-56 filter drop-shadow-xs">
           <AvatarDefs />
           <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
-          {/* Fixed Forearms on Mat (Elbows directly under shoulders) */}
-          <path d="M 76 112 L 76 144 L 100 144" fill="none" stroke="url(#skinGrad)" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" />
-          {/* Body Pivoting at Shoulders & Toes for Hip Dips */}
-          <g ref={bodyRef}>
-            {/* Legs to Toes */}
-            <path d="M 142 120 L 184 132 L 224 142" fill="none" stroke="url(#leggingsGrad)" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
-            <g transform="translate(224, 142) rotate(-65)">
-              <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
-              <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
-            </g>
-            {/* Torso */}
-            <g transform="translate(76, 110) rotate(9)">
-              <rect x="0" y="-8" width="68" height="19" rx="9" fill="url(#skinGrad)" />
-              <rect x="2" y="-8" width="34" height="19" rx="7" fill="url(#braGrad)" />
-              <rect x="62" y="-8" width="6" height="19" rx="3" fill="#FB7185" />
-            </g>
-            {/* Head */}
-            <circle cx="66" cy="96" r="11" fill="url(#skinGrad)" />
-            <path d="M 56 94 C 56 83, 76 83, 76 94 Z" fill="url(#hairGrad)" />
-            <path d="M 68 85 C 78 83, 84 89, 82 99 Z" fill="url(#hairGrad)" />
+          {/* Anchored Forearms on Mat (Elbows directly under shoulders) */}
+          <path d="M 74 112 L 74 144 L 98 144" fill="none" stroke="url(#skinShadowGrad)" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M 78 112 L 78 144 L 102 144" fill="none" stroke="url(#skinGrad)" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" />
+
+          {/* Legs Anchored at Toes, Flexing at Hips */}
+          <path ref={legPathRef} d="M 142 120 Q 184 131 224 142" fill="none" stroke="url(#leggingsGrad)" strokeWidth="11" strokeLinecap="round" />
+          <g transform="translate(224, 142) rotate(-65)">
+            <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
+            <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
           </g>
+
+          {/* Torso Anchored at Shoulders, Dipping at Hips */}
+          <path ref={torsoSkinRef} d="M 78 110 Q 110 114 142 120" fill="none" stroke="url(#skinGrad)" strokeWidth="18" strokeLinecap="round" />
+          <path ref={torsoBraRef} d="M 78 110 Q 94 112 110 115" fill="none" stroke="url(#braGrad)" strokeWidth="18" strokeLinecap="round" />
+          <rect ref={waistbandRef} x="-4" y="-9.5" width="7" height="19" rx="3" fill="#FB7185" transform="translate(142, 120) rotate(9)" />
+
+          {/* Head */}
+          <circle cx="66" cy="96" r="11" fill="url(#skinGrad)" />
+          <path d="M 56 94 C 56 83, 76 83, 76 94 Z" fill="url(#hairGrad)" />
+          <path d="M 68 85 C 78 83, 84 89, 82 99 Z" fill="url(#hairGrad)" />
         </svg>
         <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
           Turunkan Pinggul ke Kanan & Kiri Bergantian

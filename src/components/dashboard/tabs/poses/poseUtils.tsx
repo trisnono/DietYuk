@@ -135,37 +135,37 @@ export function usePhaseAnimation(
 export function AvatarDefs() {
   return (
     <defs>
-      <linearGradient id="skinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <linearGradient id="skinGrad" gradientUnits="userSpaceOnUse" x1="60" y1="40" x2="180" y2="180">
         <stop offset="0%" stopColor="#F8CBAE" />
         <stop offset="100%" stopColor="#E5A684" />
       </linearGradient>
 
-      <linearGradient id="skinShadowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <linearGradient id="skinShadowGrad" gradientUnits="userSpaceOnUse" x1="60" y1="40" x2="180" y2="180">
         <stop offset="0%" stopColor="#E8B494" />
         <stop offset="100%" stopColor="#D3916E" />
       </linearGradient>
 
-      <linearGradient id="hairGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <linearGradient id="hairGrad" gradientUnits="userSpaceOnUse" x1="110" y1="30" x2="110" y2="140">
         <stop offset="0%" stopColor="#5A3520" />
         <stop offset="100%" stopColor="#381E10" />
       </linearGradient>
 
-      <linearGradient id="braGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <linearGradient id="braGrad" gradientUnits="userSpaceOnUse" x1="110" y1="60" x2="110" y2="140">
         <stop offset="0%" stopColor="#FB7185" />
         <stop offset="100%" stopColor="#E11D48" />
       </linearGradient>
 
-      <linearGradient id="leggingsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <linearGradient id="leggingsGrad" gradientUnits="userSpaceOnUse" x1="70" y1="100" x2="180" y2="195">
         <stop offset="0%" stopColor="#3F3F46" />
         <stop offset="100%" stopColor="#18181B" />
       </linearGradient>
 
-      <linearGradient id="leggingsBackGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <linearGradient id="leggingsBackGrad" gradientUnits="userSpaceOnUse" x1="70" y1="100" x2="180" y2="195">
         <stop offset="0%" stopColor="#27272A" />
         <stop offset="100%" stopColor="#09090B" />
       </linearGradient>
 
-      <linearGradient id="matGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <linearGradient id="matGrad" gradientUnits="userSpaceOnUse" x1="20" y1="146" x2="260" y2="146">
         <stop offset="0%" stopColor="#A5B4FC" />
         <stop offset="50%" stopColor="#818CF8" />
         <stop offset="100%" stopColor="#6366F1" />
