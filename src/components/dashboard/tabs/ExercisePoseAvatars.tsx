@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 
 interface ExercisePoseAvatarProps {
   exerciseName: string;
@@ -759,9 +759,292 @@ function MountainClimberPose({ isPlaying }: { isPlaying: boolean }) {
 }
 
 // =============================================================================
-// 8. JUMPING JACKS POSE (Melompat buka tutup tangan dan kaki)
+// 8. JUMPING JACKS POSE (Melompat buka tutup tangan dan kaki + Low Impact Step)
 // =============================================================================
+function solveTwoBoneIK(
+  ox: number,
+  oy: number,
+  tx: number,
+  ty: number,
+  l1: number,
+  l2: number,
+  preferLeft: boolean
+): { jx: number; jy: number; ex: number; ey: number } {
+  const dx = tx - ox;
+  const dy = ty - oy;
+  const rawDist = Math.hypot(dx, dy);
+  const minD = Math.abs(l1 - l2) + 0.05;
+  const maxD = l1 + l2 - 0.05;
+  const d = Math.min(Math.max(rawDist, minD), maxD);
+
+  const baseAngle = Math.atan2(dy, dx);
+  const cosA = Math.min(1, Math.max(-1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)));
+  const delta = Math.acos(cosA);
+
+  const a1 = baseAngle + delta;
+  const a2 = baseAngle - delta;
+  const jx1 = ox + l1 * Math.cos(a1);
+  const jx2 = ox + l1 * Math.cos(a2);
+
+  const useFirst = preferLeft ? jx1 < jx2 : jx1 > jx2;
+  const chosenAngle = useFirst ? a1 : a2;
+
+  return {
+    jx: ox + l1 * Math.cos(chosenAngle),
+    jy: oy + l1 * Math.sin(chosenAngle),
+    ex: ox + d * Math.cos(baseAngle),
+    ey: oy + d * Math.sin(baseAngle),
+  };
+}
+
+function easeInOutCubic(t: number): number {
+  const c = Math.min(1, Math.max(0, t));
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
+
 function JumpingJackPose({ isPlaying, isLowImpact }: { isPlaying: boolean; isLowImpact?: boolean }) {
+  const phaseRef = useRef(0);
+  const lastTimeRef = useRef<number | null>(null);
+  const ponytailAngleRef = useRef(0);
+  const prevBodyYRef = useRef(0);
+
+  // SVG element refs for zero-rerender 60fps updates
+  const shadowRef = useRef<SVGEllipseElement>(null);
+  const bodyGroupRef = useRef<SVGGElement>(null);
+  const ponytailRef = useRef<SVGPathElement>(null);
+  const leftArmRef = useRef<SVGPathElement>(null);
+  const rightArmRef = useRef<SVGPathElement>(null);
+  const leftHandRef = useRef<SVGCircleElement>(null);
+  const rightHandRef = useRef<SVGCircleElement>(null);
+  const leftLegRef = useRef<SVGPathElement>(null);
+  const rightLegRef = useRef<SVGPathElement>(null);
+  const leftShoeRef = useRef<SVGGElement>(null);
+  const rightShoeRef = useRef<SVGGElement>(null);
+  const clapBurstRef = useRef<SVGGElement>(null);
+
+  useEffect(() => {
+    let rafId: number;
+
+    const applyPose = (p: number, dt: number) => {
+      let bodyX = 0;
+      let bodyY = 0;
+      let airArc = 0;
+      let leftFootOpen = 0;
+      let rightFootOpen = 0;
+      let armProgress = 0;
+      let clapStrength = 0;
+
+      if (isLowImpact) {
+        // STEP JACKS: Alternate right step (0..0.5) and left step (0.5..1.0), no jump
+        const half = p < 0.5 ? 0 : 1;
+        const local = (p - half * 0.5) * 2; // 0..1 within one step-out & step-in
+        const outAndBack = Math.sin(local * Math.PI); // smooth 0 -> 1 -> 0
+        const stepEase = easeInOutCubic(outAndBack);
+
+        // Slight weight shift & gentle knee dip when stepping out
+        bodyY = 3.5 * stepEase;
+        bodyX = (half === 0 ? 5 : -5) * stepEase;
+        if (half === 0) {
+          rightFootOpen = stepEase;
+        } else {
+          leftFootOpen = stepEase;
+        }
+        armProgress = stepEase;
+        if (local > 0.42 && local < 0.58) {
+          clapStrength = Math.sin(((local - 0.42) / 0.16) * Math.PI);
+        }
+      } else {
+        // FULL JUMPING JACKS:
+        // 0.00 - 0.14: Standing & pre-jump knee dip (anticipation)
+        // 0.14 - 0.48: Jump up, open legs shoulder-width, sweep arms & clap overhead
+        // 0.48 - 0.58: Landing open absorption (soft knee cushion)
+        // 0.58 - 0.90: Return jump, close legs, sweep arms back down to thighs
+        // 0.90 - 1.00: Landing closed absorption & settle
+        if (p < 0.14) {
+          const u = p / 0.14;
+          const dip = Math.sin(u * Math.PI);
+          bodyY = 5.5 * dip;
+          armProgress = 0.03 * dip;
+        } else if (p < 0.48) {
+          const u = (p - 0.14) / 0.34;
+          airArc = Math.sin(u * Math.PI);
+          bodyY = -16 * airArc;
+          const openEase = easeInOutCubic(u);
+          leftFootOpen = openEase;
+          rightFootOpen = openEase;
+          armProgress = easeInOutCubic(Math.min(1, u * 1.04));
+          if (u > 0.85) {
+            clapStrength = (u - 0.85) / 0.15;
+          }
+        } else if (p < 0.58) {
+          const u = (p - 0.48) / 0.10;
+          const absorb = Math.sin(u * Math.PI);
+          bodyY = 5 * absorb;
+          leftFootOpen = 1;
+          rightFootOpen = 1;
+          armProgress = 1;
+          clapStrength = Math.max(0, 1 - u * 1.3);
+        } else if (p < 0.90) {
+          const u = (p - 0.58) / 0.32;
+          airArc = Math.sin(u * Math.PI);
+          bodyY = -14 * airArc;
+          const closeEase = 1 - easeInOutCubic(u);
+          leftFootOpen = closeEase;
+          rightFootOpen = closeEase;
+          armProgress = closeEase;
+        } else {
+          const u = (p - 0.90) / 0.10;
+          const absorb = Math.sin(u * Math.PI);
+          bodyY = 4 * absorb;
+        }
+      }
+
+      // Secondary motion for ponytail based on vertical velocity
+      const velY = dt > 0 ? (bodyY - prevBodyYRef.current) / Math.max(dt, 0.008) : 0;
+      prevBodyYRef.current = bodyY;
+      const targetHairAngle = Math.max(-18, Math.min(16, -velY * 0.14));
+      ponytailAngleRef.current += (targetHairAngle - ponytailAngleRef.current) * 0.2;
+
+      // Body transform
+      if (bodyGroupRef.current) {
+        bodyGroupRef.current.setAttribute(
+          "transform",
+          `translate(${bodyX.toFixed(2)}, ${bodyY.toFixed(2)})`
+        );
+      }
+
+      if (ponytailRef.current) {
+        ponytailRef.current.setAttribute(
+          "transform",
+          `rotate(${ponytailAngleRef.current.toFixed(2)} 115 40)`
+        );
+      }
+
+      // Floor shadow responds to jump height & stance width
+      if (shadowRef.current) {
+        const avgOpen = (leftFootOpen + rightFootOpen) * 0.5;
+        const rx = 24 + avgOpen * 20 - airArc * 7;
+        const opacity = 0.62 - airArc * 0.25;
+        shadowRef.current.setAttribute("rx", rx.toFixed(2));
+        shadowRef.current.setAttribute("opacity", opacity.toFixed(2));
+      }
+
+      // Shoulders in body-local space
+      const lShoulderX = 99;
+      const rShoulderX = 121;
+      const shoulderY = 71;
+
+      // Polar arc for arms: 7 deg (beside thighs) -> 189 deg (clap overhead)
+      const armAngle = (7 + armProgress * 182) * (Math.PI / 180);
+      const armRadius = 42 + Math.sin(armProgress * Math.PI * 0.5) * 7.5;
+
+      const lHandX = lShoulderX - armRadius * Math.sin(armAngle);
+      const lHandY = shoulderY + armRadius * Math.cos(armAngle);
+      const rHandX = rShoulderX + armRadius * Math.sin(armAngle);
+      const rHandY = shoulderY + armRadius * Math.cos(armAngle);
+
+      const lArmIK = solveTwoBoneIK(lShoulderX, shoulderY, lHandX, lHandY, 26, 25, true);
+      const rArmIK = solveTwoBoneIK(rShoulderX, shoulderY, rHandX, rHandY, 26, 25, false);
+
+      if (leftArmRef.current) {
+        leftArmRef.current.setAttribute(
+          "d",
+          `M ${lShoulderX} ${shoulderY} L ${lArmIK.jx.toFixed(2)} ${lArmIK.jy.toFixed(2)} L ${lArmIK.ex.toFixed(2)} ${lArmIK.ey.toFixed(2)}`
+        );
+      }
+      if (rightArmRef.current) {
+        rightArmRef.current.setAttribute(
+          "d",
+          `M ${rShoulderX} ${shoulderY} L ${rArmIK.jx.toFixed(2)} ${rArmIK.jy.toFixed(2)} L ${rArmIK.ex.toFixed(2)} ${rArmIK.ey.toFixed(2)}`
+        );
+      }
+      if (leftHandRef.current) {
+        leftHandRef.current.setAttribute("cx", lArmIK.ex.toFixed(2));
+        leftHandRef.current.setAttribute("cy", lArmIK.ey.toFixed(2));
+      }
+      if (rightHandRef.current) {
+        rightHandRef.current.setAttribute("cx", rArmIK.ex.toFixed(2));
+        rightHandRef.current.setAttribute("cy", rArmIK.ey.toFixed(2));
+      }
+
+      // Clap spark effect above hands
+      if (clapBurstRef.current) {
+        const scale = 0.75 + clapStrength * 0.45;
+        clapBurstRef.current.setAttribute("opacity", (clapStrength * 0.95).toFixed(2));
+        clapBurstRef.current.setAttribute(
+          "transform",
+          `translate(110, 15) scale(${scale.toFixed(2)})`
+        );
+      }
+
+      // Legs in WORLD space converted to body-local space so feet stay pinned on floor when grounded
+      const worldLeftAnkleX = 104 - leftFootOpen * 28;
+      const worldRightAnkleX = 116 + rightFootOpen * 28;
+      const worldAnkleY = 190 - airArc * 14;
+
+      const lAnkleLocalX = worldLeftAnkleX - bodyX;
+      const rAnkleLocalX = worldRightAnkleX - bodyX;
+      const ankleLocalY = worldAnkleY - bodyY;
+
+      const lLegIK = solveTwoBoneIK(104, 106, lAnkleLocalX, ankleLocalY, 43, 42, true);
+      const rLegIK = solveTwoBoneIK(116, 106, rAnkleLocalX, ankleLocalY, 43, 42, false);
+
+      if (leftLegRef.current) {
+        leftLegRef.current.setAttribute(
+          "d",
+          `M 104 106 L ${lLegIK.jx.toFixed(2)} ${lLegIK.jy.toFixed(2)} L ${lLegIK.ex.toFixed(2)} ${lLegIK.ey.toFixed(2)}`
+        );
+      }
+      if (rightLegRef.current) {
+        rightLegRef.current.setAttribute(
+          "d",
+          `M 116 106 L ${rLegIK.jx.toFixed(2)} ${rLegIK.jy.toFixed(2)} L ${rLegIK.ex.toFixed(2)} ${rLegIK.ey.toFixed(2)}`
+        );
+      }
+
+      const lShoeTilt = -airArc * 10 - leftFootOpen * 4;
+      const rShoeTilt = airArc * 10 + rightFootOpen * 4;
+
+      if (leftShoeRef.current) {
+        leftShoeRef.current.setAttribute(
+          "transform",
+          `translate(${lLegIK.ex.toFixed(2)}, ${lLegIK.ey.toFixed(2)}) rotate(${lShoeTilt.toFixed(2)})`
+        );
+      }
+      if (rightShoeRef.current) {
+        rightShoeRef.current.setAttribute(
+          "transform",
+          `translate(${rLegIK.ex.toFixed(2)}, ${rLegIK.ey.toFixed(2)}) rotate(${rShoeTilt.toFixed(2)})`
+        );
+      }
+    };
+
+    // Render initial resting pose immediately (standing straight, feet together, hands at thighs)
+    applyPose(phaseRef.current, 0);
+
+    if (!isPlaying) {
+      lastTimeRef.current = null;
+      return;
+    }
+
+    const cycleDuration = isLowImpact ? 2.2 : 1.15;
+
+    const tick = (now: number) => {
+      if (lastTimeRef.current === null) {
+        lastTimeRef.current = now;
+      }
+      const dt = Math.min((now - lastTimeRef.current) / 1000, 0.05);
+      lastTimeRef.current = now;
+
+      phaseRef.current = (phaseRef.current + dt / cycleDuration) % 1;
+      applyPose(phaseRef.current, dt);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPlaying, isLowImpact]);
+
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center py-1">
       <svg
@@ -769,47 +1052,87 @@ function JumpingJackPose({ isPlaying, isLowImpact }: { isPlaying: boolean; isLow
         className="w-full h-48 sm:h-56 filter drop-shadow-xs"
       >
         <AvatarDefs />
-        <ellipse cx="110" cy="200" rx="48" ry="7" fill="#CBD5E1" opacity="0.6" />
 
-        <g
-          style={{
-            animation: isPlaying ? "dy-jumping-jack-cycle 1.1s ease-in-out infinite" : "none",
-            transformOrigin: "110px 120px",
-          }}
-        >
+        {/* Dynamic Ground Shadow */}
+        <ellipse ref={shadowRef} cx="110" cy="199" rx="24" ry="6.5" fill="#CBD5E1" opacity="0.62" />
+
+        {/* Articulated Athlete Character */}
+        <g ref={bodyGroupRef}>
+          {/* Clap Spark Effect Overhead */}
+          <g ref={clapBurstRef} opacity="0">
+            <line x1="0" y1="-4" x2="0" y2="-11" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
+            <line x1="-8" y1="-1" x2="-13" y2="-6" stroke="#FB7185" strokeWidth="2" strokeLinecap="round" />
+            <line x1="8" y1="-1" x2="13" y2="-6" stroke="#FB7185" strokeWidth="2" strokeLinecap="round" />
+          </g>
+
+          {/* Legs (behind torso/waistband) */}
+          <path
+            ref={leftLegRef}
+            d="M 104 106 L 103 149 L 104 190"
+            fill="none"
+            stroke="url(#leggingsGrad)"
+            strokeWidth="10"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            ref={rightLegRef}
+            d="M 116 106 L 117 149 L 116 190"
+            fill="none"
+            stroke="url(#leggingsGrad)"
+            strokeWidth="10"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+
+          {/* Athletic Sneakers (Pink upper + White sole) */}
+          <g ref={leftShoeRef} transform="translate(104, 190)">
+            <rect x="-11" y="0" width="16" height="6" rx="3" fill="#F43F5E" />
+            <rect x="-11" y="4.5" width="16" height="2" rx="1" fill="#FFFFFF" />
+          </g>
+          <g ref={rightShoeRef} transform="translate(116, 190)">
+            <rect x="-5" y="0" width="16" height="6" rx="3" fill="#F43F5E" />
+            <rect x="-5" y="4.5" width="16" height="2" rx="1" fill="#FFFFFF" />
+          </g>
+
+          {/* Neck */}
+          <rect x="106" y="57" width="8" height="11" rx="4" fill="url(#skinGrad)" />
+
+          {/* Torso, Sports Bra & Waistband */}
+          <rect x="100" y="66" width="20" height="42" rx="8" fill="url(#skinGrad)" />
+          <rect x="100" y="67" width="20" height="23" rx="6" fill="url(#braGrad)" />
+          <rect x="100" y="98" width="20" height="5" rx="2.5" fill="#FB7185" />
+
           {/* Head & Ponytail */}
-          <circle cx="110" cy="46" r="12" fill="url(#skinGrad)" />
-          <path d="M 99 44 C 99 32, 121 32, 121 44 Z" fill="url(#hairGrad)" />
-          <path d="M 112 34 C 122 34, 130 42, 128 54 Z" fill="url(#hairGrad)" />
-
-          {/* Torso & Sports Bra */}
-          <rect x="100" y="66" width="20" height="40" rx="8" fill="url(#skinGrad)" />
-          <rect x="101" y="68" width="18" height="24" rx="6" fill="url(#braGrad)" />
-          <rect x="101" y="98" width="18" height="4" rx="2" fill="#FB7185" />
-
-          {/* Arms Sweeping Wide Overhead */}
+          <circle cx="110" cy="48" r="12" fill="url(#skinGrad)" />
+          <path d="M 99 46 C 99 34, 121 34, 121 46 Z" fill="url(#hairGrad)" />
           <path
-            d="M 101 72 Q 62 52 50 30"
-            fill="none"
-            stroke="url(#skinGrad)"
-            strokeWidth="8"
-            strokeLinecap="round"
-          />
-          <path
-            d="M 119 72 Q 158 52 170 30"
-            fill="none"
-            stroke="url(#skinGrad)"
-            strokeWidth="8"
-            strokeLinecap="round"
+            ref={ponytailRef}
+            d="M 113 36 C 123 36, 131 44, 128 56 C 123 51, 118 44, 113 36 Z"
+            fill="url(#hairGrad)"
           />
 
-          {/* Legs Opening Wide */}
-          <line x1="104" y1="106" x2={isLowImpact ? "85" : "70"} y2="194" stroke="url(#leggingsGrad)" strokeWidth="10" strokeLinecap="round" />
-          <line x1="116" y1="106" x2={isLowImpact ? "135" : "150"} y2="194" stroke="url(#leggingsGrad)" strokeWidth="10" strokeLinecap="round" />
-
-          {/* Shoes */}
-          <rect x={isLowImpact ? "75" : "60"} y="190" width="18" height="6" rx="3" fill="#F43F5E" />
-          <rect x={isLowImpact ? "127" : "142"} y="190" width="18" height="6" rx="3" fill="#F43F5E" />
+          {/* Articulated Arms & Hands */}
+          <path
+            ref={leftArmRef}
+            d="M 99 71 L 94 94 L 94 113"
+            fill="none"
+            stroke="url(#skinGrad)"
+            strokeWidth="7.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            ref={rightArmRef}
+            d="M 121 71 L 126 94 L 126 113"
+            fill="none"
+            stroke="url(#skinGrad)"
+            strokeWidth="7.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle ref={leftHandRef} cx="94" cy="113" r="4" fill="url(#skinGrad)" />
+          <circle ref={rightHandRef} cx="126" cy="113" r="4" fill="url(#skinGrad)" />
         </g>
       </svg>
       <span className="text-[11px] font-bold text-amber-500 tracking-wider uppercase mt-1">
