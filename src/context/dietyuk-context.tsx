@@ -189,6 +189,30 @@ function clearIsOnboardingCompleted(): void {
   }
 }
 
+function clearAllDietYukLocalStorage(userId?: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const keysToRemove = [
+      ONBOARDING_COMPLETED_KEY,
+      "dietyuk_completed_workout_days",
+      "dietyuk_groceries",
+      "dietyuk_meal_swaps",
+      "dietyuk_if_timer",
+    ];
+    if (userId) {
+      keysToRemove.push(`${ONBOARDING_COMPLETED_KEY}_${userId}`);
+    }
+    for (let i = window.localStorage.length - 1; i >= 0; i--) {
+      const k = window.localStorage.key(i);
+      if (k && (k.startsWith("dietyuk_") || keysToRemove.includes(k))) {
+        window.localStorage.removeItem(k);
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
 const DietYukContext = createContext<DietYukContextValue | null>(null);
 
 export function DietYukProvider({ children }: { children: ReactNode }) {
@@ -542,11 +566,14 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
   const deleteUserAccount = useCallback(async () => {
     const res = await deleteAccountInSupabase();
     if (res.ok) {
+      clearAllDietYukLocalStorage(authUser?.id || db.user.id);
       setAuthUser(null);
+      setLeaderboard([]);
+      setLastServerSyncAt(null);
       setDb(createDefaultState({ onboardingCompleted: false }));
     }
     return res;
-  }, []);
+  }, [authUser?.id, db.user.id]);
 
   const reopenOnboarding = useCallback(() => {
     updateDb((prev) => ({
@@ -555,9 +582,13 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     }));
   }, [updateDb]);
 
-  const resetAllDemoData = useCallback((onboardingCompleted = true) => {
-    setDb(createDefaultState({ onboardingCompleted }));
-  }, []);
+  const resetAllDemoData = useCallback(
+    (onboardingCompleted = true) => {
+      clearAllDietYukLocalStorage(authUser?.id || db.user.id);
+      setDb(createDefaultState({ onboardingCompleted }));
+    },
+    [authUser?.id, db.user.id],
+  );
 
   const selectYukiePersona = useCallback((persona: YukiePersonaId) => {
     setDb((prev) => {

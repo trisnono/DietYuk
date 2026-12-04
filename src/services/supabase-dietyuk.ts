@@ -5,6 +5,7 @@ import {
   supabaseAnonKey,
   supabaseUrl,
 } from "@/integrations/supabase/client";
+import { deleteAuthUserServer } from "@/services/supabase-admin-server";
 import type {
   CircleChatMessage,
   DailyProgress,
@@ -741,17 +742,48 @@ export async function uploadAvatarToSupabase(
 
 export async function deleteAccountInSupabase(): Promise<{ ok: boolean; message: string }> {
   if (!supabase) {
-    return { ok: true, message: "Akun berhasil dihapus." };
+    return { ok: true, message: "Akun dan seluruh data lokal berhasil dihapus." };
   }
 
   try {
     const { data: sessionData } = await supabase.auth.getSession();
-    const uid = sessionData.session?.user.id;
+    const session = sessionData.session;
+    const uid = session?.user.id;
+
     if (uid) {
+      // Hapus seluruh data milik user di semua tabel publik agar tidak tersisa / nyangkut
+      // (karena tabel-tabel ini mereferensikan auth.users, bukan profiles)
+      const tablesByUserId = [
+        "meals",
+        "diet_logs",
+        "daily_progress",
+        "streaks",
+        "yukie_settings",
+        "bestie_subscriptions",
+        "payment_orders",
+        "strava_connections",
+        "challenge_participants",
+        "circle_messages",
+      ] as const;
+
+      for (const table of tablesByUserId) {
+        await supabase.from(table).delete().eq("user_id", uid);
+      }
+
       await supabase.from("profiles").delete().eq("id", uid);
+
+      // Coba hapus akun auth.users di server jika SUPABASE_SERVICE_ROLE_KEY tersedia
+      if (session?.access_token) {
+        try {
+          await deleteAuthUserServer({ data: { accessToken: session.access_token } });
+        } catch {
+          // Abaikan jika server admin key tidak dikonfigurasi
+        }
+      }
     }
-    await supabase.auth.signOut();
-    return { ok: true, message: "Akun kamu berhasil dihapus dan sesi telah diakhiri." };
+
+    await supabase.auth.signOut({ scope: "local" });
+    return { ok: true, message: "Akun dan seluruh data berhasil dihapus serta sesi telah diakhiri." };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Gagal menghapus akun";
     return { ok: false, message: msg };

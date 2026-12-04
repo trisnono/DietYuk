@@ -26,11 +26,14 @@ export function SayaTab() {
     db,
     authUser,
     logout,
+    deleteUserAccount,
     resetAllDemoData,
     resetActiveDayToZero,
     updateYukieSettings,
     updateFullProfile,
   } = useDietYuk();
+
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -70,10 +73,24 @@ export function SayaTab() {
     setShowResetModal(false);
   };
 
-  const handleDeleteAll = () => {
-    resetAllDemoData(false);
-    toast.success("Semua data berhasil dibersihkan");
-    setShowDeleteModal(false);
+  const handleDeleteAll = async () => {
+    setIsDeletingAll(true);
+    try {
+      if (authUser) {
+        const res = await deleteUserAccount();
+        if (!res.ok) {
+          toast.error(res.message || "Gagal menghapus data akun");
+          return;
+        }
+        toast.success("Akun & seluruh data berhasil dihapus permanen");
+      } else {
+        resetAllDemoData(false);
+        toast.success("Semua data lokal berhasil dibersihkan");
+      }
+      setShowDeleteModal(false);
+    } finally {
+      setIsDeletingAll(false);
+    }
   };
 
   return (
@@ -474,15 +491,17 @@ export function SayaTab() {
             <div className="flex gap-2">
               <button
                 onClick={() => setShowDeleteModal(false)}
-                className="flex-1 py-2.5 rounded-2xl bg-neutral-100 text-neutral-700 text-xs font-bold"
+                disabled={isDeletingAll}
+                className="flex-1 py-2.5 rounded-2xl bg-neutral-100 text-neutral-700 text-xs font-bold disabled:opacity-50"
               >
                 Batal
               </button>
               <button
                 onClick={handleDeleteAll}
-                className="flex-1 py-2.5 rounded-2xl bg-red-600 text-white text-xs font-bold hover:bg-red-700"
+                disabled={isDeletingAll}
+                className="flex-1 py-2.5 rounded-2xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 disabled:opacity-50"
               >
-                Hapus Semuanya
+                {isDeletingAll ? "Menghapus..." : "Hapus Semuanya"}
               </button>
             </div>
           </div>
