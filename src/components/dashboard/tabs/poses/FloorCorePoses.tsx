@@ -1,15 +1,20 @@
 import React, { useRef } from "react";
 import {
   AvatarDefs,
-  easeInOutCubic,
   easeInOutSine,
+  easeOrganic,
+  forwardPoint,
+  holdCycle,
   lerp,
+  limbPath,
+  rotateAround,
+  solveTwoBoneIK,
   solveTwoBoneIKVertical,
   usePhaseAnimation,
 } from "./poseUtils";
 
 // =============================================================================
-// 1. PLANK HOLD & PLANK HIP DIPS
+// 1. PLANK HOLD & PLANK HIP DIPS (Anchored Forearms + Anchored Toes/Knees)
 // =============================================================================
 export function PlankPose({
   isPlaying,
@@ -20,45 +25,81 @@ export function PlankPose({
   isDips?: boolean;
   isLowImpact?: boolean;
 }) {
-  const bodyRef = useRef<SVGGElement>(null);
   const torsoSkinRef = useRef<SVGPathElement>(null);
   const torsoBraRef = useRef<SVGPathElement>(null);
   const waistbandRef = useRef<SVGRectElement>(null);
-  const legPathRef = useRef<SVGPathElement>(null);
+  const backLegRef = useRef<SVGPathElement>(null);
+  const frontLegRef = useRef<SVGPathElement>(null);
+  const headRef = useRef<SVGGElement>(null);
   const breathLineRef = useRef<SVGPathElement>(null);
+  const shadowRef = useRef<SVGEllipseElement>(null);
 
-  usePhaseAnimation(isPlaying, isDips ? 2.4 : 3.0, (p) => {
+  usePhaseAnimation(isPlaying, isDips ? 2.6 : 3.2, (p) => {
     const theta = p * Math.PI * 2;
     if (isDips) {
-      // Smooth side-to-side hip dip while shoulders & toes stay anchored on mat!
-      const dip = Math.sin(theta); // -1 (left) .. 0 (center) .. +1 (right)
-      const hipY = 120 + Math.abs(dip) * 18; // dips down toward mat (138)
-      const hipX = 142 + dip * 5;
+      // Smooth hip dip left <-> right with brief peak pause; shoulders & toes stay 100% anchored!
+      const raw = Math.sin(theta);
+      const dip = Math.sign(raw) * easeOrganic(Math.abs(raw));
+      const hipY = 120 + Math.abs(dip) * 17;
+      const hipX = 142 + dip * 4;
       const twistRot = dip * 14;
 
       torsoSkinRef.current?.setAttribute(
         "d",
-        `M 78 110 Q 110 ${(114 + Math.abs(dip) * 14).toFixed(2)} ${hipX.toFixed(2)} ${hipY.toFixed(2)}`
+        `M 78 110 Q 110 ${(114 + Math.abs(dip) * 13).toFixed(2)} ${hipX.toFixed(2)} ${hipY.toFixed(2)}`,
       );
       torsoBraRef.current?.setAttribute(
         "d",
-        `M 78 110 Q 94 ${(112 + Math.abs(dip) * 7).toFixed(2)} 110 ${(115 + Math.abs(dip) * 10).toFixed(2)}`
+        `M 78 110 Q 94 ${(112 + Math.abs(dip) * 6.5).toFixed(2)} 110 ${(115 + Math.abs(dip) * 9.5).toFixed(2)}`,
       );
       waistbandRef.current?.setAttribute(
         "transform",
-        `translate(${hipX.toFixed(2)}, ${hipY.toFixed(2)}) rotate(${(9 + twistRot).toFixed(2)})`
+        `translate(${hipX.toFixed(2)}, ${hipY.toFixed(2)}) rotate(${(9 + twistRot).toFixed(2)})`,
       );
-      legPathRef.current?.setAttribute(
+      backLegRef.current?.setAttribute(
         "d",
-        `M ${hipX.toFixed(2)} ${hipY.toFixed(2)} Q 184 ${(131 + Math.abs(dip) * 8).toFixed(2)} 224 142`
+        `M ${(hipX - 2).toFixed(2)} ${(hipY - 1).toFixed(2)} Q 182 ${(129 + Math.abs(dip) * 7).toFixed(2)} 220 140`,
       );
+      frontLegRef.current?.setAttribute(
+        "d",
+        `M ${hipX.toFixed(2)} ${hipY.toFixed(2)} Q 184 ${(131 + Math.abs(dip) * 8).toFixed(2)} 224 142`,
+      );
+      headRef.current?.setAttribute(
+        "transform",
+        `translate(66, ${(96 + Math.abs(dip) * 1.2).toFixed(2)}) rotate(${(dip * 2.5).toFixed(2)})`,
+      );
+      if (shadowRef.current) {
+        shadowRef.current.setAttribute("cx", (148 + dip * 3).toFixed(2));
+        shadowRef.current.setAttribute("rx", (78 + Math.abs(dip) * 8).toFixed(2));
+        shadowRef.current.setAttribute("opacity", (0.82 + Math.abs(dip) * 0.14).toFixed(2));
+      }
     } else {
-      // Plank Hold: subtle core-bracing breath & micro-stabilization
+      // Plank Hold: Forearms, shoulders & toes/knees stay locked; subtle core-brace ribcage breath
       const brace = Math.sin(theta);
-      const y = brace * 1.4;
-      bodyRef.current?.setAttribute("transform", `translate(0, ${y.toFixed(2)})`);
+      const midLift = brace * 1.3;
+      const hipY = isLowImpact ? 121 : 119;
+
+      torsoSkinRef.current?.setAttribute(
+        "d",
+        `M 76 110 Q 109 ${(114 - midLift).toFixed(2)} 142 ${hipY}`,
+      );
+      torsoBraRef.current?.setAttribute(
+        "d",
+        `M 76 110 Q 93 ${(112 - midLift * 0.6).toFixed(2)} 110 ${(114.5 - midLift * 0.9).toFixed(2)}`,
+      );
+      headRef.current?.setAttribute("transform", `translate(66, ${(95 - brace * 0.4).toFixed(2)})`);
       if (breathLineRef.current) {
-        breathLineRef.current.setAttribute("opacity", (0.35 + 0.35 * (0.5 + 0.5 * brace)).toFixed(2));
+        breathLineRef.current.setAttribute(
+          "d",
+          `M 116 ${(127 - midLift).toFixed(2)} Q 130 ${(131 - midLift).toFixed(2)} 144 ${(127 - midLift * 0.5).toFixed(2)}`,
+        );
+        breathLineRef.current.setAttribute(
+          "opacity",
+          (0.35 + 0.35 * (0.5 + 0.5 * brace)).toFixed(2),
+        );
+      }
+      if (shadowRef.current) {
+        shadowRef.current.setAttribute("rx", (76 + brace * 2).toFixed(2));
       }
     }
   });
@@ -66,29 +107,102 @@ export function PlankPose({
   if (isDips) {
     return (
       <div className="relative w-full h-full flex flex-col items-center justify-center py-1">
-        <svg viewBox="0 0 280 180" className="w-full h-48 sm:h-56 filter drop-shadow-xs">
+        <svg
+          viewBox="0 0 280 180"
+          preserveAspectRatio="xMidYMid meet"
+          className="w-full flex-1 min-h-0 max-h-52 sm:max-h-60 filter drop-shadow-xs"
+        >
           <AvatarDefs />
           <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
-          {/* Anchored Forearms on Mat (Elbows directly under shoulders) */}
-          <path d="M 74 112 L 74 144 L 98 144" fill="none" stroke="url(#skinShadowGrad)" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M 78 112 L 78 144 L 102 144" fill="none" stroke="url(#skinGrad)" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" />
+          <ellipse
+            ref={shadowRef}
+            cx="148"
+            cy="146.5"
+            rx="78"
+            ry="4"
+            fill="url(#matShadowGrad)"
+            opacity="0.85"
+          />
 
-          {/* Legs Anchored at Toes, Flexing at Hips */}
-          <path ref={legPathRef} d="M 142 120 Q 184 131 224 142" fill="none" stroke="url(#leggingsGrad)" strokeWidth="11" strokeLinecap="round" />
+          {/* Far & Near Forearms Anchored on Mat */}
+          <path
+            d="M 74 110 L 73 142.5 L 98 142.5"
+            fill="none"
+            stroke="url(#skinShadowGrad)"
+            strokeWidth="7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="98" cy="142.5" r="3.4" fill="url(#skinShadowGrad)" />
+          <path
+            d="M 78 110 L 79 142.5 L 103 142.5"
+            fill="none"
+            stroke="url(#skinGrad)"
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="103" cy="142.5" r="3.6" fill="url(#skinGrad)" />
+
+          {/* Back & Front Legs Anchored at Toes */}
+          <path
+            ref={backLegRef}
+            d="M 140 119 Q 182 129 220 140"
+            fill="none"
+            stroke="url(#leggingsBackGrad)"
+            strokeWidth="9.5"
+            strokeLinecap="round"
+          />
+          <g transform="translate(220, 140) rotate(-65)">
+            <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#E11D48" />
+            <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#F1F5F9" />
+          </g>
+          <path
+            ref={frontLegRef}
+            d="M 142 120 Q 184 131 224 142"
+            fill="none"
+            stroke="url(#leggingsGrad)"
+            strokeWidth="11"
+            strokeLinecap="round"
+          />
           <g transform="translate(224, 142) rotate(-65)">
             <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
             <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
           </g>
 
-          {/* Torso Anchored at Shoulders, Dipping at Hips */}
-          <path ref={torsoSkinRef} d="M 78 110 Q 110 114 142 120" fill="none" stroke="url(#skinGrad)" strokeWidth="18" strokeLinecap="round" />
-          <path ref={torsoBraRef} d="M 78 110 Q 94 112 110 115" fill="none" stroke="url(#braGrad)" strokeWidth="18" strokeLinecap="round" />
-          <rect ref={waistbandRef} x="-4" y="-9.5" width="7" height="19" rx="3" fill="#FB7185" transform="translate(142, 120) rotate(9)" />
+          {/* Torso & Waistband */}
+          <path
+            ref={torsoSkinRef}
+            d="M 78 110 Q 110 114 142 120"
+            fill="none"
+            stroke="url(#skinGrad)"
+            strokeWidth="18"
+            strokeLinecap="round"
+          />
+          <path
+            ref={torsoBraRef}
+            d="M 78 110 Q 94 112 110 115"
+            fill="none"
+            stroke="url(#braGrad)"
+            strokeWidth="18"
+            strokeLinecap="round"
+          />
+          <rect
+            ref={waistbandRef}
+            x="-4"
+            y="-9"
+            width="7"
+            height="18"
+            rx="3"
+            fill="#FB7185"
+            transform="translate(142, 120) rotate(9)"
+          />
 
-          {/* Head */}
-          <circle cx="66" cy="96" r="11" fill="url(#skinGrad)" />
-          <path d="M 56 94 C 56 83, 76 83, 76 94 Z" fill="url(#hairGrad)" />
-          <path d="M 68 85 C 78 83, 84 89, 82 99 Z" fill="url(#hairGrad)" />
+          <g ref={headRef} transform="translate(66, 96)">
+            <circle cx="0" cy="0" r="11" fill="url(#skinGrad)" />
+            <path d="M -10 -2 C -10 -12, 10 -12, 10 -2 Z" fill="url(#hairGrad)" />
+            <path d="M 2 -11 C 12 -13, 18 -7, 16 3 Z" fill="url(#hairGrad)" />
+          </g>
         </svg>
         <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
           Turunkan Pinggul ke Kanan & Kiri Bergantian
@@ -99,54 +213,156 @@ export function PlankPose({
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center py-1">
-      <svg viewBox="0 0 280 180" className="w-full h-48 sm:h-56 filter drop-shadow-xs">
+      <svg
+        viewBox="0 0 280 180"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full flex-1 min-h-0 max-h-52 sm:max-h-60 filter drop-shadow-xs"
+      >
         <AvatarDefs />
         <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
-        {/* Forearms on Mat (Elbows directly under shoulders) */}
-        <path d="M 76 112 L 76 144 L 100 144" fill="none" stroke="url(#skinGrad)" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round" />
-        <g ref={bodyRef}>
-          {isLowImpact ? (
-            <>
-              {/* Knee Plank: straight line from shoulders to knees, calves lifted */}
-              <path d="M 142 122 L 188 142 L 204 128" fill="none" stroke="url(#leggingsGrad)" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
-              <g transform="translate(204, 128) rotate(-35)">
-                <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#F43F5E" />
-                <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#FFFFFF" />
-              </g>
-            </>
-          ) : (
-            <>
-              {/* Full Plank: straight line from shoulders -> hips -> knees -> ankles on toes */}
-              <path d="M 142 119 L 184 131 L 224 142" fill="none" stroke="url(#leggingsGrad)" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
-              <g transform="translate(224, 142) rotate(-65)">
-                <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
-                <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
-              </g>
-            </>
-          )}
-          {/* Torso */}
-          <g transform="translate(76, 108) rotate(9)">
-            <rect x="0" y="-8" width="68" height="19" rx="9" fill="url(#skinGrad)" />
-            <rect x="2" y="-8" width="34" height="19" rx="7" fill="url(#braGrad)" />
-            <rect x="62" y="-8" width="6" height="19" rx="3" fill="#FB7185" />
-          </g>
-          {/* Head & Ponytail */}
-          <circle cx="66" cy="95" r="11" fill="url(#skinGrad)" />
-          <path d="M 56 93 C 56 82, 76 82, 76 93 Z" fill="url(#hairGrad)" />
-          <path d="M 68 84 C 78 82, 84 88, 82 98 Z" fill="url(#hairGrad)" />
-          {/* Core engagement line indicator */}
-          <path ref={breathLineRef} d="M 118 128 Q 132 132 146 128" fill="none" stroke="#6366F1" strokeWidth="2" strokeLinecap="round" strokeDasharray="3 3" opacity="0.5" />
+        <ellipse
+          ref={shadowRef}
+          cx="148"
+          cy="146.5"
+          rx="76"
+          ry="4"
+          fill="url(#matShadowGrad)"
+          opacity="0.85"
+        />
+
+        {/* Far & Near Forearms Anchored on Mat */}
+        <path
+          d="M 73 110 L 72 142.5 L 96 142.5"
+          fill="none"
+          stroke="url(#skinShadowGrad)"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="96" cy="142.5" r="3.4" fill="url(#skinShadowGrad)" />
+        <path
+          d="M 76 110 L 77 142.5 L 101 142.5"
+          fill="none"
+          stroke="url(#skinGrad)"
+          strokeWidth="8.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="101" cy="142.5" r="3.6" fill="url(#skinGrad)" />
+
+        {isLowImpact ? (
+          <>
+            {/* Knee Plank: both knees pinned on mat (y=141), calves lifted */}
+            <path
+              d="M 140 120 L 183 141 L 200 127"
+              fill="none"
+              stroke="url(#leggingsBackGrad)"
+              strokeWidth="9.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <g transform="translate(200, 127) rotate(-35)">
+              <rect x="-4" y="-3" width="13" height="6" rx="3" fill="#E11D48" />
+              <rect x="-4" y="1.5" width="13" height="2" rx="1" fill="#F1F5F9" />
+            </g>
+            <path
+              d="M 142 121 L 187 141 L 204 127"
+              fill="none"
+              stroke="url(#leggingsGrad)"
+              strokeWidth="11"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <g transform="translate(204, 127) rotate(-35)">
+              <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#F43F5E" />
+              <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#FFFFFF" />
+            </g>
+          </>
+        ) : (
+          <>
+            {/* Full Plank: both legs & toes pinned on mat */}
+            <path
+              d="M 140 118 L 181 130 L 220 140"
+              fill="none"
+              stroke="url(#leggingsBackGrad)"
+              strokeWidth="9.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <g transform="translate(220, 140) rotate(-65)">
+              <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#E11D48" />
+              <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#F1F5F9" />
+            </g>
+            <path
+              d="M 142 119 L 184 131 L 224 142"
+              fill="none"
+              stroke="url(#leggingsGrad)"
+              strokeWidth="11"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <g transform="translate(224, 142) rotate(-65)">
+              <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
+              <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
+            </g>
+          </>
+        )}
+
+        {/* Breathing Torso anchored at shoulder (76,110) and hip (142, 119/121) */}
+        <path
+          ref={torsoSkinRef}
+          d={`M 76 110 Q 109 114 142 ${isLowImpact ? 121 : 119}`}
+          fill="none"
+          stroke="url(#skinGrad)"
+          strokeWidth="18"
+          strokeLinecap="round"
+        />
+        <path
+          ref={torsoBraRef}
+          d="M 76 110 Q 93 112 110 114.5"
+          fill="none"
+          stroke="url(#braGrad)"
+          strokeWidth="18"
+          strokeLinecap="round"
+        />
+        <rect
+          x="-4"
+          y="-9"
+          width="6"
+          height="18"
+          rx="3"
+          fill="#FB7185"
+          transform={`translate(142, ${isLowImpact ? 121 : 119}) rotate(9)`}
+        />
+
+        <g ref={headRef} transform="translate(66, 95)">
+          <circle cx="0" cy="0" r="11" fill="url(#skinGrad)" />
+          <path d="M -10 -2 C -10 -12, 10 -12, 10 -2 Z" fill="url(#hairGrad)" />
+          <path d="M 2 -11 C 12 -13, 18 -7, 16 3 Z" fill="url(#hairGrad)" />
         </g>
+
+        <path
+          ref={breathLineRef}
+          d="M 116 127 Q 130 131 144 127"
+          fill="none"
+          stroke="#6366F1"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray="3 3"
+          opacity="0.5"
+        />
       </svg>
       <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
-        {isLowImpact ? "Knee Plank • Tumpuan Lutut di Matras" : "Kencangkan Perut • Tubuh Lurus Satu Garis"}
+        {isLowImpact
+          ? "Knee Plank • Tumpuan Lutut di Matras"
+          : "Kencangkan Perut • Tubuh Lurus Satu Garis"}
       </span>
     </div>
   );
 }
 
 // =============================================================================
-// 2. MOUNTAIN CLIMBERS
+// 2. MOUNTAIN CLIMBERS (Visible Both Arms w/ Hands + Connected Shoulders)
 // =============================================================================
 export function MountainClimberPose({
   isPlaying,
@@ -156,57 +372,109 @@ export function MountainClimberPose({
   isLowImpact?: boolean;
 }) {
   const torsoRef = useRef<SVGGElement>(null);
+  const backArmRef = useRef<SVGPathElement>(null);
+  const frontArmRef = useRef<SVGPathElement>(null);
   const frontLegRef = useRef<SVGPathElement>(null);
   const backLegRef = useRef<SVGPathElement>(null);
   const frontShoeRef = useRef<SVGGElement>(null);
   const backShoeRef = useRef<SVGGElement>(null);
+  const shadowRef = useRef<SVGEllipseElement>(null);
 
-  usePhaseAnimation(isPlaying, isLowImpact ? 1.5 : 0.78, (p) => {
+  usePhaseAnimation(isPlaying, isLowImpact ? 1.6 : 0.78, (p) => {
     const theta = p * Math.PI * 2;
-    const drive = Math.sin(theta); // +1 front knee in, -1 back knee in
-    const fPull = 0.5 + 0.5 * drive; // 0..1
-    const bPull = 0.5 - 0.5 * drive; // 1..0
+    const drive = Math.sin(theta);
+    const fPull = 0.5 + 0.5 * drive;
+    const bPull = 0.5 - 0.5 * drive;
 
-    const hipBob = -Math.abs(drive) * 2.5;
+    const hipBob = -Math.abs(drive) * 2.2;
     torsoRef.current?.setAttribute("transform", `translate(0, ${hipBob.toFixed(2)})`);
+
+    // Arms stay pinned to mat hands (80, 142.5) and (85, 142.5) AND locked to moving shoulders!
+    const bShY = 96 + hipBob;
+    const fShY = 96 + hipBob;
+    const bArm = solveTwoBoneIK(81, bShY, 79, 142.5, 24, 24, true);
+    const fArm = solveTwoBoneIK(86, fShY, 85, 142.5, 24, 24, false);
+    backArmRef.current?.setAttribute("d", limbPath(81, bShY, bArm.jx, bArm.jy, 79, 142.5));
+    frontArmRef.current?.setAttribute("d", limbPath(86, fShY, fArm.jx, fArm.jy, 85, 142.5));
 
     const hipX = 148;
     const hipY = 114 + hipBob;
 
-    // Front leg: extends from (222, 144) to knee-tuck (112, 134)
+    const tuckArcY = isLowImpact ? 140 : 135;
     const fFootX = lerp(222, 118, easeInOutSine(fPull));
-    const fFootY = lerp(144, 138, Math.sin(fPull * Math.PI * 0.6));
+    const fFootY = lerp(142, tuckArcY, Math.sin(fPull * Math.PI * 0.65));
     const fLeg = solveTwoBoneIKVertical(hipX, hipY, fFootX, fFootY, 39, 38, true);
 
-    // Back leg
     const bFootX = lerp(222, 118, easeInOutSine(bPull));
-    const bFootY = lerp(144, 138, Math.sin(bPull * Math.PI * 0.6));
-    const bLeg = solveTwoBoneIKVertical(hipX, hipY + 2, bFootX, bFootY, 39, 38, true);
+    const bFootY = lerp(142, tuckArcY, Math.sin(bPull * Math.PI * 0.65));
+    const bLeg = solveTwoBoneIKVertical(hipX - 2, hipY + 1, bFootX, bFootY, 39, 38, true);
 
     backLegRef.current?.setAttribute(
       "d",
-      `M ${hipX} ${(hipY + 2).toFixed(2)} L ${bLeg.jx.toFixed(2)} ${bLeg.jy.toFixed(2)} L ${bLeg.ex.toFixed(2)} ${bLeg.ey.toFixed(2)}`
+      limbPath(hipX - 2, hipY + 1, bLeg.jx, bLeg.jy, bLeg.ex, bLeg.ey),
     );
     frontLegRef.current?.setAttribute(
       "d",
-      `M ${hipX} ${hipY.toFixed(2)} L ${fLeg.jx.toFixed(2)} ${fLeg.jy.toFixed(2)} L ${fLeg.ex.toFixed(2)} ${fLeg.ey.toFixed(2)}`
+      limbPath(hipX, hipY, fLeg.jx, fLeg.jy, fLeg.ex, fLeg.ey),
     );
 
-    backShoeRef.current?.setAttribute("transform", `translate(${bLeg.ex.toFixed(2)}, ${bLeg.ey.toFixed(2)}) rotate(-55)`);
-    frontShoeRef.current?.setAttribute("transform", `translate(${fLeg.ex.toFixed(2)}, ${fLeg.ey.toFixed(2)}) rotate(-55)`);
+    backShoeRef.current?.setAttribute(
+      "transform",
+      `translate(${bLeg.ex.toFixed(2)}, ${bLeg.ey.toFixed(2)}) rotate(${lerp(-55, -25, bPull).toFixed(2)})`,
+    );
+    frontShoeRef.current?.setAttribute(
+      "transform",
+      `translate(${fLeg.ex.toFixed(2)}, ${fLeg.ey.toFixed(2)}) rotate(${lerp(-55, -25, fPull).toFixed(2)})`,
+    );
+
+    if (shadowRef.current) {
+      shadowRef.current.setAttribute("cx", (148 - Math.abs(drive) * 8).toFixed(2));
+      shadowRef.current.setAttribute("rx", (74 - Math.abs(drive) * 8).toFixed(2));
+    }
   });
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center py-1">
-      <svg viewBox="0 0 280 180" className="w-full h-48 sm:h-56 filter drop-shadow-xs">
+      <svg
+        viewBox="0 0 280 180"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full flex-1 min-h-0 max-h-52 sm:max-h-60 filter drop-shadow-xs"
+      >
         <AvatarDefs />
         <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
-        {/* High Plank Straight Arms */}
-        <line x1="82" y1="96" x2="78" y2="144" stroke="url(#skinShadowGrad)" strokeWidth="7.5" strokeLinecap="round" />
-        <line x1="86" y1="96" x2="86" y2="144" stroke="url(#skinGrad)" strokeWidth="8" strokeLinecap="round" />
+        <ellipse
+          ref={shadowRef}
+          cx="148"
+          cy="146.5"
+          rx="74"
+          ry="4"
+          fill="url(#matShadowGrad)"
+          opacity="0.85"
+        />
 
-        <path ref={backLegRef} d="M 148 116 L 185 130 L 222 144" fill="none" stroke="url(#leggingsBackGrad)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-        <g ref={backShoeRef} transform="translate(222, 144) rotate(-55)">
+        {/* Back Arm & Hand (non-vertical path, always visible) */}
+        <path
+          ref={backArmRef}
+          d="M 81 96 L 78 120 L 79 142.5"
+          fill="none"
+          stroke="url(#skinShadowGrad)"
+          strokeWidth="7.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="79" cy="142.5" r="3.5" fill="url(#skinShadowGrad)" />
+
+        {/* Back Leg & Shoe */}
+        <path
+          ref={backLegRef}
+          d="M 146 115 L 185 130 L 222 142"
+          fill="none"
+          stroke="url(#leggingsBackGrad)"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g ref={backShoeRef} transform="translate(222, 142) rotate(-55)">
           <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#E11D48" />
           <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#F1F5F9" />
         </g>
@@ -222,11 +490,32 @@ export function MountainClimberPose({
           <path d="M 74 71 C 84 69, 90 75, 88 85 Z" fill="url(#hairGrad)" />
         </g>
 
-        <path ref={frontLegRef} d="M 148 114 L 130 124 L 118 138" fill="none" stroke="url(#leggingsGrad)" strokeWidth="10.5" strokeLinecap="round" strokeLinejoin="round" />
-        <g ref={frontShoeRef} transform="translate(118, 138) rotate(-55)">
+        {/* Front Leg & Shoe */}
+        <path
+          ref={frontLegRef}
+          d="M 148 114 L 130 124 L 118 135"
+          fill="none"
+          stroke="url(#leggingsGrad)"
+          strokeWidth="10.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g ref={frontShoeRef} transform="translate(118, 135) rotate(-25)">
           <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#F43F5E" />
           <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#FFFFFF" />
         </g>
+
+        {/* Front Arm & Hand (articulated path, never collapses to zero-bbox line) */}
+        <path
+          ref={frontArmRef}
+          d="M 86 96 L 87 120 L 85 142.5"
+          fill="none"
+          stroke="url(#skinGrad)"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="85" cy="142.5" r="3.8" fill="url(#skinGrad)" />
       </svg>
       <span className="text-[11px] font-bold text-rose-500 tracking-wider uppercase mt-1">
         {isLowImpact ? "Tarik Lutut Perlahan Satu per Satu" : "Tarik Lutut Cepat ke Arah Dada"}
@@ -236,7 +525,7 @@ export function MountainClimberPose({
 }
 
 // =============================================================================
-// 3. BICYCLE CRUNCHES (Supine Twist + Alternating Knee-to-Elbow)
+// 3. BICYCLE CRUNCHES (Exact Hip Pivot + Alternating Twist Elbow-to-Knee)
 // =============================================================================
 export function BicycleCrunchPose({
   isPlaying,
@@ -246,135 +535,296 @@ export function BicycleCrunchPose({
   isLowImpact?: boolean;
 }) {
   const upperRef = useRef<SVGGElement>(null);
+  const frontArmRef = useRef<SVGPathElement>(null);
+  const backArmRef = useRef<SVGPathElement>(null);
   const frontLegRef = useRef<SVGPathElement>(null);
   const backLegRef = useRef<SVGPathElement>(null);
   const frontShoeRef = useRef<SVGGElement>(null);
   const backShoeRef = useRef<SVGGElement>(null);
+  const shadowRef = useRef<SVGEllipseElement>(null);
 
-  usePhaseAnimation(isPlaying, isLowImpact ? 2.0 : 1.4, (p) => {
+  usePhaseAnimation(isPlaying, isLowImpact ? 2.1 : 1.45, (p) => {
     const theta = p * Math.PI * 2;
     const cycle = Math.sin(theta); // +1 = front knee tucked, -1 = back knee tucked
     const fTuck = 0.5 + 0.5 * cycle;
     const bTuck = 0.5 - 0.5 * cycle;
 
-    // Upper torso crunches slightly toward active knee
-    const crunchRot = Math.abs(cycle) * 10;
-    upperRef.current?.setAttribute("transform", `rotate(${crunchRot.toFixed(2)} 118 134)`);
-
     const hipX = 128;
-    const hipY = 134;
+    const hipY = 136;
 
-    const fFootX = lerp(206, 122, easeInOutSine(fTuck));
-    const fFootY = lerp(isLowImpact ? 142 : 114, 102, Math.sin(fTuck * Math.PI * 0.6));
+    // Upper torso pivots around exact hip (128, 136) so pelvis & back stay grounded
+    const crunchRot = Math.abs(cycle) * 9;
+    upperRef.current?.setAttribute(
+      "transform",
+      `translate(${hipX}, ${hipY}) rotate(${crunchRot.toFixed(2)})`,
+    );
+
+    // Alternating elbow reach toward opposite tucked knee (relative to rotated upperRef)
+    const fElbowReach = bTuck * 10; // Front elbow reaches when BACK knee tucks
+    const bElbowReach = fTuck * 10; // Back elbow reaches when FRONT knee tucks
+    frontArmRef.current?.setAttribute(
+      "d",
+      `M -48 -21 L ${(-30 + fElbowReach).toFixed(2)} ${(-35 + fElbowReach * 0.2).toFixed(2)} L -57 -31`,
+    );
+    backArmRef.current?.setAttribute(
+      "d",
+      `M -48 -23 L ${(-30 + bElbowReach).toFixed(2)} ${(-37 + bElbowReach * 0.2).toFixed(2)} L -57 -33`,
+    );
+
+    const fFootX = lerp(200, 128, easeInOutSine(fTuck));
+    const fFootY = lerp(isLowImpact ? 141 : 118, 108, Math.sin(fTuck * Math.PI * 0.6));
     const fLeg = solveTwoBoneIKVertical(hipX, hipY, fFootX, fFootY, 39, 38, true);
 
-    const bFootX = lerp(206, 122, easeInOutSine(bTuck));
-    const bFootY = lerp(isLowImpact ? 142 : 114, 102, Math.sin(bTuck * Math.PI * 0.6));
-    const bLeg = solveTwoBoneIKVertical(hipX, hipY, bFootX, bFootY, 39, 38, true);
+    const bFootX = lerp(200, 128, easeInOutSine(bTuck));
+    const bFootY = lerp(isLowImpact ? 141 : 118, 108, Math.sin(bTuck * Math.PI * 0.6));
+    const bLeg = solveTwoBoneIKVertical(hipX - 2, hipY, bFootX, bFootY, 39, 38, true);
 
     backLegRef.current?.setAttribute(
       "d",
-      `M ${hipX} ${hipY} L ${bLeg.jx.toFixed(2)} ${bLeg.jy.toFixed(2)} L ${bLeg.ex.toFixed(2)} ${bLeg.ey.toFixed(2)}`
+      limbPath(hipX - 2, hipY, bLeg.jx, bLeg.jy, bLeg.ex, bLeg.ey),
     );
     frontLegRef.current?.setAttribute(
       "d",
-      `M ${hipX} ${hipY} L ${fLeg.jx.toFixed(2)} ${fLeg.jy.toFixed(2)} L ${fLeg.ex.toFixed(2)} ${fLeg.ey.toFixed(2)}`
+      limbPath(hipX, hipY, fLeg.jx, fLeg.jy, fLeg.ex, fLeg.ey),
     );
-    backShoeRef.current?.setAttribute("transform", `translate(${bLeg.ex.toFixed(2)}, ${bLeg.ey.toFixed(2)}) rotate(-20)`);
-    frontShoeRef.current?.setAttribute("transform", `translate(${fLeg.ex.toFixed(2)}, ${fLeg.ey.toFixed(2)}) rotate(-20)`);
+
+    backShoeRef.current?.setAttribute(
+      "transform",
+      `translate(${bLeg.ex.toFixed(2)}, ${bLeg.ey.toFixed(2)}) rotate(-25)`,
+    );
+    frontShoeRef.current?.setAttribute(
+      "transform",
+      `translate(${fLeg.ex.toFixed(2)}, ${fLeg.ey.toFixed(2)}) rotate(-25)`,
+    );
+
+    if (shadowRef.current) {
+      shadowRef.current.setAttribute("rx", (32 + Math.abs(cycle) * 4).toFixed(2));
+    }
   });
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center py-1">
-      <svg viewBox="0 0 280 180" className="w-full h-48 sm:h-56 filter drop-shadow-xs">
+      <svg
+        viewBox="0 0 280 180"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full flex-1 min-h-0 max-h-52 sm:max-h-60 filter drop-shadow-xs"
+      >
         <AvatarDefs />
         <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
-        <path ref={backLegRef} d="M 128 134 L 164 122 L 206 114" fill="none" stroke="url(#leggingsBackGrad)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-        <g ref={backShoeRef} transform="translate(206, 114) rotate(-20)">
+        <ellipse
+          ref={shadowRef}
+          cx="118"
+          cy="146.5"
+          rx="34"
+          ry="4"
+          fill="url(#matShadowGrad)"
+          opacity="0.88"
+        />
+
+        <path
+          ref={backLegRef}
+          d="M 126 136 L 164 124 L 200 118"
+          fill="none"
+          stroke="url(#leggingsBackGrad)"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g ref={backShoeRef} transform="translate(200, 118) rotate(-25)">
           <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#E11D48" />
           <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#F1F5F9" />
         </g>
 
-        <g ref={upperRef}>
-          {/* Supine lifted upper torso */}
-          <g transform="translate(128, 134) rotate(-156)">
+        {/* Upper body pivoted at exact hip (128, 136) */}
+        <g ref={upperRef} transform="translate(128, 136)">
+          <path
+            ref={backArmRef}
+            d="M -48 -23 L -30 -37 L -57 -33"
+            fill="none"
+            stroke="url(#skinShadowGrad)"
+            strokeWidth="6.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <g transform="rotate(-156)">
             <rect x="0" y="-9" width="60" height="19" rx="9" fill="url(#skinGrad)" />
             <rect x="28" y="-9" width="32" height="19" rx="7" fill="url(#braGrad)" />
             <rect x="0" y="-9" width="6" height="19" rx="3" fill="#FB7185" />
           </g>
-          {/* Head & Ponytail */}
-          <circle cx="62" cy="106" r="11" fill="url(#skinGrad)" />
-          <path d="M 52 104 C 52 93, 72 93, 72 104 Z" fill="url(#hairGrad)" />
-          <path d="M 53 108 C 43 112, 38 122, 42 132 Z" fill="url(#hairGrad)" />
-          {/* Fingertips lightly beside head, elbow pointing forward */}
-          <path d="M 78 112 L 96 98 L 69 102" fill="none" stroke="url(#skinGrad)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="-64" cy="-27" r="11" fill="url(#skinGrad)" />
+          <path d="M -74 -29 C -74 -40, -54 -40, -54 -29 Z" fill="url(#hairGrad)" />
+          <path d="M -73 -25 C -83 -21, -88 -11, -84 -1 Z" fill="url(#hairGrad)" />
+          <path
+            ref={frontArmRef}
+            d="M -48 -21 L -30 -35 L -57 -31"
+            fill="none"
+            stroke="url(#skinGrad)"
+            strokeWidth="7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </g>
 
-        <path ref={frontLegRef} d="M 128 134 L 114 108 L 122 102" fill="none" stroke="url(#leggingsGrad)" strokeWidth="10.5" strokeLinecap="round" strokeLinejoin="round" />
-        <g ref={frontShoeRef} transform="translate(122, 102) rotate(-20)">
+        <path
+          ref={frontLegRef}
+          d="M 128 136 L 114 110 L 128 108"
+          fill="none"
+          stroke="url(#leggingsGrad)"
+          strokeWidth="10.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g ref={frontShoeRef} transform="translate(128, 108) rotate(-25)">
           <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
           <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
         </g>
       </svg>
       <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
-        {isLowImpact ? "Turunkan Tumit Bergantian ke Matras" : "Siku Menuju Lutut Berlawanan Secara Ritmis"}
+        {isLowImpact
+          ? "Turunkan Tumit Bergantian ke Matras"
+          : "Siku Menuju Lutut Berlawanan Secara Ritmis"}
       </span>
     </div>
   );
 }
 
 // =============================================================================
-// 4. RUSSIAN TWISTS
+// 4. RUSSIAN TWISTS (Grounded Glutes + Heels + Un-Squashed Head + Shoulder Twist)
 // =============================================================================
 export function RussianTwistPose({ isPlaying }: { isPlaying: boolean }) {
-  const upperRef = useRef<SVGGElement>(null);
-  const handsRef = useRef<SVGGElement>(null);
+  const chestRef = useRef<SVGGElement>(null);
+  const headRef = useRef<SVGGElement>(null);
+  const leftArmRef = useRef<SVGPathElement>(null);
+  const rightArmRef = useRef<SVGPathElement>(null);
+  const handsRef = useRef<SVGCircleElement>(null);
+  const shadowRef = useRef<SVGEllipseElement>(null);
 
-  usePhaseAnimation(isPlaying, 1.8, (p) => {
-    const theta = p * Math.PI * 2;
-    const twist = Math.sin(theta); // -1..1
-    const rot = twist * 14;
-    const shiftX = twist * 14;
-    const dropY = Math.abs(twist) * 3;
+  usePhaseAnimation(isPlaying, 2.0, (p) => {
+    const raw = Math.sin(p * Math.PI * 2);
+    const twist = Math.sign(raw) * easeOrganic(Math.abs(raw)); // smooth hold at peaks
 
-    upperRef.current?.setAttribute(
+    // Spine leans steadily back from anchored glutes (112, 137); only upper ribcage twists!
+    const chestScaleX = 1 - Math.abs(twist) * 0.14;
+    const shoulderRot = twist * 5;
+
+    chestRef.current?.setAttribute(
       "transform",
-      `translate(112, 134) rotate(${rot.toFixed(2)}) scale(${(1 - Math.abs(twist) * 0.1).toFixed(3)}, 1) translate(-112, -134)`
+      `translate(112, 137) rotate(${(-32 + shoulderRot).toFixed(2)}) scale(${chestScaleX.toFixed(3)}, 1)`,
     );
-    handsRef.current?.setAttribute(
+
+    headRef.current?.setAttribute(
       "transform",
-      `translate(${shiftX.toFixed(2)}, ${dropY.toFixed(2)})`
+      `translate(${(84 + twist * 2).toFixed(2)}, 76) rotate(${(twist * 10).toFixed(2)})`,
     );
+
+    // Shoulder world anchor ~ (93, 96)
+    const shX = 93 + twist * 2;
+    const shY = 96 + Math.abs(twist) * 1.5;
+    const handX = 126 + twist * 14;
+    const handY = 100 + Math.abs(twist) * 4;
+
+    const lArm = solveTwoBoneIKVertical(shX - 3, shY - 1, handX, handY, 22, 22, false);
+    const rArm = solveTwoBoneIKVertical(shX + 2, shY + 1, handX, handY, 22, 22, false);
+
+    leftArmRef.current?.setAttribute(
+      "d",
+      limbPath(shX - 3, shY - 1, lArm.jx, lArm.jy, lArm.ex, lArm.ey),
+    );
+    rightArmRef.current?.setAttribute(
+      "d",
+      limbPath(shX + 2, shY + 1, rArm.jx, rArm.jy, rArm.ex, rArm.ey),
+    );
+    handsRef.current?.setAttribute("cx", rArm.ex.toFixed(2));
+    handsRef.current?.setAttribute("cy", rArm.ey.toFixed(2));
+
+    if (shadowRef.current) {
+      shadowRef.current.setAttribute("cx", (142 + twist * 3).toFixed(2));
+      shadowRef.current.setAttribute("rx", (46 + Math.abs(twist) * 4).toFixed(2));
+    }
   });
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center py-1">
-      <svg viewBox="0 0 280 180" className="w-full h-48 sm:h-56 filter drop-shadow-xs">
+      <svg
+        viewBox="0 0 280 180"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full flex-1 min-h-0 max-h-52 sm:max-h-60 filter drop-shadow-xs"
+      >
         <AvatarDefs />
         <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
-        {/* Seated Bent Legs with Heels on Mat */}
-        <path d="M 118 136 L 154 114 L 182 142" fill="none" stroke="url(#leggingsBackGrad)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M 114 138 L 150 116 L 178 144" fill="none" stroke="url(#leggingsGrad)" strokeWidth="10.5" strokeLinecap="round" strokeLinejoin="round" />
-        <g transform="translate(178, 144)">
+        <ellipse
+          ref={shadowRef}
+          cx="142"
+          cy="146.5"
+          rx="46"
+          ry="4"
+          fill="url(#matShadowGrad)"
+          opacity="0.88"
+        />
+
+        {/* Seated Bent Legs with Both Shoes Resting Heels on Mat */}
+        <path
+          d="M 116 137 L 154 114 L 182 141"
+          fill="none"
+          stroke="url(#leggingsBackGrad)"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g transform="translate(182, 141) rotate(-10)">
+          <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#E11D48" />
+          <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#F1F5F9" />
+        </g>
+
+        <path
+          d="M 112 137 L 150 116 L 178 142"
+          fill="none"
+          stroke="url(#leggingsGrad)"
+          strokeWidth="10.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g transform="translate(178, 142) rotate(-10)">
           <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
           <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
         </g>
 
-        <g ref={upperRef}>
-          {/* Leaned-back torso 45 deg */}
-          <g transform="translate(112, 134) rotate(-32)">
-            <rect x="-9" y="-52" width="19" height="52" rx="8" fill="url(#skinGrad)" />
-            <rect x="-9" y="-52" width="19" height="27" rx="7" fill="url(#braGrad)" />
-            <rect x="-9" y="-7" width="19" height="5" rx="2.5" fill="#FB7185" />
-          </g>
-          <circle cx="84" cy="74" r="11" fill="url(#skinGrad)" />
-          <path d="M 74 72 C 74 61, 94 61, 94 72 Z" fill="url(#hairGrad)" />
-          <path d="M 74 66 C 64 68, 60 78, 64 88 Z" fill="url(#hairGrad)" />
-          <g ref={handsRef}>
-            <path d="M 94 94 L 112 104 L 126 98" fill="none" stroke="url(#skinGrad)" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="128" cy="98" r="5" fill="url(#skinGrad)" />
-          </g>
+        {/* Far twisting arm */}
+        <path
+          ref={leftArmRef}
+          d="M 90 95 L 110 105 L 126 100"
+          fill="none"
+          stroke="url(#skinShadowGrad)"
+          strokeWidth="6.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        {/* Torso leaned back 32 deg from grounded pelvis */}
+        <g ref={chestRef} transform="translate(112, 137) rotate(-32)">
+          <rect x="-9" y="-52" width="19" height="52" rx="8" fill="url(#skinGrad)" />
+          <rect x="-9" y="-52" width="19" height="27" rx="7" fill="url(#braGrad)" />
+          <rect x="-9" y="-7" width="19" height="5" rx="2.5" fill="#FB7185" />
         </g>
+
+        {/* Round un-squashed head */}
+        <g ref={headRef} transform="translate(84, 76)">
+          <circle cx="0" cy="0" r="11" fill="url(#skinGrad)" />
+          <path d="M -10 -2 C -10 -13, 10 -13, 10 -2 Z" fill="url(#hairGrad)" />
+          <path d="M -10 -8 C -20 -6, -24 4, -20 14 Z" fill="url(#hairGrad)" />
+        </g>
+
+        {/* Near twisting arm & clasped hands */}
+        <path
+          ref={rightArmRef}
+          d="M 95 97 L 112 106 L 126 100"
+          fill="none"
+          stroke="url(#skinGrad)"
+          strokeWidth="7.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle ref={handsRef} cx="126" cy="100" r="4.8" fill="url(#skinGrad)" />
       </svg>
       <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
         Putar Bahu & Torso ke Kiri dan Kanan
@@ -384,7 +834,7 @@ export function RussianTwistPose({ isPlaying }: { isPlaying: boolean }) {
 }
 
 // =============================================================================
-// 5. LEG RAISES & LEG DROP
+// 5. LEG RAISES & LEG DROP (Grounded Back/Hands + Paired Legs + Natural Ankle)
 // =============================================================================
 export function LegRaisePose({
   isPlaying,
@@ -393,118 +843,240 @@ export function LegRaisePose({
   isPlaying: boolean;
   isLowImpact?: boolean;
 }) {
-  const legRef = useRef<SVGPathElement>(null);
-  const shoeRef = useRef<SVGGElement>(null);
+  const backLegRef = useRef<SVGPathElement>(null);
+  const frontLegRef = useRef<SVGPathElement>(null);
+  const backShoeRef = useRef<SVGGElement>(null);
+  const frontShoeRef = useRef<SVGGElement>(null);
+  const shadowRef = useRef<SVGEllipseElement>(null);
 
-  usePhaseAnimation(isPlaying, 2.8, (p) => {
-    // 0..0.42 lift up to 90 deg, 0.42..0.55 pause, 0.55..0.95 lower slowly without touching floor
-    let lift = 0;
-    if (p < 0.42) lift = easeInOutCubic(p / 0.42);
-    else if (p < 0.55) lift = 1;
-    else if (p < 0.95) lift = 1 - easeInOutCubic((p - 0.55) / 0.4);
+  usePhaseAnimation(isPlaying, 3.0, (p) => {
+    const lift = holdCycle(p, 0.4, 0.56, 0.94);
 
     const hipX = 124;
     const hipY = 136;
-    const angle = lerp(-8, -88, lift) * (Math.PI / 180);
+    // Lower close to mat (angle -3 deg -> y~132, without touching) and lift up to -86 deg
+    const angleDeg = lerp(-3, -86, lift);
+    const angleRad = (angleDeg * Math.PI) / 180;
     const reach = isLowImpact ? 72 : 84;
-    const footX = hipX + reach * Math.cos(angle);
-    const footY = hipY + reach * Math.sin(angle);
+    const footX = hipX + reach * Math.cos(angleRad);
+    const footY = hipY + reach * Math.sin(angleRad);
 
-    const leg = solveTwoBoneIKVertical(hipX, hipY, footX, footY, 44, 43, true);
-    legRef.current?.setAttribute(
+    const fLeg = solveTwoBoneIKVertical(hipX, hipY, footX, footY, 44, 43, true);
+    const bLeg = solveTwoBoneIKVertical(hipX - 2, hipY - 1, footX - 2, footY - 1, 44, 43, true);
+
+    backLegRef.current?.setAttribute(
       "d",
-      `M ${hipX} ${hipY} L ${leg.jx.toFixed(2)} ${leg.jy.toFixed(2)} L ${leg.ex.toFixed(2)} ${leg.ey.toFixed(2)}`
+      limbPath(hipX - 2, hipY - 1, bLeg.jx, bLeg.jy, bLeg.ex, bLeg.ey),
     );
-    shoeRef.current?.setAttribute(
+    frontLegRef.current?.setAttribute(
+      "d",
+      limbPath(hipX, hipY, fLeg.jx, fLeg.jy, fLeg.ex, fLeg.ey),
+    );
+
+    const shinAngle = (Math.atan2(fLeg.ey - fLeg.jy, fLeg.ex - fLeg.jx) * 180) / Math.PI;
+    const shoeRot = shinAngle - 75;
+    backShoeRef.current?.setAttribute(
       "transform",
-      `translate(${leg.ex.toFixed(2)}, ${leg.ey.toFixed(2)}) rotate(${lerp(-70, -10, lift).toFixed(2)})`
+      `translate(${bLeg.ex.toFixed(2)}, ${bLeg.ey.toFixed(2)}) rotate(${shoeRot.toFixed(2)})`,
     );
+    frontShoeRef.current?.setAttribute(
+      "transform",
+      `translate(${fLeg.ex.toFixed(2)}, ${fLeg.ey.toFixed(2)}) rotate(${shoeRot.toFixed(2)})`,
+    );
+
+    if (shadowRef.current) {
+      shadowRef.current.setAttribute("rx", (48 - lift * 10).toFixed(2));
+      shadowRef.current.setAttribute("opacity", (0.86 + lift * 0.08).toFixed(2));
+    }
   });
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center py-1">
-      <svg viewBox="0 0 280 180" className="w-full h-48 sm:h-56 filter drop-shadow-xs">
+      <svg
+        viewBox="0 0 280 180"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full flex-1 min-h-0 max-h-52 sm:max-h-60 filter drop-shadow-xs"
+      >
         <AvatarDefs />
         <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
-        {/* Supine flat torso & head */}
-        <circle cx="52" cy="133" r="11" fill="url(#skinGrad)" />
-        <path d="M 42 135 C 42 124, 62 124, 62 135 Z" fill="url(#hairGrad)" />
-        <path d="M 42 136 C 32 138, 28 144, 34 146 Z" fill="url(#hairGrad)" />
-        <rect x="64" y="127" width="62" height="18" rx="9" fill="url(#skinGrad)" />
-        <rect x="64" y="127" width="32" height="18" rx="7" fill="url(#braGrad)" />
-        <rect x="120" y="127" width="6" height="18" rx="3" fill="#FB7185" />
-        {/* Hands flat beside hips */}
-        <path d="M 76 138 L 106 143 L 132 143" fill="none" stroke="url(#skinGrad)" strokeWidth="7" strokeLinecap="round" />
+        <ellipse
+          ref={shadowRef}
+          cx="96"
+          cy="146.5"
+          rx="48"
+          ry="4"
+          fill="url(#matShadowGrad)"
+          opacity="0.88"
+        />
 
-        <path ref={legRef} d="M 124 136 L 166 132 L 208 128" fill="none" stroke="url(#leggingsGrad)" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
-        <g ref={shoeRef} transform="translate(208, 128) rotate(-70)">
+        {/* Supine flat torso & head firmly resting on mat */}
+        <circle cx="52" cy="135" r="11" fill="url(#skinGrad)" />
+        <path d="M 42 137 C 42 126, 62 126, 62 137 Z" fill="url(#hairGrad)" />
+        <path d="M 42 138 C 32 140, 28 145, 34 146 Z" fill="url(#hairGrad)" />
+        <rect x="64" y="128" width="62" height="18" rx="9" fill="url(#skinGrad)" />
+        <rect x="64" y="128" width="32" height="18" rx="7" fill="url(#braGrad)" />
+        <rect x="120" y="128" width="6" height="18" rx="3" fill="#FB7185" />
+
+        {/* Back leg & shoe */}
+        <path
+          ref={backLegRef}
+          d="M 122 135 L 164 133 L 204 131"
+          fill="none"
+          stroke="url(#leggingsBackGrad)"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g ref={backShoeRef} transform="translate(204, 131) rotate(-75)">
+          <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#E11D48" />
+          <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#F1F5F9" />
+        </g>
+
+        {/* Front leg & shoe */}
+        <path
+          ref={frontLegRef}
+          d="M 124 136 L 166 134 L 208 132"
+          fill="none"
+          stroke="url(#leggingsGrad)"
+          strokeWidth="11"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g ref={frontShoeRef} transform="translate(208, 132) rotate(-75)">
           <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
           <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
         </g>
+
+        {/* Hands flat beside hips on mat */}
+        <path
+          d="M 76 138 L 106 142.5 L 132 142.5"
+          fill="none"
+          stroke="url(#skinGrad)"
+          strokeWidth="7"
+          strokeLinecap="round"
+        />
+        <circle cx="132" cy="142.5" r="3.6" fill="url(#skinGrad)" />
       </svg>
       <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
-        {isLowImpact ? "Tekuk Lutut Sedikit • Angkat Perlahan" : "Angkat Kaki Lurus 90° • Turun Tanpa Sentuh Lantai"}
+        {isLowImpact
+          ? "Tekuk Lutut Sedikit • Angkat Perlahan"
+          : "Angkat Kaki Lurus 90° • Turun Tanpa Sentuh Lantai"}
       </span>
     </div>
   );
 }
 
 // =============================================================================
-// 6. GLUTE BRIDGES
+// 6. GLUTE BRIDGES (Exact World Hip Connection + 1s Glute Squeeze Hold)
 // =============================================================================
 export function GluteBridgePose({ isPlaying }: { isPlaying: boolean }) {
   const torsoRef = useRef<SVGGElement>(null);
-  const legRef = useRef<SVGPathElement>(null);
+  const backLegRef = useRef<SVGPathElement>(null);
+  const frontLegRef = useRef<SVGPathElement>(null);
+  const shadowRef = useRef<SVGEllipseElement>(null);
 
-  usePhaseAnimation(isPlaying, 2.6, (p) => {
-    // 0..0.38 thrust hips up, 0.38..0.62 squeeze 1s at peak, 0.62..0.95 lower slowly
-    let thrust = 0;
-    if (p < 0.38) thrust = easeInOutCubic(p / 0.38);
-    else if (p < 0.62) thrust = 1;
-    else if (p < 0.95) thrust = 1 - easeInOutCubic((p - 0.62) / 0.33);
+  usePhaseAnimation(isPlaying, 2.8, (p) => {
+    const baseThrust = holdCycle(p, 0.36, 0.64, 0.94);
+    const squeezePulse = Math.sin(p * Math.PI * 6) * (baseThrust > 0.8 ? 0.025 : 0);
+    const thrust = baseThrust + squeezePulse;
 
-    const hipX = 128;
-    const hipY = lerp(136, 106, thrust);
+    const shoulderX = 72;
+    const shoulderY = 137;
     const torsoAngle = lerp(0, -24, thrust);
 
     torsoRef.current?.setAttribute(
       "transform",
-      `translate(72, 136) rotate(${torsoAngle.toFixed(2)})`
+      `translate(${shoulderX}, ${shoulderY}) rotate(${torsoAngle.toFixed(2)})`,
     );
 
-    const leg = solveTwoBoneIKVertical(hipX, hipY, 194, 142, 43, 42, true);
-    legRef.current?.setAttribute(
+    // Exact world hip coordinates at end of 56px torso -> ZERO detachment!
+    const hip = forwardPoint(shoulderX, shoulderY, torsoAngle, 56);
+
+    const bLeg = solveTwoBoneIKVertical(hip.x - 2, hip.y - 1, 190, 141, 44, 43, true);
+    const fLeg = solveTwoBoneIKVertical(hip.x, hip.y, 194, 142, 44, 43, true);
+
+    backLegRef.current?.setAttribute(
       "d",
-      `M ${hipX} ${hipY.toFixed(2)} L ${leg.jx.toFixed(2)} ${leg.jy.toFixed(2)} L 194 142`
+      limbPath(hip.x - 2, hip.y - 1, bLeg.jx, bLeg.jy, 190, 141),
     );
+    frontLegRef.current?.setAttribute("d", limbPath(hip.x, hip.y, fLeg.jx, fLeg.jy, 194, 142));
+
+    if (shadowRef.current) {
+      shadowRef.current.setAttribute("rx", (56 - thrust * 14).toFixed(2));
+      shadowRef.current.setAttribute("opacity", (0.88 - thrust * 0.28).toFixed(2));
+    }
   });
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center py-1">
-      <svg viewBox="0 0 280 180" className="w-full h-48 sm:h-56 filter drop-shadow-xs">
+      <svg
+        viewBox="0 0 280 180"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full flex-1 min-h-0 max-h-52 sm:max-h-60 filter drop-shadow-xs"
+      >
         <AvatarDefs />
         <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
-        {/* Head resting flat on mat */}
-        <circle cx="56" cy="133" r="11" fill="url(#skinGrad)" />
-        <path d="M 46 135 C 46 124, 66 124, 66 135 Z" fill="url(#hairGrad)" />
-        <path d="M 46 136 C 36 138, 32 144, 38 146 Z" fill="url(#hairGrad)" />
+        <ellipse
+          ref={shadowRef}
+          cx="128"
+          cy="146.5"
+          rx="56"
+          ry="4"
+          fill="url(#matShadowGrad)"
+          opacity="0.88"
+        />
 
-        {/* Torso pivoting from shoulders (72, 136) */}
-        <g ref={torsoRef} transform="translate(72, 136)">
+        {/* Head resting flat on mat */}
+        <circle cx="56" cy="135" r="11" fill="url(#skinGrad)" />
+        <path d="M 46 137 C 46 126, 66 126, 66 137 Z" fill="url(#hairGrad)" />
+        <path d="M 46 138 C 36 140, 32 145, 38 146 Z" fill="url(#hairGrad)" />
+
+        {/* Back leg & planted shoe */}
+        <path
+          ref={backLegRef}
+          d="M 126 136 L 160 101 L 190 141"
+          fill="none"
+          stroke="url(#leggingsBackGrad)"
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <g transform="translate(190, 141)">
+          <rect x="-5" y="-2" width="16" height="6" rx="3" fill="#E11D48" />
+          <rect x="-5" y="2.5" width="16" height="2" rx="1" fill="#F1F5F9" />
+        </g>
+
+        {/* Torso pivoting from shoulders (72, 137) */}
+        <g ref={torsoRef} transform="translate(72, 137)">
           <rect x="0" y="-9" width="58" height="18" rx="8" fill="url(#skinGrad)" />
           <rect x="0" y="-9" width="30" height="18" rx="7" fill="url(#braGrad)" />
           <rect x="52" y="-9" width="6" height="18" rx="3" fill="#FB7185" />
         </g>
 
-        {/* Arm flat on mat */}
-        <path d="M 78 138 L 106 143 L 130 143" fill="none" stroke="url(#skinGrad)" strokeWidth="7" strokeLinecap="round" />
-
-        {/* Bent legs with feet planted */}
-        <path ref={legRef} d="M 128 136 L 164 102 L 194 142" fill="none" stroke="url(#leggingsGrad)" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Front leg & planted shoe */}
+        <path
+          ref={frontLegRef}
+          d="M 128 137 L 164 102 L 194 142"
+          fill="none"
+          stroke="url(#leggingsGrad)"
+          strokeWidth="11"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
         <g transform="translate(194, 142)">
           <rect x="-5" y="-2" width="17" height="6" rx="3" fill="#F43F5E" />
           <rect x="-5" y="2.5" width="17" height="2" rx="1" fill="#FFFFFF" />
         </g>
+
+        {/* Arm & hand flat on mat */}
+        <path
+          d="M 78 138 L 106 142.5 L 130 142.5"
+          fill="none"
+          stroke="url(#skinGrad)"
+          strokeWidth="7"
+          strokeLinecap="round"
+        />
+        <circle cx="130" cy="142.5" r="3.6" fill="url(#skinGrad)" />
       </svg>
       <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
         Angkat Pinggul Lurus • Remas Bokong 1 Detik
@@ -514,7 +1086,7 @@ export function GluteBridgePose({ isPlaying }: { isPlaying: boolean }) {
 }
 
 // =============================================================================
-// 7. PUSH-UPS / KNEE PUSH-UPS
+// 7. PUSH-UPS / KNEE PUSH-UPS (Zero Shoulder Detachment + Both Limbs)
 // =============================================================================
 export function PushupPose({
   isPlaying,
@@ -524,39 +1096,115 @@ export function PushupPose({
   isLowImpact?: boolean;
 }) {
   const bodyRef = useRef<SVGGElement>(null);
-  const armRef = useRef<SVGPathElement>(null);
+  const backArmRef = useRef<SVGPathElement>(null);
+  const frontArmRef = useRef<SVGPathElement>(null);
+  const shadowRef = useRef<SVGEllipseElement>(null);
 
-  usePhaseAnimation(isPlaying, 2.2, (p) => {
-    const down = easeInOutSine(Math.sin(p * Math.PI));
-    const dropY = down * 24;
+  usePhaseAnimation(isPlaying, 2.4, (p) => {
+    const down = holdCycle(p, 0.4, 0.54, 0.94);
     const pivotX = isLowImpact ? 186 : 224;
+    const pivotY = isLowImpact ? 141 : 142;
     const rot = -down * 11;
 
-    bodyRef.current?.setAttribute(
-      "transform",
-      `rotate(${rot.toFixed(2)} ${pivotX} 142)`
-    );
+    bodyRef.current?.setAttribute("transform", `rotate(${rot.toFixed(2)} ${pivotX} ${pivotY})`);
 
-    const shX = 84;
-    const shY = 94 + dropY;
-    const arm = solveTwoBoneIKVertical(shX, shY, 84, 144, 26, 25, true);
-    armRef.current?.setAttribute(
-      "d",
-      `M ${shX} ${shY.toFixed(2)} L ${arm.jx.toFixed(2)} ${arm.jy.toFixed(2)} L 84 144`
-    );
+    // Exact world shoulder coordinates computed from rotated bodyRef!
+    const fSh = rotateAround(pivotX, pivotY, 84, 94, rot);
+    const bSh = rotateAround(pivotX, pivotY, 80, 93, rot);
+
+    const fArm = solveTwoBoneIKVertical(fSh.x, fSh.y, 84, 142.5, 26, 25, true);
+    const bArm = solveTwoBoneIKVertical(bSh.x, bSh.y, 79, 142.5, 26, 25, true);
+
+    backArmRef.current?.setAttribute("d", limbPath(bSh.x, bSh.y, bArm.jx, bArm.jy, 79, 142.5));
+    frontArmRef.current?.setAttribute("d", limbPath(fSh.x, fSh.y, fArm.jx, fArm.jy, 84, 142.5));
+
+    if (shadowRef.current) {
+      shadowRef.current.setAttribute("rx", (70 + down * 12).toFixed(2));
+      shadowRef.current.setAttribute("opacity", (0.8 + down * 0.14).toFixed(2));
+    }
   });
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center py-1">
-      <svg viewBox="0 0 280 180" className="w-full h-48 sm:h-56 filter drop-shadow-xs">
+      <svg
+        viewBox="0 0 280 180"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full flex-1 min-h-0 max-h-52 sm:max-h-60 filter drop-shadow-xs"
+      >
         <AvatarDefs />
         <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
+        <ellipse
+          ref={shadowRef}
+          cx="144"
+          cy="146.5"
+          rx="70"
+          ry="4"
+          fill="url(#matShadowGrad)"
+          opacity="0.82"
+        />
+
+        {/* Back Arm & Hand */}
+        <path
+          ref={backArmRef}
+          d="M 80 93 L 84 118 L 79 142.5"
+          fill="none"
+          stroke="url(#skinShadowGrad)"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="79" cy="142.5" r="3.5" fill="url(#skinShadowGrad)" />
+
         <g ref={bodyRef}>
           {isLowImpact ? (
-            <path d="M 148 118 L 186 142 L 204 128" fill="none" stroke="url(#leggingsGrad)" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+            <>
+              <path
+                d="M 146 117 L 182 140 L 200 126"
+                fill="none"
+                stroke="url(#leggingsBackGrad)"
+                strokeWidth="9.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <g transform="translate(200, 126) rotate(-35)">
+                <rect x="-4" y="-3" width="13" height="6" rx="3" fill="#E11D48" />
+                <rect x="-4" y="1.5" width="13" height="2" rx="1" fill="#F1F5F9" />
+              </g>
+              <path
+                d="M 148 118 L 186 141 L 204 127"
+                fill="none"
+                stroke="url(#leggingsGrad)"
+                strokeWidth="11"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <g transform="translate(204, 127) rotate(-35)">
+                <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#F43F5E" />
+                <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#FFFFFF" />
+              </g>
+            </>
           ) : (
             <>
-              <path d="M 148 114 L 186 128 L 224 142" fill="none" stroke="url(#leggingsGrad)" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+              <path
+                d="M 146 113 L 183 127 L 220 140"
+                fill="none"
+                stroke="url(#leggingsBackGrad)"
+                strokeWidth="9.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <g transform="translate(220, 140) rotate(-65)">
+                <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#E11D48" />
+                <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#F1F5F9" />
+              </g>
+              <path
+                d="M 148 114 L 186 128 L 224 142"
+                fill="none"
+                stroke="url(#leggingsGrad)"
+                strokeWidth="11"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
               <g transform="translate(224, 142) rotate(-65)">
                 <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
                 <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
@@ -572,7 +1220,18 @@ export function PushupPose({
           <path d="M 62 80 C 62 69, 82 69, 82 80 Z" fill="url(#hairGrad)" />
           <path d="M 74 71 C 84 69, 90 75, 88 85 Z" fill="url(#hairGrad)" />
         </g>
-        <path ref={armRef} d="M 84 94 L 88 119 L 84 144" fill="none" stroke="url(#skinGrad)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+
+        {/* Front Arm & Hand */}
+        <path
+          ref={frontArmRef}
+          d="M 84 94 L 88 118 L 84 142.5"
+          fill="none"
+          stroke="url(#skinGrad)"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="84" cy="142.5" r="3.8" fill="url(#skinGrad)" />
       </svg>
       <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
         {isLowImpact ? "Knee Push-Up • Siku Tekuk 45°" : "Turunkan Dada Dekat Lantai • Dorong Naik"}
@@ -582,39 +1241,150 @@ export function PushupPose({
 }
 
 // =============================================================================
-// 8. SIDE PLANK
+// 8. SIDE PLANK (Anchored Forearm & Stacked Feet + Subtle Core Pulse)
 // =============================================================================
 export function SidePlankPose({ isPlaying }: { isPlaying: boolean }) {
-  const bodyRef = useRef<SVGGElement>(null);
+  const torsoSkinRef = useRef<SVGPathElement>(null);
+  const torsoBraRef = useRef<SVGPathElement>(null);
+  const waistbandRef = useRef<SVGRectElement>(null);
+  const backLegRef = useRef<SVGPathElement>(null);
+  const frontLegRef = useRef<SVGPathElement>(null);
+  const topArmRef = useRef<SVGPathElement>(null);
+  const topHandRef = useRef<SVGCircleElement>(null);
+  const shadowRef = useRef<SVGEllipseElement>(null);
 
-  usePhaseAnimation(isPlaying, 2.8, (p) => {
-    const pulse = Math.sin(p * Math.PI * 2) * 2;
-    bodyRef.current?.setAttribute("transform", `translate(0, ${pulse.toFixed(2)})`);
+  usePhaseAnimation(isPlaying, 3.0, (p) => {
+    const pulse = Math.sin(p * Math.PI * 2) * 1.8;
+    const hipY = 120 - pulse;
+
+    // Torso & legs stay anchored at shoulder (78, 109) and ankle (222, 142)!
+    torsoSkinRef.current?.setAttribute(
+      "d",
+      `M 78 109 Q 111 ${(114 - pulse * 0.8).toFixed(2)} 144 ${hipY.toFixed(2)}`,
+    );
+    torsoBraRef.current?.setAttribute(
+      "d",
+      `M 78 109 Q 94 ${(111.5 - pulse * 0.4).toFixed(2)} 111 ${(114 - pulse * 0.6).toFixed(2)}`,
+    );
+    waistbandRef.current?.setAttribute(
+      "transform",
+      `translate(144, ${hipY.toFixed(2)}) rotate(${(10 - pulse * 1.2).toFixed(2)})`,
+    );
+
+    backLegRef.current?.setAttribute("d", `M 144 ${(hipY - 2).toFixed(2)} L 220 139`);
+    frontLegRef.current?.setAttribute("d", `M 144 ${hipY.toFixed(2)} L 222 142`);
+
+    topArmRef.current?.setAttribute(
+      "d",
+      `M 88 105 L 116 ${(106 - pulse * 0.7).toFixed(2)} L 140 ${(116 - pulse).toFixed(2)}`,
+    );
+    topHandRef.current?.setAttribute("cy", (116 - pulse).toFixed(2));
+
+    if (shadowRef.current) {
+      shadowRef.current.setAttribute("rx", (74 - pulse * 1.5).toFixed(2));
+    }
   });
 
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center py-1">
-      <svg viewBox="0 0 280 180" className="w-full h-48 sm:h-56 filter drop-shadow-xs">
+      <svg
+        viewBox="0 0 280 180"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full flex-1 min-h-0 max-h-52 sm:max-h-60 filter drop-shadow-xs"
+      >
         <AvatarDefs />
         <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
-        {/* Supporting forearm */}
-        <path d="M 78 112 L 78 144 L 102 144" fill="none" stroke="url(#skinGrad)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-        <g ref={bodyRef}>
-          <path d="M 144 120 L 222 142" fill="none" stroke="url(#leggingsGrad)" strokeWidth="11" strokeLinecap="round" />
-          <g transform="translate(222, 142) rotate(-65)">
-            <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
-            <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
-          </g>
-          <g transform="translate(78, 108) rotate(10)">
-            <rect x="0" y="-8" width="68" height="19" rx="9" fill="url(#skinGrad)" />
-            <rect x="2" y="-8" width="34" height="19" rx="7" fill="url(#braGrad)" />
-            <rect x="62" y="-8" width="6" height="19" rx="3" fill="#FB7185" />
-          </g>
-          <circle cx="68" cy="94" r="11" fill="url(#skinGrad)" />
-          <path d="M 58 92 C 58 81, 78 81, 78 92 Z" fill="url(#hairGrad)" />
-          {/* Top arm resting on hip */}
-          <path d="M 88 106 L 116 106 L 140 116" fill="none" stroke="url(#skinGrad)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+        <ellipse
+          ref={shadowRef}
+          cx="148"
+          cy="146.5"
+          rx="74"
+          ry="4"
+          fill="url(#matShadowGrad)"
+          opacity="0.85"
+        />
+
+        {/* Supporting forearm & hand anchored on mat */}
+        <path
+          d="M 78 109 L 78 142.5 L 103 142.5"
+          fill="none"
+          stroke="url(#skinGrad)"
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="103" cy="142.5" r="3.6" fill="url(#skinGrad)" />
+
+        {/* Stacked Legs Anchored at Mat */}
+        <path
+          ref={backLegRef}
+          d="M 144 118 L 220 139"
+          fill="none"
+          stroke="url(#leggingsBackGrad)"
+          strokeWidth="9.5"
+          strokeLinecap="round"
+        />
+        <g transform="translate(220, 139) rotate(-65)">
+          <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#E11D48" />
+          <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#F1F5F9" />
         </g>
+        <path
+          ref={frontLegRef}
+          d="M 144 120 L 222 142"
+          fill="none"
+          stroke="url(#leggingsGrad)"
+          strokeWidth="11"
+          strokeLinecap="round"
+        />
+        <g transform="translate(222, 142) rotate(-65)">
+          <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
+          <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
+        </g>
+
+        {/* Torso & Waistband */}
+        <path
+          ref={torsoSkinRef}
+          d="M 78 109 Q 111 114 144 120"
+          fill="none"
+          stroke="url(#skinGrad)"
+          strokeWidth="18"
+          strokeLinecap="round"
+        />
+        <path
+          ref={torsoBraRef}
+          d="M 78 109 Q 94 111.5 111 114"
+          fill="none"
+          stroke="url(#braGrad)"
+          strokeWidth="18"
+          strokeLinecap="round"
+        />
+        <rect
+          ref={waistbandRef}
+          x="-4"
+          y="-9"
+          width="6"
+          height="18"
+          rx="3"
+          fill="#FB7185"
+          transform="translate(144, 120) rotate(10)"
+        />
+
+        {/* Head & Ponytail */}
+        <circle cx="68" cy="94" r="11" fill="url(#skinGrad)" />
+        <path d="M 58 92 C 58 81, 78 81, 78 92 Z" fill="url(#hairGrad)" />
+        <path d="M 70 83 C 80 81, 86 87, 84 97 Z" fill="url(#hairGrad)" />
+
+        {/* Top arm & hand resting along hip */}
+        <path
+          ref={topArmRef}
+          d="M 88 105 L 116 106 L 140 116"
+          fill="none"
+          stroke="url(#skinGrad)"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle ref={topHandRef} cx="140" cy="116" r="3.6" fill="url(#skinGrad)" />
       </svg>
       <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
         Angkat Pinggul Samping • Tubuh Lurus Stabil
