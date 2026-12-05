@@ -27,51 +27,68 @@ export function PlankPose({
 }) {
   const torsoSkinRef = useRef<SVGPathElement>(null);
   const torsoBraRef = useRef<SVGPathElement>(null);
-  const waistbandRef = useRef<SVGRectElement>(null);
+  const pelvisRef = useRef<SVGGElement>(null);
   const backLegRef = useRef<SVGPathElement>(null);
   const frontLegRef = useRef<SVGPathElement>(null);
   const headRef = useRef<SVGGElement>(null);
   const breathLineRef = useRef<SVGPathElement>(null);
   const shadowRef = useRef<SVGEllipseElement>(null);
+  const dipArcDotRef = useRef<SVGCircleElement>(null);
 
-  usePhaseAnimation(isPlaying, isDips ? 2.6 : 3.2, (p) => {
+  usePhaseAnimation(isPlaying, isDips ? 2.8 : 3.2, (p) => {
     const theta = p * Math.PI * 2;
     if (isDips) {
-      // Smooth hip dip left <-> right with brief peak pause; shoulders & toes stay 100% anchored!
+      // 3/4 diagonal plank: hip rolls cleanly side-to-side (far/left <-> center <-> near/right)
       const raw = Math.sin(theta);
       const dip = Math.sign(raw) * easeOrganic(Math.abs(raw));
-      const hipY = 120 + Math.abs(dip) * 17;
-      const hipX = 142 + dip * 4;
-      const twistRot = dip * 14;
+
+      // Center plank hip is (152, 107).
+      // Dip < 0 rolls toward FAR mat edge (146, 118); dip > 0 rolls toward NEAR mat edge (161, 128).
+      const hipX = 152 + (dip >= 0 ? dip * 9 : dip * 6);
+      const hipY = 107 + (dip >= 0 ? dip * 21 : -dip * 11);
+      const twistRot = 9 + dip * 24;
 
       torsoSkinRef.current?.setAttribute(
         "d",
-        `M 78 110 Q 110 ${(114 + Math.abs(dip) * 13).toFixed(2)} ${hipX.toFixed(2)} ${hipY.toFixed(2)}`,
+        `M 88 100 Q 120 ${(103 + (hipY - 107) * 0.52).toFixed(2)} ${hipX.toFixed(2)} ${hipY.toFixed(2)}`,
       );
       torsoBraRef.current?.setAttribute(
         "d",
-        `M 78 110 Q 94 ${(112 + Math.abs(dip) * 6.5).toFixed(2)} 110 ${(115 + Math.abs(dip) * 9.5).toFixed(2)}`,
+        `M 88 100 Q 103 ${(101.5 + (hipY - 107) * 0.25).toFixed(2)} 118 ${(103.5 + (hipY - 107) * 0.42).toFixed(2)}`,
       );
-      waistbandRef.current?.setAttribute(
+      pelvisRef.current?.setAttribute(
         "transform",
-        `translate(${hipX.toFixed(2)}, ${hipY.toFixed(2)}) rotate(${(9 + twistRot).toFixed(2)})`,
+        `translate(${hipX.toFixed(2)}, ${hipY.toFixed(2)}) rotate(${twistRot.toFixed(2)})`,
       );
+
+      // Far leg anchored at far toes (210, 125); near leg anchored at near toes (226, 138)
+      const fHipX = hipX + (dip >= 0 ? 3 : -1);
+      const fHipY = hipY + (dip >= 0 ? 3 : 1);
+      const bHipX = hipX - (dip >= 0 ? 2 : 4);
+      const bHipY = hipY - (dip >= 0 ? 3 : 1);
+
       backLegRef.current?.setAttribute(
         "d",
-        `M ${(hipX - 2).toFixed(2)} ${(hipY - 1).toFixed(2)} Q 182 ${(129 + Math.abs(dip) * 7).toFixed(2)} 220 140`,
+        `M ${bHipX.toFixed(2)} ${bHipY.toFixed(2)} Q 180 ${(lerp(116, bHipY, 0.45) + 4).toFixed(2)} 210 125`,
       );
       frontLegRef.current?.setAttribute(
         "d",
-        `M ${hipX.toFixed(2)} ${hipY.toFixed(2)} Q 184 ${(131 + Math.abs(dip) * 8).toFixed(2)} 224 142`,
+        `M ${fHipX.toFixed(2)} ${fHipY.toFixed(2)} Q 192 ${(lerp(122, fHipY, 0.45) + 6).toFixed(2)} 226 138`,
       );
+
       headRef.current?.setAttribute(
         "transform",
-        `translate(66, ${(96 + Math.abs(dip) * 1.2).toFixed(2)}) rotate(${(dip * 2.5).toFixed(2)})`,
+        `translate(69, ${(86 + Math.abs(dip) * 0.8).toFixed(2)}) rotate(${(dip * 2).toFixed(2)})`,
       );
+      if (dipArcDotRef.current) {
+        dipArcDotRef.current.setAttribute("cx", hipX.toFixed(2));
+        dipArcDotRef.current.setAttribute("cy", (hipY + 12).toFixed(2));
+      }
       if (shadowRef.current) {
-        shadowRef.current.setAttribute("cx", (148 + dip * 3).toFixed(2));
-        shadowRef.current.setAttribute("rx", (78 + Math.abs(dip) * 8).toFixed(2));
-        shadowRef.current.setAttribute("opacity", (0.82 + Math.abs(dip) * 0.14).toFixed(2));
+        shadowRef.current.setAttribute("cx", (148 + dip * 8).toFixed(2));
+        shadowRef.current.setAttribute("cy", (134 + dip * 5).toFixed(2));
+        shadowRef.current.setAttribute("rx", (72 + Math.abs(dip) * 6).toFixed(2));
+        shadowRef.current.setAttribute("opacity", (0.78 + Math.abs(dip) * 0.16).toFixed(2));
       }
     } else {
       // Plank Hold: Forearms, shoulders & toes/knees stay locked; subtle core-brace ribcage breath
@@ -113,67 +130,65 @@ export function PlankPose({
           className="w-full flex-1 min-h-0 max-h-52 sm:max-h-60 filter drop-shadow-xs"
         >
           <AvatarDefs />
-          <rect x="20" y="146" width="240" height="9" rx="4.5" fill="url(#matGrad)" opacity="0.9" />
+          {/* 3/4 Perspective Exercise Mat so Left (Far) vs Right (Near) Hip Dip is unmistakable */}
+          <path
+            d="M 28 148 L 62 115 Q 66 111 72 111 L 228 111 Q 234 111 236 116 L 252 148 Z"
+            fill="#C7D2FE"
+            opacity="0.52"
+          />
+          <rect x="26" y="146" width="228" height="8" rx="4" fill="url(#matGrad)" opacity="0.92" />
+
+          {/* Reactive shadow following lateral hip swing across mat */}
           <ellipse
             ref={shadowRef}
             cx="148"
-            cy="146.5"
-            rx="78"
-            ry="4"
+            cy="134"
+            rx="72"
+            ry="6"
             fill="url(#matShadowGrad)"
-            opacity="0.85"
+            opacity="0.82"
           />
 
-          {/* Far & Near Forearms Anchored on Mat */}
+          {/* Subtle curved rainbow guide showing lateral left <-> right hip dip arc */}
           <path
-            d="M 74 110 L 73 142.5 L 98 142.5"
+            d="M 144 128 Q 152 112 162 138"
+            fill="none"
+            stroke="#6366F1"
+            strokeWidth="1.8"
+            strokeDasharray="3 3"
+            opacity="0.45"
+          />
+          <circle ref={dipArcDotRef} cx="152" cy="119" r="2.6" fill="#6366F1" opacity="0.65" />
+
+          {/* Far Forearm (Left) Anchored on Far Side of Mat */}
+          <path
+            d="M 80 96 L 76 127 L 100 130"
             fill="none"
             stroke="url(#skinShadowGrad)"
             strokeWidth="7"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="98" cy="142.5" r="3.4" fill="url(#skinShadowGrad)" />
-          <path
-            d="M 78 110 L 79 142.5 L 103 142.5"
-            fill="none"
-            stroke="url(#skinGrad)"
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="103" cy="142.5" r="3.6" fill="url(#skinGrad)" />
+          <circle cx="100" cy="130" r="3.4" fill="url(#skinShadowGrad)" />
 
-          {/* Back & Front Legs Anchored at Toes */}
+          {/* Back Leg (Left) & Shoe Anchored at Far Toes */}
           <path
             ref={backLegRef}
-            d="M 140 119 Q 182 129 220 140"
+            d="M 150 105 Q 180 116 210 125"
             fill="none"
             stroke="url(#leggingsBackGrad)"
             strokeWidth="9.5"
             strokeLinecap="round"
           />
-          <g transform="translate(220, 140) rotate(-65)">
+          <g transform="translate(210, 125) rotate(-65)">
             <rect x="-4" y="-3" width="14" height="6" rx="3" fill="#E11D48" />
             <rect x="-4" y="1.5" width="14" height="2" rx="1" fill="#F1F5F9" />
           </g>
-          <path
-            ref={frontLegRef}
-            d="M 142 120 Q 184 131 224 142"
-            fill="none"
-            stroke="url(#leggingsGrad)"
-            strokeWidth="11"
-            strokeLinecap="round"
-          />
-          <g transform="translate(224, 142) rotate(-65)">
-            <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
-            <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
-          </g>
 
-          {/* Torso & Waistband */}
+          {/* Torso & Sports Bra */}
           <path
             ref={torsoSkinRef}
-            d="M 78 110 Q 110 114 142 120"
+            d="M 88 100 Q 120 103 152 107"
             fill="none"
             stroke="url(#skinGrad)"
             strokeWidth="18"
@@ -181,31 +196,53 @@ export function PlankPose({
           />
           <path
             ref={torsoBraRef}
-            d="M 78 110 Q 94 112 110 115"
+            d="M 88 100 Q 103 101.5 118 103.5"
             fill="none"
             stroke="url(#braGrad)"
             strokeWidth="18"
             strokeLinecap="round"
           />
-          <rect
-            ref={waistbandRef}
-            x="-4"
-            y="-9"
-            width="7"
-            height="18"
-            rx="3"
-            fill="#FB7185"
-            transform="translate(142, 120) rotate(9)"
-          />
 
-          <g ref={headRef} transform="translate(66, 96)">
-            <circle cx="0" cy="0" r="11" fill="url(#skinGrad)" />
-            <path d="M -10 -2 C -10 -12, 10 -12, 10 -2 Z" fill="url(#hairGrad)" />
-            <path d="M 2 -11 C 12 -13, 18 -7, 16 3 Z" fill="url(#hairGrad)" />
+          {/* Rotating Pelvis / Waistband & Shorts Cap (no flat gap seam) */}
+          <g ref={pelvisRef} transform="translate(152, 107) rotate(9)">
+            <ellipse cx="3" cy="0" rx="8" ry="10.5" fill="url(#leggingsGrad)" />
+            <rect x="-4" y="-9.5" width="7" height="19" rx="3.5" fill="#FB7185" />
+          </g>
+
+          {/* Front Leg (Right) & Shoe Anchored at Near Toes */}
+          <path
+            ref={frontLegRef}
+            d="M 152 108 Q 190 122 226 138"
+            fill="none"
+            stroke="url(#leggingsGrad)"
+            strokeWidth="11"
+            strokeLinecap="round"
+          />
+          <g transform="translate(226, 138) rotate(-65)">
+            <rect x="-4" y="-3" width="15" height="6" rx="3" fill="#F43F5E" />
+            <rect x="-4" y="1.5" width="15" height="2" rx="1" fill="#FFFFFF" />
+          </g>
+
+          {/* Near Forearm (Right) Anchored on Near Side of Mat */}
+          <path
+            d="M 94 103 L 96 140 L 122 142"
+            fill="none"
+            stroke="url(#skinGrad)"
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="122" cy="142" r="3.6" fill="url(#skinGrad)" />
+
+          {/* Head & Ponytail */}
+          <g ref={headRef} transform="translate(69, 86)">
+            <circle cx="0" cy="0" r="10.5" fill="url(#skinGrad)" />
+            <path d="M -9.5 -2 C -9.5 -11.5, 9.5 -11.5, 9.5 -2 Z" fill="url(#hairGrad)" />
+            <path d="M 2 -10 C 12 -12, 18 -6, 16 4 Z" fill="url(#hairGrad)" />
           </g>
         </svg>
         <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
-          Turunkan Pinggul ke Kanan & Kiri Bergantian
+          Ayun Pinggul ke Sisi Kiri & Kanan Bergantian
         </span>
       </div>
     );
