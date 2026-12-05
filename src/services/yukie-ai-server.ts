@@ -2,7 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { YukiePersonaId } from "@/types/dietyuk";
 
-const LOVABLE_AI_GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const AI_CHAT_COMPLETIONS_URL =
+  process.env.AI_GATEWAY_URL ||
+  "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 
 const PERSONA_SYSTEM_PROMPTS: Record<YukiePersonaId, string> = {
   bestie_suportif:
@@ -42,7 +44,7 @@ const AskYukieSchema = z.object({
 export const askYukieAiServer = createServerFn({ method: "POST" })
   .inputValidator((data: z.infer<typeof AskYukieSchema>) => AskYukieSchema.parse(data))
   .handler(async ({ data }) => {
-    const apiKey = process.env.LOVABLE_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY;
     if (!apiKey) {
       return { ok: false as const, fallback: true as const, reply: "" };
     }
@@ -68,14 +70,14 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
     ].join("\n");
 
     try {
-      const response = await fetch(LOVABLE_AI_GATEWAY_URL, {
+      const response = await fetch(AI_CHAT_COMPLETIONS_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
+          model: "gemini-2.5-flash",
           messages: [
             { role: "system", content: systemPrompt },
             ...history.map((m) => ({ role: m.role, content: m.content })),
@@ -113,7 +115,7 @@ const EstimateFoodSchema = z.object({
 export const estimateFoodCaloriesServer = createServerFn({ method: "POST" })
   .inputValidator((data: z.infer<typeof EstimateFoodSchema>) => EstimateFoodSchema.parse(data))
   .handler(async ({ data }) => {
-    const apiKey = process.env.LOVABLE_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY;
     if (!apiKey || (!data.caption?.trim() && !data.photoDataUrl)) {
       return { ok: false as const, fallback: true as const, calories: 0, summary: "" };
     }
@@ -138,14 +140,14 @@ export const estimateFoodCaloriesServer = createServerFn({ method: "POST" })
     }
 
     try {
-      const response = await fetch(LOVABLE_AI_GATEWAY_URL, {
+      const response = await fetch(AI_CHAT_COMPLETIONS_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
+          model: "gemini-2.5-flash",
           messages: [
             {
               role: "system",

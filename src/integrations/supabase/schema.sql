@@ -1,6 +1,6 @@
 -- =============================================================================
 -- DietYuk Complete Supabase PostgreSQL Schema & Row Level Security (RLS)
--- Note: Sesuai AGENTS.md, jalankan SQL ini via Lovable Editor / Supabase SQL Editor
+-- Note: Jalankan SQL ini via Supabase SQL Editor
 -- =============================================================================
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";

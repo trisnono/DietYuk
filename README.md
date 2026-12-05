@@ -107,18 +107,6 @@ Bertindaklah sebagai Senior UI/UX Designer, Growth Product Manager, & Direct-Res
 - Sertakan JavaScript murni yang berfungsi penuh untuk: (1) Simulasi klik unggah foto ke-3 di Hero Section untuk memicu efek _Auto-Unlock_, (2) Switcher 3 persona Yukie AI pada preview chat WhatsApp, (3) Tombol interaktif `"Gabung Sesi"` pada kartu _Diet Bareng_ (Lari Bareng / Gym Bareng), (4) Toggle harga Bulanan vs Hemat 3 Bulan, (5) Modal simulasi Checkout QRIS & E-Wallet, dan (6) FAQ Accordion.
 - Tuliskan kode lengkap dalam satu file HTML siap pakai menggunakan Tailwind CSS CDN agar langsung bisa dijalankan dan dipratinjau.
 
-This project was built with [Lovable](https://lovable.dev).
-
-**Live app**: https://dietyuk-club.lovable.app
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/0de446f9-47d7-4f6b-abee-b67578816e03).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
 ## Development
 
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
