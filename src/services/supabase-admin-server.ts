@@ -12,7 +12,7 @@ const DeleteAuthUserSchema = z.object({
  * fallback: true agar client tetap membersihkan seluruh tabel publik & signOut.
  */
 export const deleteAuthUserServer = createServerFn({ method: "POST" })
-  .inputValidator((data: z.infer<typeof DeleteAuthUserSchema>) => DeleteAuthUserSchema.parse(data))
+  .validator((data: z.infer<typeof DeleteAuthUserSchema>) => DeleteAuthUserSchema.parse(data))
   .handler(async ({ data }) => {
     const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
