@@ -1,20 +1,20 @@
 import React, { useState } from "react";
 import {
   Play,
-  Pause,
   ChevronLeft,
   ChevronRight,
   Shield,
   Volume2,
   VolumeX,
   X,
-  RotateCcw,
+  ExternalLink,
 } from "lucide-react";
 import { ExercisePoseAvatar } from "./ExercisePoseAvatars";
 
 export interface ExerciseMeta {
   targetMuscle: string;
   category: "kardio" | "core" | "tubuh_bawah" | "peregangan";
+  youtubeId?: string;
   steps: string[];
   mistakes: string[];
   lowImpactNote: string;
@@ -24,6 +24,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Arm Circles & Torso Twists": {
     targetMuscle: "Otot Pinggang, Bahu & Obliques",
     category: "core",
+    youtubeId: "fxwa7edi4Y0",
     steps: [
       "Berdiri tegak dengan kedua kaki dibuka selebar bahu.",
       "Rentangkan kedua tangan lurus ke samping setinggi bahu dan lakukan putaran kecil.",
@@ -39,21 +40,20 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Bicycle Crunches": {
     targetMuscle: "Otot Perut Bawah & Samping (Obliques)",
     category: "core",
+    youtubeId: "PAEo-zRSanM",
     steps: [
       "Berbaring telentang di matras dengan lutut ditekuk 90 derajat.",
       "Letakkan jari tangan di samping kepala tanpa menarik leher.",
       "Putar tubuh atas bawa siku kanan menuju lutut kiri sambil meluruskan kaki kanan ke depan.",
       "Lakukan bergantian seperti gerakan mengayuh sepeda secara ritmis.",
     ],
-    mistakes: [
-      "Menarik kepala atau leher dengan tangan.",
-      "Punggung bawah terangkat dari matras.",
-    ],
+    mistakes: ["Menarik kepala atau leher dengan tangan.", "Punggung bawah terangkat dari matras."],
     lowImpactNote: "Turunkan tumit ke lantai bergantian untuk mengurangi beban pinggang.",
   },
   "Russian Twists": {
     targetMuscle: "Otot Inti (Core) & Lingkar Pinggang",
     category: "core",
+    youtubeId: "sDLEVsWcAP8",
     steps: [
       "Duduk di lantai dengan lutut ditekuk dan tumit menapak di lantai.",
       "Condongkan badan sedikit ke belakang hingga otot perut mulai aktif.",
@@ -69,6 +69,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Leg Raises": {
     targetMuscle: "Perut Bagian Bawah (Lower Abs)",
     category: "core",
+    youtubeId: "0tzBVqiDwSs",
     steps: [
       "Berbaring telentang di matras dengan kedua tangan di samping pinggul.",
       "Rapatkan kedua kaki dan angkat lurus ke atas hingga 90 derajat.",
@@ -84,21 +85,20 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Plank Hip Dips": {
     targetMuscle: "Perut Samping & Stabilisator Pinggul",
     category: "core",
+    youtubeId: "pdjD_ifY8dU",
     steps: [
       "Mulai dari posisi plank bertumpu pada kedua siku lengan bawah.",
       "Kencangkan perut dan pantat, tubuh lurus satu garis.",
       "Turunkan pinggul ke sisi kanan hingga mendekati lantai, lalu kembali ke tengah.",
       "Lanjutkan dengan menurunkan pinggul ke sisi kiri.",
     ],
-    mistakes: [
-      "Pinggul jatuh melorot ke bawah.",
-      "Siku diletakkan terlalu jauh di depan bahu.",
-    ],
+    mistakes: ["Pinggul jatuh melorot ke bawah.", "Siku diletakkan terlalu jauh di depan bahu."],
     lowImpactNote: "Lakukan plank statis tanpa memutar pinggul jika belum kuat.",
   },
   "Cobra Stretch": {
     targetMuscle: "Peregangan Perut & Fleksibilitas Punggung",
     category: "peregangan",
+    youtubeId: "Flfco3KEokQ",
     steps: [
       "Berbaring tengkurap dengan kedua telapak tangan di samping dada.",
       "Tekan telapak tangan ke lantai dan angkat dada perlahan ke atas.",
@@ -110,17 +110,20 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Jumping Jacks (Pemanasan)": {
     targetMuscle: "Seluruh Tubuh (Kardio & Pembakaran Lemak)",
     category: "kardio",
+    youtubeId: "ttVmvj88Zwc",
     steps: [
       "Berdiri tegak dengan kedua kaki rapat dan tangan di samping paha.",
       "Lompat sambil membuka kaki selebar bahu dan tepuk tangan di atas kepala.",
       "Lompat kembali ke posisi semula secara berirama.",
     ],
     mistakes: ["Mendarat keras di tumit", "Lutut menekuk ke dalam"],
-    lowImpactNote: "Gunakan Step Jacks: langkahkan kaki kanan ke samping bergantian tanpa melompat.",
+    lowImpactNote:
+      "Gunakan Step Jacks: langkahkan kaki kanan ke samping bergantian tanpa melompat.",
   },
   "High Knees": {
     targetMuscle: "Paha Depan, Betis & Kardio Pembakar Lemak",
     category: "kardio",
+    youtubeId: "gwYINsN9EuU",
     steps: [
       "Berdiri tegak dengan pandangan ke depan.",
       "Lari di tempat sambil mengangkat lutut setinggi pinggang secara bergantian.",
@@ -132,6 +135,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Bodyweight Squats": {
     targetMuscle: "Paha Depan (Quads) & Bokong (Glutes)",
     category: "tubuh_bawah",
+    youtubeId: "P-yaD24bUE8",
     steps: [
       "Buka kaki selebar bahu, ujung jari kaki mengarah sedikit keluar.",
       "Dorong pinggul ke belakang seperti hendak duduk, tekuk kedua lutut.",
@@ -144,6 +148,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Sumo Squats": {
     targetMuscle: "Paha Bagian Dalam (Adductors) & Bokong",
     category: "tubuh_bawah",
+    youtubeId: "kjlfpqXnyL8",
     steps: [
       "Buka kaki lebih lebar dari bahu dengan jari kaki mengarah keluar 45 derajat.",
       "Kedua tangan di depan dada untuk menjaga keseimbangan.",
@@ -156,6 +161,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Mountain Climbers": {
     targetMuscle: "Perut, Bahu & Metabolisme Kardio",
     category: "kardio",
+    youtubeId: "CQk4MHY2_Tc",
     steps: [
       "Mulai dari posisi plank tinggi (telapak tangan di bawah bahu).",
       "Tarik lutut kanan ke arah dada secepat mungkin.",
@@ -167,6 +173,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Burpees Pemula": {
     targetMuscle: "Seluruh Tubuh (Kardio Intensif)",
     category: "kardio",
+    youtubeId: "9yiWAgm3DSU",
     steps: [
       "Dari posisi berdiri, jongkok dan letakkan tangan di lantai.",
       "Langkahkan kaki satu per satu ke belakang ke posisi plank.",
@@ -179,6 +186,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Plank Hold": {
     targetMuscle: "Kekuatan Otot Inti (Core Stability)",
     category: "core",
+    youtubeId: "cmJnMKl411E",
     steps: [
       "Posisikan kedua siku di bawah bahu, lengan bawah di lantai.",
       "Luruskan kaki ke belakang bertumpu pada jemari kaki.",
@@ -190,6 +198,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Jogging di Tempat": {
     targetMuscle: "Kardio Ringan & Pelumasan Sendi",
     category: "kardio",
+    youtubeId: "xmkYBO85leM",
     steps: [
       "Berdiri tegak, rilekskan bahu dan leher.",
       "Lari santai di tempat dengan pendaratan ujung kaki yang empuk.",
@@ -201,6 +210,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Alternating Lunges": {
     targetMuscle: "Paha Depan, Bokong & Keseimbangan",
     category: "tubuh_bawah",
+    youtubeId: "imRhHqttvP8",
     steps: [
       "Berdiri tegak dengan kaki selebar pinggul, tangan di pinggang.",
       "Langkahkan satu kaki ke depan dan turunkan pinggul hingga lutut 90 derajat.",
@@ -212,6 +222,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Glute Bridges": {
     targetMuscle: "Bokong (Gluteus Maximus) & Paha Belakang",
     category: "tubuh_bawah",
+    youtubeId: "nuapk_-Q2BI",
     steps: [
       "Berbaring telentang, tekuk kedua lutut dengan telapak kaki menapak lantai.",
       "Tekan tumit dan angkat pinggul ke atas hingga lurus dari lutut ke bahu.",
@@ -223,6 +234,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Calf Raises": {
     targetMuscle: "Otot Betis (Gastrocnemius & Soleus)",
     category: "tubuh_bawah",
+    youtubeId: "-WqNyL2VryQ",
     steps: [
       "Berdiri tegak dengan kedua kaki sejajar selebar pinggul.",
       "Jinjitkan kedua tumit setinggi mungkin dengan bertumpu pada jemari kaki.",
@@ -234,6 +246,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Quad Stretch": {
     targetMuscle: "Peregangan Paha Depan (Quadriceps)",
     category: "peregangan",
+    youtubeId: "kzAsm4WQqvQ",
     steps: [
       "Berdiri tegak, tekuk satu lutut ke belakang.",
       "Pegang pergelangan kaki dengan tangan dan tarik tumit mendekati bokong.",
@@ -245,6 +258,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Peregangan Leher & Bahu": {
     targetMuscle: "Otot Leher, Bahu & Trapezius",
     category: "peregangan",
+    youtubeId: "2XAZ8RBzR0U",
     steps: [
       "Duduk atau berdiri rileks dengan punggung tegak.",
       "Miringkan kepala perlahan ke kanan, rasakan regangan di leher kiri selama 15 detik.",
@@ -256,6 +270,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Cat-Cow Stretch": {
     targetMuscle: "Fleksibilitas Tulang Belakang & Punggung",
     category: "peregangan",
+    youtubeId: "Fa4ZMS5M7xA",
     steps: [
       "Posisikan merangkak: telapak tangan di bawah bahu, lutut di bawah pinggul.",
       "Tarik napas: turunkan perut ke lantai dan angkat dada (Cow).",
@@ -267,6 +282,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Child's Pose": {
     targetMuscle: "Peregangan Punggung Bawah & Pinggul",
     category: "peregangan",
+    youtubeId: "EniGBCHAEVQ",
     steps: [
       "Berlutut di matras, duduk di atas tumit kaki.",
       "Rebahkan dada ke depan dan tempelkan dahi di lantai.",
@@ -278,6 +294,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Hamstring Standing Stretch": {
     targetMuscle: "Paha Belakang (Hamstring) & Betis",
     category: "peregangan",
+    youtubeId: "A4-9oLGRocY",
     steps: [
       "Berdiri tegak, langkahkan satu kaki sedikit ke depan dengan tumit menapak.",
       "Condongkan dada ke depan dengan punggung lurus hingga paha belakang meregang.",
@@ -289,6 +306,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Pernapasan Diafragma Dalam": {
     targetMuscle: "Diafragma & Sistem Syaraf Relaksasi",
     category: "peregangan",
+    youtubeId: "9jpchJcKivk",
     steps: [
       "Duduk nyaman atau berbaring, letakkan satu tangan di perut.",
       "Tarik napas melalui hidung 4 detik, rasakan perut mengembang naik.",
@@ -300,6 +318,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Pendinginan & Tarik Napas": {
     targetMuscle: "Seluruh Tubuh (Pendinginan Detak Jantung)",
     category: "peregangan",
+    youtubeId: "gfzC9XMEypg",
     steps: [
       "Berdiri santai dengan kaki terbuka selebar bahu.",
       "Tarik napas dalam sambil merentangkan kedua tangan ke atas.",
@@ -346,7 +365,6 @@ export function ExerciseSimulationPlayer({
   onClose,
 }: ExerciseSimulationPlayerProps) {
   const [activeTab, setActiveTab] = useState<"animasi" | "video">("animasi");
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
 
   const meta = EXERCISE_DATABASE[exerciseName] || {
     targetMuscle: "Otot Inti & Seluruh Tubuh",
@@ -414,7 +432,9 @@ export function ExerciseSimulationPlayer({
         <button
           onClick={() => setActiveTab("animasi")}
           className={`relative pb-2 text-sm sm:text-base font-bold transition-colors ${
-            activeTab === "animasi" ? "text-neutral-900 font-extrabold" : "text-neutral-400 hover:text-neutral-600"
+            activeTab === "animasi"
+              ? "text-neutral-900 font-extrabold"
+              : "text-neutral-400 hover:text-neutral-600"
           }`}
         >
           Animasi
@@ -426,7 +446,9 @@ export function ExerciseSimulationPlayer({
         <button
           onClick={() => setActiveTab("video")}
           className={`relative pb-2 text-sm sm:text-base font-bold transition-colors ${
-            activeTab === "video" ? "text-neutral-900 font-extrabold" : "text-neutral-400 hover:text-neutral-600"
+            activeTab === "video"
+              ? "text-neutral-900 font-extrabold"
+              : "text-neutral-400 hover:text-neutral-600"
           }`}
         >
           video
@@ -461,22 +483,43 @@ export function ExerciseSimulationPlayer({
             )}
           </div>
         ) : (
-          /* Video Tab: Video Demo Simulation */
-          <div className="w-full h-full flex flex-col items-center justify-center bg-neutral-900 text-white relative">
-            <div className="text-center space-y-2.5 p-4">
-              <div
-                onClick={() => setIsVideoPlaying(!isVideoPlaying)}
-                className="w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-600 cursor-pointer text-white mx-auto flex items-center justify-center shadow-lg transition active:scale-95"
-              >
-                {isVideoPlaying ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-6 h-6 fill-current ml-0.5" />}
+          /* Video Tab: Embedded YouTube Form Tutorial + Direct Fallback Link */
+          <div className="w-full h-full flex flex-col items-center justify-center bg-neutral-950 text-white relative">
+            {meta.youtubeId ? (
+              <>
+                <iframe
+                  key={meta.youtubeId}
+                  src={`https://www.youtube-nocookie.com/embed/${meta.youtubeId}?rel=0&modestbranding=1&playsinline=1`}
+                  title={`Tutorial ${exerciseName}`}
+                  className="w-full h-full border-0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+                <a
+                  href={`https://www.youtube.com/watch?v=${meta.youtubeId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/75 hover:bg-black text-[11px] font-semibold text-white/90 backdrop-blur-xs transition"
+                  title="Tonton langsung di YouTube"
+                >
+                  <span>YouTube</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </>
+            ) : (
+              <div className="text-center space-y-2.5 p-4">
+                <p className="text-xs font-bold text-neutral-200">Video Panduan: {exerciseName}</p>
+                <a
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${exerciseName} exercise form tutorial`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition"
+                >
+                  <span>Cari Video di YouTube</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
               </div>
-              <p className="text-xs font-bold text-neutral-200">Video Panduan Praktik Form</p>
-              <p className="text-[11px] text-neutral-400 max-w-xs mx-auto">
-                {isVideoPlaying
-                  ? "Video panduan form sedang diputar..."
-                  : "Klik tombol putar untuk melihat video peraga instruktur melakukan gerakan secara nyata."}
-              </p>
-            </div>
+            )}
           </div>
         )}
       </div>
