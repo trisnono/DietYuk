@@ -692,7 +692,7 @@ export function QuadStretchPose({ isPlaying }: { isPlaying: boolean }) {
         <circle ref={balanceHandRef} cx="130" cy="92" r="3.8" fill="url(#skinGrad)" />
       </svg>
       <span className="text-[11px] font-bold text-emerald-600 tracking-wider uppercase mt-1">
-        Tarik Tumit ke Bokong • Dada Tetap Tegak
+        Tarik Tumit ke Pinggul • Dada Tetap Tegak
       </span>
     </div>
   );

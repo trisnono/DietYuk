@@ -1116,7 +1116,7 @@ export function GluteBridgePose({ isPlaying }: { isPlaying: boolean }) {
         <circle cx="130" cy="142.5" r="3.6" fill="url(#skinGrad)" />
       </svg>
       <span className="text-[11px] font-bold text-indigo-500 tracking-wider uppercase mt-1">
-        Angkat Pinggul Lurus • Remas Bokong 1 Detik
+        Angkat Pinggul Lurus • Kencangkan Otot Pinggul 1 Detik
       </span>
     </div>
   );

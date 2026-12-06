@@ -110,7 +110,7 @@ const WORKOUT_PLANS: WorkoutDayPlan[] = Array.from({ length: 30 }, (_, i) => {
   } else {
     return {
       day,
-      title: `Pengencangan Paha, Kaki & Bokong (Hari ${day})`,
+      title: `Pengencangan Paha, Kaki & Pinggul (Hari ${day})`,
       focus: "Membakar kalori melalui aktivasi otot besar tubuh bawah",
       durationMinutes: 18,
       calories: 195 + (day % 3) * 15,
@@ -121,7 +121,7 @@ const WORKOUT_PLANS: WorkoutDayPlan[] = Array.from({ length: 30 }, (_, i) => {
         { name: "Alternating Lunges", seconds: 40, guide: "Langkah ke depan, turunkan lutut belakang 90 derajat" },
         { name: "Glute Bridges", seconds: 45, guide: "Angkat pinggul ke atas, remas pantat di titik tertinggi" },
         { name: "Calf Raises", seconds: 40, guide: "Jinjitkan tumit setinggi mungkin, tahan 1 detik" },
-        { name: "Quad Stretch", seconds: 40, guide: "Tarik tumit ke belakang mendekati bokong" },
+        { name: "Quad Stretch", seconds: 40, guide: "Tarik tumit ke belakang mendekati pinggul" },
       ],
     };
   }

@@ -84,7 +84,7 @@ const QUICK_2MIN_WORKOUTS: WorkoutItem[] = [
   },
   {
     id: "quick-bokong",
-    title: "Latihan bokong 2 menit",
+    title: "Latihan pinggul 2 menit",
     subtitle: "Glute lift & kencangkan pinggul",
     durationMinutes: 2,
     calories: 35,

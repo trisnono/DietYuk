@@ -133,7 +133,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
     lowImpactNote: "Marching in place: jalan di tempat dengan angkat lutut tinggi tanpa lompatan.",
   },
   "Bodyweight Squats": {
-    targetMuscle: "Paha Depan (Quads) & Bokong (Glutes)",
+    targetMuscle: "Paha Depan (Quads) & Pinggul (Glutes)",
     category: "tubuh_bawah",
     youtubeId: "P-yaD24bUE8",
     steps: [
@@ -146,7 +146,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
     lowImpactNote: "Gunakan bantuan kursi sebagai batas kedalaman jongkok yang aman.",
   },
   "Sumo Squats": {
-    targetMuscle: "Paha Bagian Dalam (Adductors) & Bokong",
+    targetMuscle: "Paha Bagian Dalam (Adductors) & Pinggul",
     category: "tubuh_bawah",
     youtubeId: "kjlfpqXnyL8",
     steps: [
@@ -190,7 +190,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
     steps: [
       "Posisikan kedua siku di bawah bahu, lengan bawah di lantai.",
       "Luruskan kaki ke belakang bertumpu pada jemari kaki.",
-      "Kunci perut dan bokong hingga tubuh lurus dari kepala ke tumit.",
+      "Kunci perut dan pinggul hingga tubuh lurus dari kepala ke tumit.",
     ],
     mistakes: ["Pinggul melorot ke bawah", "Menahan napas"],
     lowImpactNote: "Turunkan lutut ke matras (Knee Plank) jika lelah.",
@@ -208,7 +208,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
     lowImpactNote: "Jalan cepat di tempat (brisk marching) tanpa melayang.",
   },
   "Alternating Lunges": {
-    targetMuscle: "Paha Depan, Bokong & Keseimbangan",
+    targetMuscle: "Paha Depan, Pinggul & Keseimbangan",
     category: "tubuh_bawah",
     youtubeId: "imRhHqttvP8",
     steps: [
@@ -220,16 +220,16 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
     lowImpactNote: "Berpegangan pada dinding atau kursi untuk stabilitas.",
   },
   "Glute Bridges": {
-    targetMuscle: "Bokong (Gluteus Maximus) & Paha Belakang",
+    targetMuscle: "Pinggul (Gluteus Maximus) & Paha Belakang",
     category: "tubuh_bawah",
     youtubeId: "nuapk_-Q2BI",
     steps: [
       "Berbaring telentang, tekuk kedua lutut dengan telapak kaki menapak lantai.",
       "Tekan tumit dan angkat pinggul ke atas hingga lurus dari lutut ke bahu.",
-      "Remas bokong di titik tertinggi selama 1 detik, lalu turunkan perlahan.",
+      "Kencangkan otot pinggul di titik tertinggi selama 1 detik, lalu turunkan perlahan.",
     ],
-    mistakes: ["Pinggang melengkung berlebihan", "Kaki terlalu jauh dari bokong"],
-    lowImpactNote: "Sangat ramah sendi, dorong murni menggunakan otot bokong.",
+    mistakes: ["Pinggang melengkung berlebihan", "Kaki terlalu jauh dari pinggul"],
+    lowImpactNote: "Sangat ramah sendi, dorong murni menggunakan otot pinggul.",
   },
   "Calf Raises": {
     targetMuscle: "Otot Betis (Gastrocnemius & Soleus)",
@@ -249,7 +249,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
     youtubeId: "kzAsm4WQqvQ",
     steps: [
       "Berdiri tegak, tekuk satu lutut ke belakang.",
-      "Pegang pergelangan kaki dengan tangan dan tarik tumit mendekati bokong.",
+      "Pegang pergelangan kaki dengan tangan dan tarik tumit mendekati pinggul.",
       "Tahan dengan dada tegak dan rasakan peregangan nyaman di paha depan.",
     ],
     mistakes: ["Lutut terbuka lebar ke samping", "Membungkuk ke depan"],

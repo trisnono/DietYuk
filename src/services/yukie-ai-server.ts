@@ -42,7 +42,7 @@ const AskYukieSchema = z.object({
 });
 
 export const askYukieAiServer = createServerFn({ method: "POST" })
-  .inputValidator((data: z.infer<typeof AskYukieSchema>) => AskYukieSchema.parse(data))
+  .validator((data: z.infer<typeof AskYukieSchema>) => AskYukieSchema.parse(data))
   .handler(async ({ data }) => {
     const apiKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY;
     if (!apiKey) {
@@ -113,7 +113,7 @@ const EstimateFoodSchema = z.object({
 });
 
 export const estimateFoodCaloriesServer = createServerFn({ method: "POST" })
-  .inputValidator((data: z.infer<typeof EstimateFoodSchema>) => EstimateFoodSchema.parse(data))
+  .validator((data: z.infer<typeof EstimateFoodSchema>) => EstimateFoodSchema.parse(data))
   .handler(async ({ data }) => {
     const apiKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY;
     if (!apiKey || (!data.caption?.trim() && !data.photoDataUrl)) {

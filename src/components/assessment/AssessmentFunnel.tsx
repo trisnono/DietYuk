@@ -47,7 +47,7 @@ const FEMALE_FOCUS_OPTIONS: { id: FocusArea; label: string }[] = [
   { id: "tubuh_penuh", label: "Tubuh Penuh" },
   { id: "lengan", label: "Lengan" },
   { id: "perut", label: "Otot perut" },
-  { id: "bokong", label: "Bokong" },
+  { id: "bokong", label: "Pinggul" },
   { id: "kaki", label: "Kaki" },
 ];
 
@@ -393,7 +393,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
             </div>
           )}
 
-          {/* STEP 2: FOCUS AREA (Dada, Lengan, Perut, Bokong, Kaki, dll) */}
+          {/* STEP 2: FOCUS AREA (Dada, Lengan, Perut, Pinggul, Kaki, dll) */}
           {step === 2 && (
             <div className="flex flex-col items-center space-y-5 animate-in fade-in duration-300">
               <div className="text-center">
