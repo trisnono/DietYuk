@@ -40,7 +40,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Bicycle Crunches": {
     targetMuscle: "Otot Perut Bawah & Samping (Obliques)",
     category: "core",
-    youtubeId: "PAEo-zRSanM",
+    youtubeId: "hP-ol0LxLZ8",
     steps: [
       "Berbaring telentang di matras dengan lutut ditekuk 90 derajat.",
       "Letakkan jari tangan di samping kepala tanpa menarik leher.",
@@ -69,7 +69,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Leg Raises": {
     targetMuscle: "Perut Bagian Bawah (Lower Abs)",
     category: "core",
-    youtubeId: "0tzBVqiDwSs",
+    youtubeId: "rdukTXT-Uek",
     steps: [
       "Berbaring telentang di matras dengan kedua tangan di samping pinggul.",
       "Rapatkan kedua kaki dan angkat lurus ke atas hingga 90 derajat.",
@@ -258,7 +258,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Peregangan Leher & Bahu": {
     targetMuscle: "Otot Leher, Bahu & Trapezius",
     category: "peregangan",
-    youtubeId: "-r0eoFS7_5Q",
+    youtubeId: "feNjNsD2Yls",
     steps: [
       "Duduk atau berdiri rileks dengan punggung tegak.",
       "Miringkan kepala perlahan ke kanan, rasakan regangan di leher kiri selama 15 detik.",
@@ -306,7 +306,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Pernapasan Diafragma Dalam": {
     targetMuscle: "Diafragma & Sistem Syaraf Relaksasi",
     category: "peregangan",
-    youtubeId: "9jpchJcKivk",
+    youtubeId: "VCgICc7f83c",
     steps: [
       "Duduk nyaman atau berbaring, letakkan satu tangan di perut.",
       "Tarik napas melalui hidung 4 detik, rasakan perut mengembang naik.",
@@ -318,7 +318,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Pendinginan & Tarik Napas": {
     targetMuscle: "Seluruh Tubuh (Pendinginan Detak Jantung)",
     category: "peregangan",
-    youtubeId: "gfzC9XMEypg",
+    youtubeId: "LkpY7z02zpM",
     steps: [
       "Berdiri santai dengan kaki terbuka selebar bahu.",
       "Tarik napas dalam sambil merentangkan kedua tangan ke atas.",
