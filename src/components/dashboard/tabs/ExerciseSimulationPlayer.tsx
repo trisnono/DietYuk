@@ -258,7 +258,7 @@ export const EXERCISE_DATABASE: Record<string, ExerciseMeta> = {
   "Peregangan Leher & Bahu": {
     targetMuscle: "Otot Leher, Bahu & Trapezius",
     category: "peregangan",
-    youtubeId: "2XAZ8RBzR0U",
+    youtubeId: "-r0eoFS7_5Q",
     steps: [
       "Duduk atau berdiri rileks dengan punggung tegak.",
       "Miringkan kepala perlahan ke kanan, rasakan regangan di leher kiri selama 15 detik.",
