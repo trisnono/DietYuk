@@ -11,6 +11,7 @@ import { cn, getUserInitials } from "@/lib/utils";
 interface NavItem {
   to: "/" | "/track" | "/bestie" | "/yukie" | "/profile";
   label: string;
+  shortLabel: string;
   icon: typeof Home;
   badge?: string;
 }
@@ -31,11 +32,11 @@ export function AppShell({
 
   const isBestiePlus = db.user.planTier === "bestie_plus";
   const navItems: NavItem[] = [
-    { to: "/", label: "Program Olahraga", icon: Flame },
-    { to: "/track", label: "Catat Latihan & Nutrisi", icon: Dumbbell, badge: progressRatioLabel },
-    { to: "/bestie", label: "Langganan VIP", icon: Crown, badge: isBestiePlus ? "VIP" : "PRO" },
-    { to: "/yukie", label: "Yukie AI Coach", icon: Bot },
-    { to: "/profile", label: "Profil & Target BB", icon: User },
+    { to: "/", label: "Program Olahraga", shortLabel: "Program", icon: Flame },
+    { to: "/track", label: "Catat Latihan & Nutrisi", shortLabel: "Catat", icon: Dumbbell, badge: progressRatioLabel },
+    { to: "/bestie", label: "Langganan VIP", shortLabel: "VIP", icon: Crown, badge: isBestiePlus ? "VIP" : "PRO" },
+    { to: "/yukie", label: "Yukie AI Coach", shortLabel: "Yukie", icon: Bot },
+    { to: "/profile", label: "Profil & Target BB", shortLabel: "Profil", icon: User },
   ];
 
   const isAdmin = Boolean(
@@ -294,7 +295,7 @@ export function AppShell({
                           {item.badge && (
                             <span
                               className={cn(
-                                "absolute -top-1.5 -right-3 text-[9px] font-bold px-1.5 py-0.2 rounded-full leading-tight border",
+                                "absolute -top-1.5 -right-3.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none border whitespace-nowrap",
                                 isActive
                                   ? "bg-[#5A8F6E] text-white border-transparent"
                                   : "bg-[#F7F7F7] text-[#8A8A8A] border-[#EDEDED]",
@@ -304,7 +305,7 @@ export function AppShell({
                             </span>
                           )}
                         </div>
-                        <span className="truncate max-w-full">{item.label}</span>
+                        <span className="truncate max-w-full">{item.shortLabel}</span>
                       </Link>
                     </li>
                   );

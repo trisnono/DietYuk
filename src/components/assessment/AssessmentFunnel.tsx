@@ -231,17 +231,17 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
       <div className="w-full max-w-md min-h-screen flex flex-col justify-between px-5 py-6">
         {/* Top Bar (Progress & Back Button) */}
         {step > 0 && step < 16 && (
-          <header className="w-full flex items-center justify-between gap-3 mb-6">
+          <header className="w-full flex items-center justify-between gap-2 sm:gap-3 mb-6">
             <button
               onClick={handleBack}
-              className="w-10 h-10 rounded-full flex items-center justify-center text-[#2A2A2A] hover:bg-neutral-100 transition active:scale-95"
+              className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-[#2A2A2A] hover:bg-neutral-100 transition active:scale-95"
               aria-label="Kembali"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
 
             {/* Progress Bar */}
-            <div className="flex-1 h-1.5 bg-neutral-200 rounded-full overflow-hidden mx-2">
+            <div className="flex-1 min-w-[60px] h-1.5 bg-neutral-200 rounded-full overflow-hidden mx-1 sm:mx-2">
               <div
                 className="h-full bg-[#10B981] transition-all duration-300 rounded-full"
                 style={{ width: `${progressPercent}%` }}
@@ -254,9 +254,10 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                 skipOnboarding();
                 onComplete();
               }}
-              className="text-xs font-semibold text-neutral-400 hover:text-neutral-700 px-2 py-1"
+              className="shrink-0 whitespace-nowrap text-xs font-semibold text-neutral-400 hover:text-neutral-700 px-2 py-1"
             >
-              Lewati ke Dashboard
+              <span className="sm:hidden">Lewati</span>
+              <span className="hidden sm:inline">Lewati ke Dashboard</span>
             </button>
           </header>
         )}

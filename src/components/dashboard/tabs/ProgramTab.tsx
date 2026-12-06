@@ -305,38 +305,38 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
       </div>
 
       {/* Metric Cards Bar */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-        <div className="bg-white rounded-2xl p-3.5 border border-neutral-200/80 shadow-2xs space-y-1">
-          <div className="flex items-center gap-1.5 text-orange-500">
-            <Flame className="w-4 h-4" />
-            <span className="text-[11px] font-bold text-neutral-500">Terbakar</span>
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="bg-white rounded-2xl p-2.5 sm:p-3.5 border border-neutral-200/80 shadow-2xs space-y-1 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-orange-500">
+            <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="text-[11px] font-bold text-neutral-500 truncate">Terbakar</span>
           </div>
-          <p className="text-lg sm:text-xl font-extrabold text-[#1A1A1A]">
-            {totalBurnedCalories} <span className="text-xs font-medium text-neutral-400">kcal</span>
+          <p className="text-base sm:text-xl font-extrabold text-[#1A1A1A] whitespace-nowrap">
+            {totalBurnedCalories} <span className="text-[11px] sm:text-xs font-medium text-neutral-400">kcal</span>
           </p>
-          <p className="text-[10px] text-neutral-400">Dari sesi workout</p>
+          <p className="text-[10px] text-neutral-400 truncate">Dari sesi workout</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-3.5 border border-neutral-200/80 shadow-2xs space-y-1">
-          <div className="flex items-center gap-1.5 text-blue-500">
-            <Clock className="w-4 h-4" />
-            <span className="text-[11px] font-bold text-neutral-500">Waktu</span>
+        <div className="bg-white rounded-2xl p-2.5 sm:p-3.5 border border-neutral-200/80 shadow-2xs space-y-1 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-blue-500">
+            <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="text-[11px] font-bold text-neutral-500 truncate">Waktu</span>
           </div>
-          <p className="text-lg sm:text-xl font-extrabold text-[#1A1A1A]">
-            {totalWorkoutMinutes} <span className="text-xs font-medium text-neutral-400">mnt</span>
+          <p className="text-base sm:text-xl font-extrabold text-[#1A1A1A] whitespace-nowrap">
+            {totalWorkoutMinutes} <span className="text-[11px] sm:text-xs font-medium text-neutral-400">mnt</span>
           </p>
-          <p className="text-[10px] text-neutral-400">Latihan terlaksana</p>
+          <p className="text-[10px] text-neutral-400 truncate">Latihan terlaksana</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-3.5 border border-neutral-200/80 shadow-2xs space-y-1">
-          <div className="flex items-center gap-1.5 text-emerald-500">
-            <Trophy className="w-4 h-4" />
-            <span className="text-[11px] font-bold text-neutral-500">Selesai</span>
+        <div className="bg-white rounded-2xl p-2.5 sm:p-3.5 border border-neutral-200/80 shadow-2xs space-y-1 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-emerald-500">
+            <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span className="text-[11px] font-bold text-neutral-500 truncate">Selesai</span>
           </div>
-          <p className="text-lg sm:text-xl font-extrabold text-[#1A1A1A]">
+          <p className="text-base sm:text-xl font-extrabold text-[#1A1A1A] whitespace-nowrap">
             {completedWorkoutDays.length}/30
           </p>
-          <p className="text-[10px] text-neutral-400">{completionPercentage}% target</p>
+          <p className="text-[10px] text-neutral-400 truncate">{completionPercentage}% target</p>
         </div>
       </div>
 
@@ -404,8 +404,8 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
       </div>
 
       {/* Promo Banner: Bestie+ VIP Promo */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#141416] text-white p-5 shadow-sm border border-neutral-800 flex items-center justify-between">
-        <div className="space-y-1 max-w-[70%]">
+      <div className="relative overflow-hidden rounded-3xl bg-[#141416] text-white p-4 sm:p-5 shadow-sm border border-neutral-800 flex items-center justify-between gap-3">
+        <div className="space-y-1 min-w-0 flex-1">
           <span className="text-[10px] font-black uppercase tracking-widest text-[#F5C24D] bg-[#F5C24D]/10 px-2 py-0.5 rounded-md">
             Mulai Rp 29.000 / Bulan
           </span>
@@ -426,8 +426,8 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
 
       {/* Section: Kalender Program 30 Hari Olahraga */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <div>
+        <div className="flex items-center justify-between gap-2 px-1">
+          <div className="min-w-0">
             <h3 className="text-lg font-extrabold text-[#1A1A1A] font-display">
               Jadwal 30 Hari Diet Olahraga
             </h3>
@@ -435,7 +435,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
               Latihan dirancang progresif membakar timbunan lemak tubuh & mengencangkan otot
             </p>
           </div>
-          <span className="text-xs font-bold text-neutral-600 bg-neutral-100 px-2.5 py-1 rounded-full">
+          <span className="text-xs font-bold text-neutral-600 bg-neutral-100 px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap">
             {completedWorkoutDays.length}/30 Selesai
           </span>
         </div>

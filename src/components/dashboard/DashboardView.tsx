@@ -34,9 +34,9 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
   ];
 
   return (
-    <div className="w-full max-w-xl mx-auto min-h-dvh flex flex-col justify-between">
-      {/* Desktop Tabs Header (visible on larger screens for easy tab switching) */}
-      <div className="hidden sm:flex items-center justify-center p-1.5 mb-6 bg-[#F4F4F5] rounded-full border border-neutral-200/80 shadow-xs">
+    <div className="w-full max-w-3xl lg:max-w-none mx-auto flex flex-col justify-between pb-20 sm:pb-0">
+      {/* Tablet & Desktop Tabs Header */}
+      <div className="hidden sm:flex flex-wrap items-center justify-center gap-1 p-1.5 mb-6 bg-[#F4F4F5] rounded-2xl sm:rounded-full border border-neutral-200/80 shadow-xs w-fit mx-auto">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -47,7 +47,7 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs font-bold transition-all ${
+              className={`flex items-center gap-2 px-3.5 md:px-5 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
                 isActive
                   ? "bg-white text-[#1A1A1A] shadow-xs"
                   : "text-neutral-500 hover:text-neutral-800"
@@ -83,7 +83,7 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi Aplikasi DietYuk"
-        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EDEDED] px-2 py-1.5 pb-[max(env(safe-area-inset-bottom),0.6rem)] shadow-lg sm:max-w-xl sm:mx-auto sm:rounded-t-3xl sm:border-x"
+        className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EDEDED] px-2 py-1.5 pb-[max(env(safe-area-inset-bottom),0.6rem)] shadow-lg"
       >
         <ul className="grid grid-cols-5 items-center">
           {navItems.map((item) => {
