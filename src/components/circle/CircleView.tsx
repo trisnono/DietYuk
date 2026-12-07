@@ -371,7 +371,7 @@ export function CircleView() {
                   {!isMe && (
                     <div className="flex items-center gap-1.5 mb-1 text-[11px] font-bold text-[#1A1A1A]">
                       <span>{msg.senderName}</span>
-                      <span className="text-[10px] font-normal text-[#8A8A8A]">{msg.time}</span>
+                      <span className="text-[10px] font-normal text-[#8A8A8A]">{msg.timestamp}</span>
                     </div>
                   )}
                   <p>{msg.text}</p>

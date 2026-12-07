@@ -132,8 +132,10 @@ export function AdminView() {
           createdAt: new Date(Date.now() - 86400000 * 7).toISOString(),
         },
       ]);
+      const localOrders =
+        (db as { qrisOrders?: AdminQrisOrderRecord[] }).qrisOrders ?? [];
       setOrders(
-        db.qrisOrders.map((o) => ({
+        localOrders.map((o) => ({
           id: o.id,
           userId: o.userId,
           userName: db.user.name,
@@ -145,7 +147,7 @@ export function AdminView() {
         })),
       );
     }
-  }, [isAdmin, supabaseConfigured, db.user, db.streak, db.qrisOrders]);
+  }, [isAdmin, supabaseConfigured, db]);
 
   if (!isAdmin) {
     return (
