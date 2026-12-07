@@ -267,9 +267,9 @@ describe("DietYuk business rules & Supabase client", () => {
     );
 
     expect(updated.weightKg).toBe(57.5);
-    expect(updated.weightHistory?.[0].weightKg).toBe(57.5);
-    expect(updated.weightHistory?.[0].date).toBe("2026-11-29");
-    expect(updated.weightHistory?.[0].note).toBe("Pagi hari setelah jalan santai");
+    expect(updated.weightHistory?.[0]?.weightKg).toBe(57.5);
+    expect(updated.weightHistory?.[0]?.date).toBe("2026-11-29");
+    expect(updated.weightHistory?.[0]?.note).toBe("Pagi hari setelah jalan santai");
     expect(updated.bmi).toBe(22.5);
   });
 

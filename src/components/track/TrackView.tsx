@@ -28,7 +28,11 @@ export function TrackView({
       </div>
 
       {/* Main Streamlined Meal Tracker */}
-      <TodayMealTracker standalone={true} initialSlot={initialSlot} source={source} />
+      <TodayMealTracker
+        standalone={true}
+        {...(initialSlot !== undefined ? { initialSlot } : {})}
+        {...(source !== undefined ? { source } : {})}
+      />
     </div>
   );
 }

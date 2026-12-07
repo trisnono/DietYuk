@@ -132,7 +132,7 @@ export function YukieView() {
         id: `y-${Date.now()}`,
         sender: "yukie",
         text: fallbackReply.text,
-        suggestedAction: fallbackReply.action,
+        ...(fallbackReply.action ? { suggestedAction: fallbackReply.action } : {}),
         timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
       },
     ]);

@@ -63,7 +63,7 @@ export function YukieSidebarBubble() {
     return "Selamat malam";
   }, []);
 
-  const activeTip = DAILY_DIET_TIPS[tipIndex];
+  const activeTip = DAILY_DIET_TIPS[tipIndex] ?? DAILY_DIET_TIPS[0]!;
 
   return (
     <div className="rounded-2xl bg-gradient-to-br from-[#F7F9F8] via-[#F4F7F5] to-[#EBF1ED] border border-[#5A8F6E]/20 p-3.5 shadow-xs transition-all hover:border-[#5A8F6E]/35 relative overflow-hidden group">

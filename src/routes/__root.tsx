@@ -48,7 +48,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-2 text-sm text-muted-foreground">
           Ada kendala teknis sebentar. Coba muat ulang atau balik ke beranda ya.
         </p>
-        {error && (
+        {Boolean(error) && (
           <details className="mt-4 text-left">
             <summary className="text-xs text-muted-foreground cursor-pointer hover:underline text-center">
               Lihat detail kendala teknis

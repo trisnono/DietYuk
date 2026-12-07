@@ -9,7 +9,7 @@ import { useDietYuk } from "@/context/dietyuk-context";
 import { cn, getUserInitials } from "@/lib/utils";
 
 interface NavItem {
-  to: "/" | "/track" | "/bestie" | "/yukie" | "/profile";
+  to: "/" | "/track" | "/circle" | "/bestie" | "/yukie" | "/profile";
   label: string;
   shortLabel: string;
   icon: typeof Home;
@@ -21,11 +21,13 @@ export function AppShell({
   title,
   hideBottomNav = false,
   hideMobileHeader = false,
+  hideDesktopHeader = false,
 }: {
   children: ReactNode;
   title?: string;
   hideBottomNav?: boolean;
   hideMobileHeader?: boolean;
+  hideDesktopHeader?: boolean;
 }) {
   const { db, authUser, progressRatioLabel } = useDietYuk();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -34,6 +36,7 @@ export function AppShell({
   const navItems: NavItem[] = [
     { to: "/", label: "Program Olahraga", shortLabel: "Program", icon: Flame },
     { to: "/track", label: "Catat Latihan & Nutrisi", shortLabel: "Catat", icon: Dumbbell, badge: progressRatioLabel },
+    { to: "/circle", label: "Diet Bareng", shortLabel: "Circle", icon: Users },
     { to: "/bestie", label: "Langganan VIP", shortLabel: "VIP", icon: Crown, badge: isBestiePlus ? "VIP" : "PRO" },
     { to: "/yukie", label: "Yukie AI Coach", shortLabel: "Yukie", icon: Bot },
     { to: "/profile", label: "Profil & Target BB", shortLabel: "Profil", icon: User },
@@ -219,7 +222,8 @@ export function AppShell({
           )}
 
           {/* Clean Desktop Header (lg+) */}
-          <header className="hidden lg:flex items-center justify-between gap-4 mb-6 px-1">
+          {!hideDesktopHeader && (
+            <header className="hidden lg:flex items-center justify-between gap-4 mb-6 px-1">
             <div>
               <h1 className="font-display font-bold text-2xl tracking-tight text-[#1A1A1A]">
                 {title ?? "Beranda"}
@@ -250,6 +254,7 @@ export function AppShell({
               )}
             </div>
           </header>
+          )}
 
           {/* Page Body */}
           <main
@@ -268,7 +273,7 @@ export function AppShell({
               aria-label="Navigasi utama DietYuk"
               className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#EDEDED] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
             >
-              <ul className="mx-auto max-w-lg grid grid-cols-5 items-center gap-1">
+              <ul className="mx-auto max-w-lg grid grid-cols-6 items-center gap-0.5">
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive =
@@ -279,7 +284,7 @@ export function AppShell({
                       <Link
                         to={item.to}
                         className={cn(
-                          "relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-[11px] font-medium transition-colors",
+                          "relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl text-[10px] font-medium transition-colors",
                           isActive
                             ? "text-[#5A8F6E] font-semibold"
                             : "text-[#8A8A8A] hover:text-[#1A1A1A]",

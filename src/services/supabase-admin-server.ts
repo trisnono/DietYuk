@@ -14,8 +14,8 @@ const DeleteAuthUserSchema = z.object({
 export const deleteAuthUserServer = createServerFn({ method: "POST" })
   .validator((data: z.infer<typeof DeleteAuthUserSchema>) => DeleteAuthUserSchema.parse(data))
   .handler(async ({ data }) => {
-    const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabaseUrl = process.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"];
+    const serviceRoleKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
 
     if (!supabaseUrl || !serviceRoleKey) {
       return { ok: false as const, fallback: true as const };

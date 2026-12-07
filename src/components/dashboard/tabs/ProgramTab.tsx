@@ -196,7 +196,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
     if (nextIdx < playingWorkout.exercises.length) {
       setIsResting(false);
       setCurrentExIndex(nextIdx);
-      setSecondsLeft(playingWorkout.exercises[nextIdx].seconds);
+      setSecondsLeft(playingWorkout.exercises[nextIdx]?.seconds ?? 30);
       if (soundEnabled) playWorkoutAudio("start");
     }
   };
@@ -219,7 +219,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
               setIsResting(false);
               setCurrentExIndex(nextIdx);
               if (soundEnabled) playWorkoutAudio("start");
-              return playingWorkout.exercises[nextIdx].seconds;
+              return playingWorkout.exercises[nextIdx]?.seconds ?? 30;
             }
           }
 
@@ -670,7 +670,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
             currentIndex={previewExerciseIndex}
             totalExercises={selectedDayPlan.exercises.length}
             isLowImpact={isLowImpact}
-            guide={selectedDayPlan.exercises[previewExerciseIndex]?.guide}
+            guide={selectedDayPlan.exercises[previewExerciseIndex]?.guide ?? ""}
             soundEnabled={soundEnabled}
             onToggleSound={() => setSoundEnabled(!soundEnabled)}
             onToggleLowImpact={() => setIsLowImpact(!isLowImpact)}
@@ -739,7 +739,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
               currentIndex={currentExIndex}
               totalExercises={playingWorkout.exercises.length}
               isLowImpact={isLowImpact}
-              guide={playingWorkout.exercises[currentExIndex]?.guide}
+              guide={playingWorkout.exercises[currentExIndex]?.guide ?? ""}
               soundEnabled={soundEnabled}
               onToggleSound={() => setSoundEnabled(!soundEnabled)}
               onToggleLowImpact={() => setIsLowImpact(!isLowImpact)}
@@ -749,7 +749,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                   const prevIdx = currentExIndex - 1;
                   setCurrentExIndex(prevIdx);
                   setIsResting(false);
-                  setSecondsLeft(playingWorkout.exercises[prevIdx].seconds);
+                  setSecondsLeft(playingWorkout.exercises[prevIdx]?.seconds ?? 30);
                 }
               }}
               onNext={() => {
@@ -757,7 +757,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                   const nextIdx = currentExIndex + 1;
                   setCurrentExIndex(nextIdx);
                   setIsResting(false);
-                  setSecondsLeft(playingWorkout.exercises[nextIdx].seconds);
+                  setSecondsLeft(playingWorkout.exercises[nextIdx]?.seconds ?? 30);
                 } else {
                   setIsTimerRunning(false);
                   const finishedPlan = playingWorkout;

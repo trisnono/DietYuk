@@ -57,11 +57,14 @@ export function SayaTab() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const parsedHeight = parseFloat(heightCm) || db.user.heightCm;
+    const parsedWeight = parseFloat(weightKg) || db.user.weightKg;
+    const parsedTarget = parseFloat(targetWeightKg) || db.user.targetWeightKg;
     await updateFullProfile({
       name: name.trim() || db.user.name,
-      heightCm: parseFloat(heightCm) || db.user.heightCm,
-      weightKg: parseFloat(weightKg) || db.user.weightKg,
-      targetWeightKg: parseFloat(targetWeightKg) || db.user.targetWeightKg,
+      ...(parsedHeight !== undefined ? { heightCm: parsedHeight } : {}),
+      ...(parsedWeight !== undefined ? { weightKg: parsedWeight } : {}),
+      ...(parsedTarget !== undefined ? { targetWeightKg: parsedTarget } : {}),
     });
     toast.success("Profil berhasil diperbarui! ✨");
     setShowProfileModal(false);

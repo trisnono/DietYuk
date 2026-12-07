@@ -45,9 +45,11 @@ export function LaporkanTab() {
         ).toFixed(1)
       : currentWeight.toFixed(1);
 
+  const firstLog = weightHistory[0];
+  const lastLog = weightHistory[weightHistory.length - 1];
   const weightDelta =
-    weightHistory.length > 1
-      ? (weightHistory[weightHistory.length - 1].weightKg - weightHistory[0].weightKg).toFixed(1)
+    weightHistory.length > 1 && firstLog && lastLog
+      ? (lastLog.weightKg - firstLog.weightKg).toFixed(1)
       : (currentWeight - targetWeight > 0 ? `-${(currentWeight - targetWeight).toFixed(1)} target` : "0.0");
 
   // Calorie Deficit Calculation (Dinamis dari makanan yang dicatat hari ini)

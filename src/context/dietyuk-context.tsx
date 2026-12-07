@@ -428,6 +428,9 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
         },
       ];
 
+      const resolvedAvatarUrl = payload.avatarUrl ?? prev.user.avatarUrl;
+      const resolvedBirthDate = payload.birthDate ?? prev.user.birthDate;
+
       const next: DietYukDatabase = {
         ...prev,
         user: {
@@ -441,8 +444,8 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
           goal,
           activityRole: payload.activityRole ?? prev.user.activityRole,
           avatarEmoji: payload.avatarEmoji ?? prev.user.avatarEmoji,
-          avatarUrl: payload.avatarUrl ?? prev.user.avatarUrl,
-          birthDate: payload.birthDate ?? prev.user.birthDate,
+          ...(resolvedAvatarUrl !== undefined ? { avatarUrl: resolvedAvatarUrl } : {}),
+          ...(resolvedBirthDate !== undefined ? { birthDate: resolvedBirthDate } : {}),
           gender,
           heightCm: height,
           weightKg: weight,

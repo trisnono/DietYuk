@@ -10,7 +10,9 @@ import type {
   CircleChatMessage,
   DailyProgress,
   DietBarengSession,
+  DietType,
   DietYukDatabase,
+  Gender,
   MissionSlot,
   PaymentOrder,
   StravaActivity,
@@ -294,17 +296,17 @@ export async function bootstrapNewSupabaseUser(
     role: isAdmin ? "admin" : "user",
     onboarding_completed: false,
     avatar_emoji: seed.user.avatarEmoji,
-    birth_date: seed.user.birthDate,
-    gender: seed.user.gender,
-    height_cm: seed.user.heightCm,
-    weight_kg: seed.user.weightKg,
-    target_weight_kg: seed.user.targetWeightKg,
-    activity_level: seed.user.activityLevel,
-    allergies: seed.user.allergies,
-    diet_type: seed.user.dietType,
-    bmi: seed.user.bmi,
-    bmr: seed.user.bmr,
-    daily_calorie_target: seed.user.dailyCalorieTarget,
+    birth_date: seed.user.birthDate ?? null,
+    gender: seed.user.gender ?? null,
+    height_cm: seed.user.heightCm ?? null,
+    weight_kg: seed.user.weightKg ?? null,
+    target_weight_kg: seed.user.targetWeightKg ?? null,
+    activity_level: seed.user.activityLevel ?? null,
+    allergies: seed.user.allergies ?? [],
+    diet_type: seed.user.dietType ?? null,
+    bmi: seed.user.bmi ?? null,
+    bmr: seed.user.bmr ?? null,
+    daily_calorie_target: seed.user.dailyCalorieTarget ?? null,
   });
 
   await supabase.from("streaks").upsert({
@@ -456,22 +458,27 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
     avatarEmoji: profile.avatar_emoji || "🙋‍♀️",
     avatarUrl: profile.avatar_url ?? null,
     createdAt: profile.created_at,
-    birthDate: profile.birth_date ?? seed.user.birthDate,
-    gender: profile.gender ?? seed.user.gender,
-    heightCm: profile.height_cm ? Number(profile.height_cm) : seed.user.heightCm,
-    weightKg: profile.weight_kg ? Number(profile.weight_kg) : seed.user.weightKg,
+    birthDate: profile.birth_date ?? seed.user.birthDate ?? "2001-05-14",
+    gender:
+      profile.gender === "male"
+        ? "laki-laki"
+        : profile.gender === "female"
+          ? "perempuan"
+          : ((profile.gender as Gender | null) ?? seed.user.gender ?? "perempuan"),
+    heightCm: profile.height_cm ? Number(profile.height_cm) : (seed.user.heightCm ?? 160),
+    weightKg: profile.weight_kg ? Number(profile.weight_kg) : (seed.user.weightKg ?? 58),
     targetWeightKg: profile.target_weight_kg
       ? Number(profile.target_weight_kg)
-      : seed.user.targetWeightKg,
-    activityLevel: profile.activity_level ?? seed.user.activityLevel,
-    allergies: Array.isArray(profile.allergies) ? profile.allergies : seed.user.allergies,
-    dietType: profile.diet_type ?? seed.user.dietType,
-    bmi: profile.bmi ? Number(profile.bmi) : seed.user.bmi,
-    bmr: profile.bmr ? Number(profile.bmr) : seed.user.bmr,
+      : (seed.user.targetWeightKg ?? 52),
+    activityLevel: profile.activity_level ?? seed.user.activityLevel ?? "cukup_aktif",
+    allergies: Array.isArray(profile.allergies) ? profile.allergies : (seed.user.allergies ?? []),
+    dietType: (profile.diet_type as DietType | null) ?? seed.user.dietType ?? "tidak_ada",
+    bmi: profile.bmi ? Number(profile.bmi) : (seed.user.bmi ?? 22.7),
+    bmr: profile.bmr ? Number(profile.bmr) : (seed.user.bmr ?? 1350),
     dailyCalorieTarget: profile.daily_calorie_target
       ? Number(profile.daily_calorie_target)
-      : seed.user.dailyCalorieTarget,
-    weightHistory: seed.user.weightHistory,
+      : (seed.user.dailyCalorieTarget ?? 1600),
+    weightHistory: seed.user.weightHistory ?? [],
   };
 
   const mealRows = mealsRes.data ?? [];

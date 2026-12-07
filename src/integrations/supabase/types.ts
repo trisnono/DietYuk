@@ -7,57 +7,117 @@ export type Database = {
         Row: {
           id: string;
           name: string;
+          full_name: string | null;
           role: "user" | "admin";
           city: string;
           location_lat: number | null;
           location_lng: number | null;
           location_source: "auto_gps" | "manual";
           whatsapp_number: string;
-          goal: "turun_santai" | "energi_fit" | "kebiasaan_sehat";
+          goal:
+            | "turun_berat"
+            | "naik_berat"
+            | "jaga_berat"
+            | "hidup_sehat"
+            | "turun_santai"
+            | "energi_fit"
+            | "kebiasaan_sehat";
           activity_role: "mahasiswa" | "pekerja_muda" | "freelancer";
           plan_tier: "starter" | "bestie_plus";
           billing_cycle: "monthly" | "quarterly" | null;
           subscription_expires_at: string | null;
           onboarding_completed: boolean;
           avatar_emoji: string;
+          avatar_url: string | null;
+          birth_date: string | null;
+          gender: "laki-laki" | "perempuan" | "male" | "female" | null;
+          height_cm: number | null;
+          weight_kg: number | null;
+          target_weight_kg: number | null;
+          activity_level: "jarang_bergerak" | "cukup_aktif" | "sangat_aktif" | null;
+          allergies: string[] | null;
+          diet_type: string | null;
+          bmi: number | null;
+          bmr: number | null;
+          daily_calorie_target: number | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id: string;
           name: string;
+          full_name?: string | null;
           role?: "user" | "admin";
           city?: string;
           location_lat?: number | null;
           location_lng?: number | null;
           location_source?: "auto_gps" | "manual";
           whatsapp_number?: string;
-          goal?: "turun_santai" | "energi_fit" | "kebiasaan_sehat";
+          goal?:
+            | "turun_berat"
+            | "naik_berat"
+            | "jaga_berat"
+            | "hidup_sehat"
+            | "turun_santai"
+            | "energi_fit"
+            | "kebiasaan_sehat";
           activity_role?: "mahasiswa" | "pekerja_muda" | "freelancer";
           plan_tier?: "starter" | "bestie_plus";
           billing_cycle?: "monthly" | "quarterly" | null;
           subscription_expires_at?: string | null;
           onboarding_completed?: boolean;
           avatar_emoji?: string;
+          avatar_url?: string | null;
+          birth_date?: string | null;
+          gender?: "laki-laki" | "perempuan" | "male" | "female" | null;
+          height_cm?: number | null;
+          weight_kg?: number | null;
+          target_weight_kg?: number | null;
+          activity_level?: "jarang_bergerak" | "cukup_aktif" | "sangat_aktif" | null;
+          allergies?: string[] | null;
+          diet_type?: string | null;
+          bmi?: number | null;
+          bmr?: number | null;
+          daily_calorie_target?: number | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
           name?: string;
+          full_name?: string | null;
           role?: "user" | "admin";
           city?: string;
           location_lat?: number | null;
           location_lng?: number | null;
           location_source?: "auto_gps" | "manual";
           whatsapp_number?: string;
-          goal?: "turun_santai" | "energi_fit" | "kebiasaan_sehat";
+          goal?:
+            | "turun_berat"
+            | "naik_berat"
+            | "jaga_berat"
+            | "hidup_sehat"
+            | "turun_santai"
+            | "energi_fit"
+            | "kebiasaan_sehat";
           activity_role?: "mahasiswa" | "pekerja_muda" | "freelancer";
           plan_tier?: "starter" | "bestie_plus";
           billing_cycle?: "monthly" | "quarterly" | null;
           subscription_expires_at?: string | null;
           onboarding_completed?: boolean;
           avatar_emoji?: string;
+          avatar_url?: string | null;
+          birth_date?: string | null;
+          gender?: "laki-laki" | "perempuan" | "male" | "female" | null;
+          height_cm?: number | null;
+          weight_kg?: number | null;
+          target_weight_kg?: number | null;
+          activity_level?: "jarang_bergerak" | "cukup_aktif" | "sangat_aktif" | null;
+          allergies?: string[] | null;
+          diet_type?: string | null;
+          bmi?: number | null;
+          bmr?: number | null;
+          daily_calorie_target?: number | null;
           created_at?: string;
           updated_at?: string;
         };

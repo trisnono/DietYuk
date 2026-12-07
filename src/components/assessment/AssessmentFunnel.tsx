@@ -139,29 +139,28 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
 
   // Auto animation for step 15 (calculating)
   useEffect(() => {
-    if (step === 15) {
-      setCalcProgress(0);
-      const interval = setInterval(() => {
-        setCalcProgress((prev) => {
-          if (prev >= 100) {
-            clearInterval(interval);
-            setTimeout(() => setStep(16), 400);
-            return 100;
-          }
-          const next = prev + 3;
-          if (next > 70) {
-            setCalcStatusText("Membuat rancangan menu & pola makan personal...");
-          } else if (next > 40) {
-            setCalcStatusText("Menyesuaikan target defisit kalori yang aman...");
-          } else {
-            setCalcStatusText("Menganalisis indeks massa tubuh (BMI)...");
-          }
-          return next;
-        });
-      }, 50);
+    if (step !== 15) return;
+    setCalcProgress(0);
+    const interval = setInterval(() => {
+      setCalcProgress((prev) => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          setTimeout(() => setStep(16), 400);
+          return 100;
+        }
+        const next = prev + 3;
+        if (next > 70) {
+          setCalcStatusText("Membuat rancangan menu & pola makan personal...");
+        } else if (next > 40) {
+          setCalcStatusText("Menyesuaikan target defisit kalori yang aman...");
+        } else {
+          setCalcStatusText("Menganalisis indeks massa tubuh (BMI)...");
+        }
+        return next;
+      });
+    }, 50);
 
-      return () => clearInterval(interval);
-    }
+    return () => clearInterval(interval);
   }, [step]);
 
   // BMI status badge
@@ -192,9 +191,10 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
     const goal: HealthGoal =
       targetWeightKg < weightKg ? "turun_berat" : targetWeightKg > weightKg ? "naik_berat" : "jaga_berat";
 
+    const trimmedName = fullName.trim();
     await completeOnboarding({
-      name: fullName.trim() || (gender === "laki-laki" ? "Kawan Sehat" : "Bestie Sehat"),
-      fullName: fullName.trim() || undefined,
+      name: trimmedName || (gender === "laki-laki" ? "Kawan Sehat" : "Bestie Sehat"),
+      ...(trimmedName ? { fullName: trimmedName } : {}),
       gender,
       heightCm,
       weightKg,

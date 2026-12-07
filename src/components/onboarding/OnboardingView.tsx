@@ -101,7 +101,18 @@ export function OnboardingView({ onDone }: OnboardingViewProps) {
   const [dietType, setDietType] = useState<DietType>(db.user.dietType ?? "tidak_ada");
 
   // Validation
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  interface OnboardingErrors {
+    fullName?: string;
+    birthDate?: string;
+    gender?: string;
+    heightCm?: string;
+    weightKg?: string;
+    targetWeightKg?: string;
+    activityLevel?: string;
+    goal?: string;
+    dietType?: string;
+  }
+  const [errors, setErrors] = useState<OnboardingErrors>({});
 
   const userAge = useMemo(() => calculateAge(birthDate), [birthDate]);
   const parsedWeight = parseFloat(weightKg) || 0;
@@ -130,7 +141,7 @@ export function OnboardingView({ onDone }: OnboardingViewProps) {
   }, [parsedWeight, parsedTargetWeight]);
 
   const validateStep1 = () => {
-    const errs: Record<string, string> = {};
+    const errs: OnboardingErrors = {};
     if (!fullName.trim()) errs.fullName = "Nama lengkap wajib diisi.";
     if (!birthDate) {
       errs.birthDate = "Tanggal lahir wajib diisi.";
@@ -144,7 +155,7 @@ export function OnboardingView({ onDone }: OnboardingViewProps) {
   };
 
   const validateStep2 = () => {
-    const errs: Record<string, string> = {};
+    const errs: OnboardingErrors = {};
     if (!parsedHeight || parsedHeight < 100 || parsedHeight > 250) {
       errs.heightCm = "Tinggi badan valid: 100 - 250 cm.";
     }
@@ -160,7 +171,7 @@ export function OnboardingView({ onDone }: OnboardingViewProps) {
   };
 
   const validateStep3 = () => {
-    const errs: Record<string, string> = {};
+    const errs: OnboardingErrors = {};
     if (!goal) errs.goal = "Pilih tujuan utama kesehatanmu.";
     if (!dietType) errs.dietType = "Pilih pola diet yang kamu jalani.";
     setErrors(errs);

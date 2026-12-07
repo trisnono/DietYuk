@@ -125,7 +125,7 @@ export function TemukanTab() {
           if (currentExIndex < activeWorkout.exercises.length - 1) {
             const nextIdx = currentExIndex + 1;
             setCurrentExIndex(nextIdx);
-            return activeWorkout.exercises[nextIdx].seconds;
+            return activeWorkout.exercises[nextIdx]?.seconds ?? 30;
           } else {
             setIsRunning(false);
             setIsCompleted(true);

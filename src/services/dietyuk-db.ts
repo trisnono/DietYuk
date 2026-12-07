@@ -581,11 +581,12 @@ export function recordWeightEntry(
   const calorieTarget = calculateDailyCalorieTarget(bmrCalc, activity, goal);
 
   const existingHistory = user.weightHistory ?? [];
+  const trimmedNote = note?.trim();
   const newEntry: WeightLogEntry = {
     id: `wt_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     weightKg: newWeightKg,
     date: dateStr,
-    note: note?.trim() || undefined,
+    ...(trimmedNote ? { note: trimmedNote } : {}),
     recordedAt: timestamp,
   };
 
