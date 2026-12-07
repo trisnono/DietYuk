@@ -87,6 +87,11 @@ export function AppFooter({ isAdmin }: { isAdmin?: boolean }) {
           </p>
           <ul className="space-y-2">
             <li>
+              <Link to="/tentang" className="hover:text-[#5A8F6E] transition">
+                Tentang DietYuk & FAQ
+              </Link>
+            </li>
+            <li>
               <Link to="/login" className="hover:text-[#5A8F6E] transition">
                 Masuk / Buat Akun Baru
               </Link>

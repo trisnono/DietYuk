@@ -311,21 +311,31 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                     Lewati & Langsung ke Dashboard &rarr;
                   </Button>
                 ) : (
-                  <div className="flex items-center justify-center gap-3 text-xs text-neutral-500 pt-1">
-                    <Link to="/login" className="font-semibold text-emerald-600 hover:underline">
-                      Sudah punya akun? Masuk
-                    </Link>
-                    <span>•</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        skipOnboarding();
-                        onComplete();
-                      }}
-                      className="hover:text-neutral-800 underline"
-                    >
-                      Lewati ke Dashboard
-                    </button>
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-center gap-3 text-xs text-neutral-500">
+                      <Link to="/login" className="font-semibold text-emerald-600 hover:underline">
+                        Sudah punya akun? Masuk
+                      </Link>
+                      <span>•</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          skipOnboarding();
+                          onComplete();
+                        }}
+                        className="hover:text-neutral-800 underline"
+                      >
+                        Lewati ke Dashboard
+                      </button>
+                    </div>
+                    <div>
+                      <Link
+                        to="/tentang"
+                        className="text-xs font-medium text-neutral-500 hover:text-emerald-600 hover:underline"
+                      >
+                        Pelajari cara kerja DietYuk &rarr;
+                      </Link>
+                    </div>
                   </div>
                 )}
               </div>

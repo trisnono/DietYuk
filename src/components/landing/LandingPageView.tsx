@@ -140,7 +140,7 @@ export function LandingPageView() {
               Masuk
             </Link>
             <Link
-              to="/login"
+              to="/"
               className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#5A8F6E] hover:bg-[#4B785D] text-white transition inline-flex items-center gap-1.5"
             >
               <span>Mulai Sekarang</span>
@@ -170,7 +170,7 @@ export function LandingPageView() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Link
-              to="/login"
+              to="/"
               className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-sm transition inline-flex items-center justify-center gap-2"
             >
               <span>Mulai Perjalanan Sehat</span>
