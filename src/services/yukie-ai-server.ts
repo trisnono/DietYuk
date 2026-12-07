@@ -6,6 +6,8 @@ const AI_CHAT_COMPLETIONS_URL =
   process.env.AI_GATEWAY_URL ||
   "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 
+const AI_MODEL = process.env.AI_MODEL || "gemini-3.5-flash-lite";
+
 const PERSONA_SYSTEM_PROMPTS: Record<YukiePersonaId, string> = {
   bestie_suportif:
     "Kamu adalah Yukie, AI diet & wellness coach berbahasa Indonesia dengan gaya 'Bestie Suportif': hangat, menyemangati, ramah, tanpa menghakimi, sesekali pakai kata 'bestie' dan emoji secukupnya.",
@@ -77,7 +79,7 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: "gemini-2.5-flash",
+          model: AI_MODEL,
           messages: [
             { role: "system", content: systemPrompt },
             ...history.map((m) => ({ role: m.role, content: m.content })),
@@ -147,7 +149,7 @@ export const estimateFoodCaloriesServer = createServerFn({ method: "POST" })
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: "gemini-2.5-flash",
+          model: AI_MODEL,
           messages: [
             {
               role: "system",
