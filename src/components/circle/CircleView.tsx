@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Activity,
   Calendar,
@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
 
 import { StravaClubCard } from "@/components/circle/StravaClubCard";
 import { Button } from "@/components/ui/button";
@@ -31,8 +32,10 @@ type CategoryFilter = "all" | DietBarengSession["category"];
 type MobileTab = "mabar" | "chat" | "strava";
 
 export function CircleView() {
+  const navigate = useNavigate();
   const {
     db,
+    authUser,
     toggleJoinSession,
     createDietBarengSession,
     updateUserLocation,
@@ -67,6 +70,11 @@ export function CircleView() {
 
   const handleSendChat = (e: FormEvent) => {
     e.preventDefault();
+    if (!authUser) {
+      toast.info("Silakan masuk akun terlebih dahulu untuk mengirim pesan di Group Chat.");
+      void navigate({ to: "/login" });
+      return;
+    }
     if (!isBestiePlus || !chatInput.trim()) return;
     sendCircleMessage(chatInput, attachStreak);
     setChatInput("");
@@ -74,6 +82,11 @@ export function CircleView() {
 
   const handleCreateSession = (e: FormEvent) => {
     e.preventDefault();
+    if (!authUser) {
+      toast.info("Silakan masuk akun terlebih dahulu untuk membuat sesi Diet Bareng.");
+      void navigate({ to: "/login" });
+      return;
+    }
     if (!newTitle.trim()) return;
     createDietBarengSession({
       category: newCategory,

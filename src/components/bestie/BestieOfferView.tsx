@@ -1,6 +1,7 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { BellRing, Check, ChevronDown, Crown, Snowflake } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { CheckoutModal } from "@/components/bestie/CheckoutModal";
 import { Button } from "@/components/ui/button";
@@ -26,11 +27,21 @@ const FAQS = [
 ];
 
 export function BestieOfferView() {
-  const { db, setPlanPreviewTier, activateStreakFreeze } = useDietYuk();
+  const navigate = useNavigate();
+  const { db, authUser, setPlanPreviewTier, activateStreakFreeze } = useDietYuk();
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("quarterly");
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [freezeFeedback, setFreezeFeedback] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+
+  const handleOpenCheckout = () => {
+    if (!authUser) {
+      toast.info("Silakan masuk atau daftar akun terlebih dahulu agar status Bestie+ VIP tersimpan aman.");
+      void navigate({ to: "/login" });
+      return;
+    }
+    setCheckoutOpen(true);
+  };
 
   const isBestiePlus = db.user.planTier === "bestie_plus";
   const starterPlan = SUBSCRIPTION_PLANS[0]!;
@@ -73,7 +84,7 @@ export function BestieOfferView() {
           </div>
           <Button
             type="button"
-            onClick={() => setCheckoutOpen(true)}
+            onClick={handleOpenCheckout}
             className="shrink-0 h-10 px-4 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
           >
             Perpanjang via QRIS
@@ -216,13 +227,19 @@ export function BestieOfferView() {
           <div className="mt-6 space-y-2">
             <Button
               type="button"
-              onClick={() => setCheckoutOpen(true)}
+              onClick={handleOpenCheckout}
               className="w-full h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs transition"
             >
-              {isBestiePlus ? "Perpanjang via QRIS" : "Upgrade Bestie+ via QRIS"}
+              {isBestiePlus
+                ? "Perpanjang via QRIS"
+                : authUser
+                  ? "Upgrade Bestie+ via QRIS"
+                  : "Masuk & Upgrade Bestie+ via QRIS"}
             </Button>
             <p className="text-[11px] text-center text-[#8A8A8A]">
-              Bayar sekali pakai QRIS, tanpa auto-debit.
+              {authUser
+                ? "Bayar sekali pakai QRIS, tanpa auto-debit."
+                : "Perlu masuk akun sebelum pembayaran agar status VIP tersimpan aman."}
             </p>
           </div>
         </div>
