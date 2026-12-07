@@ -1,12 +1,36 @@
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { YukiePersonaId } from "@/types/dietyuk";
 
-const AI_CHAT_COMPLETIONS_URL =
-  process.env.AI_GATEWAY_URL ||
-  "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+function readEnvFallback(key: string): string | undefined {
+  if (process.env[key]) return process.env[key];
+  try {
+    for (const file of [".env.local", ".env"]) {
+      const fullPath = resolve(process.cwd(), file);
+      if (!existsSync(fullPath)) continue;
+      const content = readFileSync(fullPath, "utf8");
+      const match = content.match(new RegExp(`^${key}=(.+)$`, "m"));
+      if (match?.[1]) {
+        return match[1].trim().replace(/^["']|["']$/g, "");
+      }
+    }
+  } catch {
+    // Ignore on edge/serverless runtimes without filesystem access
+  }
+  return undefined;
+}
 
-const AI_MODEL = process.env.AI_MODEL || "gemini-3.5-flash-lite";
+function getAiConfig() {
+  return {
+    apiKey: readEnvFallback("GEMINI_API_KEY") || readEnvFallback("AI_API_KEY"),
+    url:
+      readEnvFallback("AI_GATEWAY_URL") ||
+      "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    model: readEnvFallback("AI_MODEL") || "gemini-3.5-flash-lite",
+  };
+}
 
 const PERSONA_SYSTEM_PROMPTS: Record<YukiePersonaId, string> = {
   bestie_suportif:
@@ -46,7 +70,7 @@ const AskYukieSchema = z.object({
 export const askYukieAiServer = createServerFn({ method: "POST" })
   .validator((data: z.infer<typeof AskYukieSchema>) => AskYukieSchema.parse(data))
   .handler(async ({ data }) => {
-    const apiKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY;
+    const { apiKey, url, model } = getAiConfig();
     if (!apiKey) {
       return { ok: false as const, fallback: true as const, reply: "" };
     }
@@ -72,14 +96,14 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
     ].join("\n");
 
     try {
-      const response = await fetch(AI_CHAT_COMPLETIONS_URL, {
+      const response = await fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: AI_MODEL,
+          model,
           messages: [
             { role: "system", content: systemPrompt },
             ...history.map((m) => ({ role: m.role, content: m.content })),
@@ -117,7 +141,7 @@ const EstimateFoodSchema = z.object({
 export const estimateFoodCaloriesServer = createServerFn({ method: "POST" })
   .validator((data: z.infer<typeof EstimateFoodSchema>) => EstimateFoodSchema.parse(data))
   .handler(async ({ data }) => {
-    const apiKey = process.env.GEMINI_API_KEY || process.env.AI_API_KEY;
+    const { apiKey, url, model } = getAiConfig();
     if (!apiKey || (!data.caption?.trim() && !data.photoDataUrl)) {
       return { ok: false as const, fallback: true as const, calories: 0, summary: "" };
     }
@@ -142,14 +166,14 @@ export const estimateFoodCaloriesServer = createServerFn({ method: "POST" })
     }
 
     try {
-      const response = await fetch(AI_CHAT_COMPLETIONS_URL, {
+      const response = await fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: AI_MODEL,
+          model,
           messages: [
             {
               role: "system",

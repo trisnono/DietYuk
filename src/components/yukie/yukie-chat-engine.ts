@@ -66,8 +66,8 @@ export function generateYukieAiReply(
     }
   }
 
-  // 2. Mie Instan
-  if (q.includes("mie instan") || q.includes("indomie") || q.includes("ramen")) {
+  // 2. Mie Instan / Mie
+  if (q.includes("mie") || q.includes("indomie") || q.includes("ramen") || q.includes("bakmi")) {
     if (persona === "sassy_jujur") {
       return {
         text: `Boleh makan mie instan? Boleh, asal tahu diri ya bestie! 💅 Jangan mie dobel nasi pake telur ceplok minyak banjir. Triknya: rebus mie lalu BUANG air rebusan pertamanya, bumbunya pake 1/2 sachet aja biar pipimu nggak bengkak nampung natrium garam, terus WAJIB masukin sawi/kol segenggam plus telur rebus. Biar nggak laper lagi 1 jam kemudian!`,
