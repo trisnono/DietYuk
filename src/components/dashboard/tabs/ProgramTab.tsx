@@ -313,7 +313,11 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Link
             to="/track"
-            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F7F7F7] hover:bg-[#5A8F6E]/10 border border-[#EDEDED] transition"
+            className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition ${
+              progressRatioLabel === "3/3"
+                ? "bg-[#F4F8F5] border-[#5A8F6E]/40"
+                : "bg-[#F7F7F7] border-[#EDEDED] hover:border-[#5A8F6E]/35 hover:bg-[#5A8F6E]/5"
+            }`}
           >
             <span className="flex items-center gap-2 text-xs font-semibold text-[#1A1A1A]">
               <span
@@ -333,7 +337,11 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
           <button
             type="button"
             onClick={() => startWorkoutPlayer(activeTodayPlan)}
-            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F7F7F7] hover:bg-[#5A8F6E]/10 border border-[#EDEDED] transition text-left"
+            className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition text-left ${
+              isTodayWorkoutDone
+                ? "bg-[#F4F8F5] border-[#5A8F6E]/40"
+                : "bg-[#F7F7F7] border-[#EDEDED] hover:border-[#5A8F6E]/35 hover:bg-[#5A8F6E]/5"
+            }`}
           >
             <span className="flex items-center gap-2 text-xs font-semibold text-[#1A1A1A]">
               <span
@@ -352,7 +360,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
 
           <Link
             to="/yukie"
-            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F7F7F7] hover:bg-[#5A8F6E]/10 border border-[#EDEDED] transition"
+            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F7F7F7] hover:bg-[#5A8F6E]/5 border border-[#EDEDED] hover:border-[#5A8F6E]/35 transition"
           >
             <span className="flex items-center gap-2 text-xs font-semibold text-[#1A1A1A]">
               <Sparkles className="w-4 h-4 text-[#5A8F6E] shrink-0" />

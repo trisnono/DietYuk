@@ -87,10 +87,11 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
 
     const systemPrompt = [
       PERSONA_SYSTEM_PROMPTS[persona],
-      "Jadilah asisten AI yang sangat responsif, interaktif, dan natural seperti sedang chat dengan coach pribadi.",
-      "Jika user baru menyapa atau bilang 'mau tanya' / 'halo' / singkat, sambut dengan hangat dan langsung tawarkan 2-3 topik bantuan konkret agar percakapan mengalir.",
-      "Jika user bertanya tentang makanan, kalori, diet, atau olahraga, berikan jawaban spesifik, praktis, relevan dengan makanan/kebiasaan di Indonesia, dan akhiri dengan pertanyaan lanjutan singkat yang interaktif.",
-      "Jawab ringkas (maksimal 4-5 kalimat atau poin singkat) dan mudah dibaca di layar HP.",
+      "Gaya bicara: natural, luwes, hangat, cerdas, dan mengalir seperti ngobrol dengan ChatGPT atau Gemini versi coach diet pribadi.",
+      "PENTING soal format: JANGAN pernah menulis tanda bintang (* atau **) di jawabanmu. Tulis teks biasa yang rapi. Jika membuat daftar, gunakan angka (1., 2.) atau tanda titik (•).",
+      "Jika user menyapa (misalnya halo, hallo, hai, pagi) atau bilang mau tanya, balas santai seperti manusia biasa, sapa balik dengan hangat, dan tawarkan bantuan tanpa terdengar kaku atau template.",
+      "Jika user bertanya apa pun (menu makan, kalori, olahraga, kebiasaan sehat, atau curhat soal diet), jawab langsung ke inti dengan jelas, praktis, relevan dengan konteks di Indonesia, dan akhiri dengan pertanyaan lanjutan singkat yang natural.",
+      "Panjang jawaban: ringkas dan nyaman dibaca di layar HP (sekitar 2–5 kalimat atau poin singkat).",
       `Konteks pengguna saat ini:`,
       `- Nama: ${userContext.name}`,
       `- Tujuan: ${userContext.goal}`,
@@ -102,7 +103,17 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
       `- Streak saat ini: ${userContext.currentStreak} hari`,
     ].join("\n");
 
-    const candidateModels = Array.from(new Set([model, "gemini-2.5-flash", "gemini-2.0-flash"]));
+    const candidateModels = Array.from(
+      new Set([model, "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"]),
+    );
+
+    const cleanReplyText = (raw: string) =>
+      raw
+        .replace(/^[ \t]*[*-][ \t]+/gm, "• ")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/\*([^*]+)\*/g, "$1")
+        .replace(/\*/g, "")
+        .trim();
 
     try {
       for (const candidateModel of candidateModels) {
@@ -124,14 +135,48 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
           }),
         });
 
-        if (!response.ok) continue;
+        if (response.ok) {
+          const json = (await response.json()) as {
+            choices?: Array<{ message?: { content?: string } }>;
+          };
+          const reply = json.choices?.[0]?.message?.content;
+          if (reply?.trim()) {
+            return { ok: true as const, fallback: false as const, reply: cleanReplyText(reply) };
+          }
+        }
 
-        const json = (await response.json()) as {
-          choices?: Array<{ message?: { content?: string } }>;
-        };
-        const reply = json.choices?.[0]?.message?.content?.trim();
-        if (reply) {
-          return { ok: true as const, fallback: false as const, reply };
+        // Fallback ke native Gemini generateContent REST endpoint jika endpoint OpenAI-compat gagal
+        if (url.includes("generativelanguage.googleapis.com")) {
+          const nativeUrl = `https://generativelanguage.googleapis.com/v1beta/models/${candidateModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const nativeContents = [
+            ...history.map((m) => ({
+              role: m.role === "assistant" ? "model" : "user",
+              parts: [{ text: m.content }],
+            })),
+            { role: "user", parts: [{ text: prompt }] },
+          ];
+
+          const nativeRes = await fetch(nativeUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: nativeContents,
+              generationConfig: { temperature: 0.75, maxOutputTokens: 650 },
+            }),
+          });
+
+          if (nativeRes.ok) {
+            const nativeJson = (await nativeRes.json()) as {
+              candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+            };
+            const nativeReply = nativeJson.candidates?.[0]?.content?.parts
+              ?.map((p) => p.text || "")
+              .join("");
+            if (nativeReply?.trim()) {
+              return { ok: true as const, fallback: false as const, reply: cleanReplyText(nativeReply) };
+            }
+          }
         }
       }
 

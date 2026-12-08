@@ -46,35 +46,40 @@ export function generateYukieAiReply(
       ? ` Catatan: aku juga hindari bahan ${user.allergies.join(", ")} buatmu.`
       : "";
 
-  // 0. Sapaan / Pembuka Percakapan ("mau tanya", "maubtanya", "halo", "hi", "p")
+  // 0. Sapaan / Pembuka Percakapan ("halo", "hallo", "hai", "mau tanya", "maubtanya", dll.)
+  const cleanedQ = q.replace(/[!.,?]+$/g, "").trim();
   const isGreetingOrAskIntent =
-    /^(halo|hai|hi|hey|pagi|siang|sore|malam|yukie|p|tes|test|permisi|mau tanya|maubtanya|tanya|tanya dong|boleh tanya|nanya|ask)\b/.test(
-      q,
+    /^(h+a+l+o+|h+e+l+o+|h+a+i+|h+e+y+|h+i+|pagi|selamat pagi|siang|selamat siang|sore|selamat sore|malam|selamat malam|yukie|p|tes|test|permisi|apa kabar|lagi apa|mau tanya|maubtanya|tanya|tanya dong|boleh tanya|nanya|ask|min|kak|bro|sis)\b/.test(
+      cleanedQ,
     ) ||
-    (q.length <= 24 && (q.includes("tanya") || q.includes("nanya") || q.includes("bingung")));
+    (cleanedQ.length <= 28 &&
+      (cleanedQ.includes("tanya") ||
+        cleanedQ.includes("nanya") ||
+        cleanedQ.includes("bingung") ||
+        cleanedQ.includes("bantu")));
 
   if (isGreetingOrAskIntent) {
     if (persona === "sassy_jujur") {
       return {
-        text: `Iya ${userName}, gas langsung tanya aja! 💅 Aku siap jawab kok. Mau bahas **menu makan hari ini** (sisa jatahmu ~${remainingCal} kkal), **rekomendasi cemilan aman**, atau **latihan pembakar lemak**? Ketik aja langsung ya!`,
+        text: `Halo ${userName}! 💅 Ada yang bisa aku bantu hari ini? Sisa jatah kalorimu masih sekitar ${remainingCal} kkal dari target ${calTarget} kkal.\n\nMau tanya soal menu makan, cek kalori jajanan, atau latihan yang pas? Langsung ketik aja ya!`,
       };
     }
     if (persona === "kalem_mindful") {
       return {
-        text: `Silakan, ${userName} 🧘 Aku siap mendengarkan. Kamu ingin berdiskusi tentang **pilihan menu sehat hari ini** (sisa target ~${remainingCal} kkal), **pola makan seimbang**, atau **gerakan ringan**? Ceritakan saja apa yang sedang kamu pikirkan.`,
+        text: `Halo ${userName}, senang bisa ngobrol lagi 🌿 Hari ini kamu masih punya sisa sekitar ${remainingCal} kkal dari target ${calTarget} kkal.\n\nCeritakan aja apa yang lagi ingin kamu tanyakan—soal menu harian, porsi makan, atau olahraga ringan.`,
       };
     }
     return {
-      text: `Siap banget ${userName}, tanya apa aja ya! 🤗 Saat ini sisa jatah kalorimu hari ini masih sekitar **${remainingCal} kkal** dari target ${calTarget} kkal.\n\nKamu lagi pengen tanya soal:\n• **Rekomendasi menu** (makan siang/malam/cemilan)?\n• **Cek kalori makanan** tertentu?\n• **Tips olahraga & turunin berat badan**?\n\nLangsung ketik aja pertanyaannya ya!`,
+      text: `Halo ${userName}! 🤗 Aku siap bantu nih. Hari ini sisa jatah kalorimu masih sekitar ${remainingCal} kkal dari target ${calTarget} kkal.\n\nLagi kepikiran mau tanya apa? Misalnya ide makan siang/malam, cek kalori makanan favorit, atau tips olahraga biar cepat turun berat badan—langsung cerita aja ya!`,
     };
   }
 
   // 0b. Terima kasih / Penutup
-  if (/^(makasih|terima kasih|thanks|thank you|oke|ok|siap|sip|mantap)\b/.test(q) && q.length <= 30) {
+  if (/^(makasih|terima kasih|thanks|thank you|oke|ok|siap|sip|mantap|noted)\b/.test(cleanedQ) && cleanedQ.length <= 32) {
     return {
       text:
         persona === "sassy_jujur"
-          ? `Sama-sama, ${userName}! 💅 Jangan lupa praktekin ya, bukan cuma dibaca doang. Kalau ada menu lain yang bikin ragu, langsung tanya lagi!`
+          ? `Sama-sama, ${userName}! 💅 Jangan lupa dipraktekkin ya, bukan cuma dibaca doang. Kalau ada menu lain yang bikin ragu, langsung tanya lagi!`
           : `Sama-sama ${userName}! 🤗 Semangat terus jaga konsistensinya hari ini. Kalau nanti bingung mau makan apa, chat aku lagi aja ya!`,
     };
   }
@@ -172,24 +177,24 @@ export function generateYukieAiReply(
   if (q.includes("sarapan") || q.includes("anak kos") || q.includes("pagi") || q.includes("budget")) {
     return {
       text: `Ini menu andalan sarapan super cepat ramah dompet anak kos, ${userName}:
-1. **Oatmeal Susu + Pisang** (~240 kcal): Cukup seduh oat instan 4 sdm dengan air panas/susu UHT kecil + 1 buah pisang.
-2. **Telur Ceplok Air/Rebus + Roti Gandum** (~210 kcal): Cepat, tinggi protein 12g, bikin kenyang tahan sampai siang!
-3. **Tahu Kukus Sambal Kecap** (~160 kcal): Sumber protein nabati murah meriah.
+1. Oatmeal Susu + Pisang (~240 kcal): Cukup seduh oat instan 4 sdm dengan air panas/susu UHT kecil + 1 buah pisang.
+2. Telur Ceplok Air/Rebus + Roti Gandum (~210 kcal): Cepat, tinggi protein 12g, bikin kenyang tahan sampai siang!
+3. Tahu Kukus Sambal Kecap (~160 kcal): Sumber protein nabati murah meriah.
 Pilih salah satu lalu foto buat setor misi Pagi yuk! 🌤️`,
       action: { label: "Setor Foto Sarapan (Misi Pagi)", route: "/track" },
     };
   }
 
   // 7. Mager Bakar Kalori
-  if (q.includes("mager") || q.includes("malas") || q.includes("olahraga") || q.includes("capek")) {
+  if (q.includes("mager") || q.includes("malas") || q.includes("olahraga") || q.includes("capek") || q.includes("jalan") || q.includes("lari") || q.includes("kardio") || q.includes("gym")) {
     if (persona === "sassy_jujur") {
       return {
-        text: `Mager itu manusiawi, tapi kalau dibiarin terus ya lemaknya ikutan mager pergi! 💅 Nggak perlu lari marathon kok. Cukup bangkit dari kasur, pasang lagu jedag-jedug favoritmu, jalan bolak-balik kosan 10 menit atau naik-turun tangga 4x. Kalori kebakar 80-100 kcal tanpa perlu ganti baju olahraga. Gerak sekarang, no excuses! 🏃`,
+        text: `Mager itu manusiawi, tapi kalau dibiarin terus ya lemaknya ikutan mager pergi! 💅 Nggak perlu lari marathon kok. Cukup bangkit dari kasur, pasang lagu favoritmu, jalan bolak-balik kosan 10 menit atau naik-turun tangga 4x. Kalori kebakar 80-100 kcal tanpa perlu ganti baju olahraga. Gerak sekarang, no excuses! 🏃`,
         action: { label: "Mabar Lari Bareng di Circle", route: "/circle" },
       };
     } else {
       return {
-        text: `Nggak apa-apa kalau hari ini lagi low energy, ${userName} 🤗 Prinsipnya: *sesuatu yang kecil jauh lebih baik daripada tidak sama sekali*. Coba peregangan santai 7 menit sambil rebahan, atau jalan santai keliling sekitar rumah. Tubuhmu bakal berterima kasih karena tetap aktif! 💜`,
+        text: `Nggak apa-apa kalau hari ini lagi low energy, ${userName} 🤗 Prinsipnya: sesuatu yang kecil jauh lebih baik daripada tidak sama sekali. Coba jalan santai 15–20 menit (bakar ~80–120 kkal) atau pilih sesi latihan ringan di tab Program 30H. Tubuhmu bakal berterima kasih karena tetap aktif!`,
         action: { label: "Ikut Virtual Step Challenge", route: "/circle" },
       };
     }
@@ -198,12 +203,17 @@ Pilih salah satu lalu foto buat setor misi Pagi yuk! 🌤️`,
   // 8. Makan Malam / Dinner
   if (q.includes("makan malam") || q.includes("dinner") || q.includes("malem")) {
     return {
-      text: `Untuk makan malam yang aman buat target ${calTarget} kkal/hari, pilih yang tinggi protein & rendah minyak ya ${userName} 🌙:\n• **Nasi 1/2 porsi + dada ayam bakar/rebus + lalapan** (~350 kkal)\n• **Soto ayam tanpa santan + telur rebus + sedikit nasi** (~380 kkal)\n• **Capcay kuah + tahu/tempe + telur** (~320 kkal)\n\nLagi kepikiran pengen makan apa malam ini? Biar aku bantu hitungkan porsinya!`,
+      text: `Untuk makan malam yang aman buat target ${calTarget} kkal/hari, pilih yang tinggi protein & rendah minyak ya ${userName} 🌙:
+• Nasi 1/2 porsi + dada ayam bakar/rebus + lalapan (~350 kkal)
+• Soto ayam tanpa santan + telur rebus + sedikit nasi (~380 kkal)
+• Capcay kuah + tahu/tempe + telur (~320 kkal)
+
+Lagi kepikiran pengen makan apa malam ini? Biar aku bantu hitungkan porsinya!`,
       action: { label: "Catat Makan Malam", route: "/track" },
     };
   }
 
-  // 9. Cemilan / Gorengan / Makanan Berat Populer (Nasi Padang, Bakso, Seblak, Ayam, Telur)
+  // 9. Cemilan / Gorengan / Makanan Berat Populer
   if (
     q.includes("cemil") ||
     q.includes("snack") ||
@@ -216,15 +226,37 @@ Pilih salah satu lalu foto buat setor misi Pagi yuk! 🌤️`,
     q.includes("nasi") ||
     q.includes("kalori") ||
     q.includes("makan apa") ||
-    q.includes("rekomendasi")
+    q.includes("rekomendasi") ||
+    q.includes("telur") ||
+    q.includes("buah") ||
+    q.includes("sayur")
   ) {
     return {
-      text: `Biar tetap masuk ke sisa target kalorimu (**~${remainingCal} kkal** hari ini), ini trik aman buat makanan favorit di Indonesia ${userName} 🍽️:\n• **Nasi Padang**: nasi 1/2 porsi, pilih ayam bakar/pop + sayur nangka/daun singkong, skip kuah gulai berlebih (~480 kkal).\n• **Bakso**: pilih kuah bening, tambah sawi/toge, kurangi mie kuningnya (~350 kkal).\n• **Cemilan aman <150 kkal**: edamame rebus, 1 buah apel/pir, yoghurt plain, atau 2 telur rebus.\n\nKamu lagi pengen makan makanan apa nih? Sebutin aja nanti aku kasih takaran amannya!`,
+      text: `Biar tetap masuk ke sisa target kalorimu (~${remainingCal} kkal hari ini), ini trik aman buat makanan favorit di Indonesia ${userName} 🍽️:
+• Nasi Padang: nasi 1/2 porsi, pilih ayam bakar/pop + sayur nangka/daun singkong, kurangi kuah gulai (~480 kkal).
+• Bakso: pilih kuah bening, tambah sawi/toge, kurangi mie kuningnya (~350 kkal).
+• Cemilan aman di bawah 150 kkal: edamame rebus, 1 buah apel/pir, yoghurt plain, atau 2 telur rebus.
+
+Kamu lagi pengen makan makanan apa nih? Sebutin aja nanti aku kasih takaran amannya!`,
       action: { label: "Catat Makanan Hari Ini", route: "/track" },
     };
   }
 
-  // 10. Lemak Perut / BB Ideal / Turun Berat / Program
+  // 10. Air Putih / Minum / Gula / Manis
+  if (q.includes("air") || q.includes("minum") || q.includes("gula") || q.includes("manis") || q.includes("boba") || q.includes("teh")) {
+    return {
+      text: `Hidrasi itu ngaruh banget ke pembakaran lemak & nafsu makan, ${userName} 💧. Usahakan minum 2–2,5 liter air putih sehari (minum 1 gelas sebelum makan bikin cepat kenyang). Kalau lagi kepengen yang manis, coba pilih es teh tawar, air lemon, atau kurangi takaran gula ke 25% supaya kalori nggak bocor di minuman!`,
+    };
+  }
+
+  // 11. Puasa / Intermittent Fasting / Tidur
+  if (q.includes("puasa") || q.includes("if") || q.includes("tidur") || q.includes("cheat")) {
+    return {
+      text: `Prinsip terpenting saat diet tetap total kalori harian (${calTarget} kkal/hari) dan kualitas istirahat, ${userName} 😊. Kalau pakai pola puasa/IF (misalnya jendela makan 12.00–20.00), pastikan saat berbuka tetap cukup protein dan serat supaya nggak balas dendam. Tidur 7–8 jam juga bantu menjaga hormon lapar tetap stabil.`,
+    };
+  }
+
+  // 12. Lemak Perut / BB Ideal / Turun Berat / Program
   if (
     q.includes("perut") ||
     q.includes("buncit") ||
@@ -240,28 +272,35 @@ Pilih salah satu lalu foto buat setor misi Pagi yuk! 🌤️`,
         ? ` (selisih ${(user.weightKg - user.targetWeightKg).toFixed(1)} kg menuju target ${user.targetWeightKg} kg)`
         : "";
     return {
-      text: `Fokus utama buat nurunin lemak tubuh${weightGap} adalah konsisten di defisit kalori **${calTarget} kkal/hari** plus gerak rutin 15–20 menit ${userName} 💪.\n\n3 kunci paling efektif:\n1. **Cukupi protein** (telur, ayam, ikan, tempe/tahu) biar kenyang lebih lama.\n2. **Kurangi kalori cair** (minuman manis/boba/kopi gula aren).\n3. **Jalan kaki/HIIT ringan** dari tab Program 30H.\n\nBagian mana yang paling susah buatmu sekarang: ngatur makan atau konsisten olahraga?`,
+      text: `Fokus utama buat nurunin lemak tubuh${weightGap} adalah konsisten di defisit kalori ${calTarget} kkal/hari plus gerak rutin 15–20 menit ${userName} 💪.
+
+3 kunci paling efektif:
+1. Cukupi protein (telur, ayam, ikan, tempe/tahu) biar kenyang lebih lama.
+2. Kurangi kalori cair (minuman manis/boba/kopi gula aren).
+3. Jalan kaki atau HIIT ringan dari tab Program 30H.
+
+Bagian mana yang paling susah buatmu sekarang: ngatur makan atau konsisten olahraga?`,
     };
   }
 
   const calSummary =
     todayCal > 0
-      ? `Hari ini asupanmu baru **${todayCal} kkal** (sisa **${remainingCal} kkal** dari target ${calTarget} kkal).`
-      : `Target harianmu **${calTarget} kkal/hari**${dietNote}.`;
+      ? `Hari ini asupanmu baru ${todayCal} kkal (sisa ${remainingCal} kkal dari target ${calTarget} kkal).`
+      : `Target harianmu ${calTarget} kkal/hari${dietNote}.`;
 
-  // General conversational response
+  // General natural conversational response
   if (persona === "sassy_jujur") {
     return {
-      text: `Oke, aku tangkep maksudmu soal "${prompt.trim()}" ${userName}! 💅 ${calSummary}${allergyNote} Biar jawabanku makin pas, coba sebutin lebih spesifik ya: kamu lagi cari **rekomendasi menu**, **cek kalori makanan tertentu**, atau **tips latihan** hari ini?`,
+      text: `Siap ${userName}, aku dengerin! 💅 ${calSummary}${allergyNote} Biar aku bisa kasih saran yang paling pas, ceritain aja spesifiknya—kamu lagi pengen bahas menu makan tertentu, hitung kalori, atau strategi olahraga hari ini?`,
       action: { label: "Cek Progres Foto Hari Ini", route: "/track" },
     };
   } else if (persona === "kalem_mindful") {
     return {
-      text: `Terima kasih sudah berbagi soal "${prompt.trim()}", ${userName} 🧘. ${calSummary}${allergyNote} Boleh ceritakan lebih spesifik—apakah kamu ingin saran menu makan, porsi kalori, atau aktivitas fisik hari ini?`,
+      text: `Terima kasih sudah bercerita, ${userName} 🧘. ${calSummary}${allergyNote} Boleh ceritakan sedikit lebih detail—apakah kamu sedang mencari ide menu makan, perkiraan kalori, atau panduan latihan yang nyaman hari ini?`,
     };
   } else {
     return {
-      text: `Oke bestie, soal **"${prompt.trim()}"** aku siap bantu! 🤗 ${calSummary}${allergyNote}\n\nBiar rekomendasiku langsung pas buat kondisi kamu sekarang, kasih tahu aja ya: kamu lagi butuh **ide menu makan**, **estimasi kalori**, atau **saran olahraga**?`,
+      text: `Siap bestie, aku bantu ya! 🤗 ${calSummary}${allergyNote} Biar jawabanku langsung pas buat kebutuhanmu sekarang, boleh cerita lebih detail kamu lagi butuh ide menu makan, cek kalori makanan tertentu, atau saran olahraga?`,
       action: { label: "Catat Piring Misi Hari Ini", route: "/track" },
     };
   }

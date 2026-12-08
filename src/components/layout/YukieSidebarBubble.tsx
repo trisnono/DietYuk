@@ -119,11 +119,11 @@ export function YukieSidebarBubble() {
         </p>
 
         {/* Progress or Streak Context Tag */}
-        <div className="flex items-center justify-between pt-1 text-[10px]">
-          <span className="text-[#5A8F6E] font-semibold bg-white/70 px-2 py-0.5 rounded-md border border-[#5A8F6E]/15">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 text-[10px]">
+          <span className="text-[#5A8F6E] font-semibold bg-white/80 px-2 py-0.5 rounded-md border border-[#5A8F6E]/20 whitespace-nowrap">
             {activeTip.tag}
           </span>
-          <span className="text-[#8A8A8A] font-medium">
+          <span className="text-[#666666] font-medium whitespace-nowrap">
             Streak {currentStreak} Hari 🔥
           </span>
         </div>

@@ -40,6 +40,24 @@ const SLOT_LABELS: Record<MissionSlot, string> = {
   malam: "Makan Malam",
 };
 
+function renderCleanMessage(text: string) {
+  const normalized = text
+    .replace(/^[ \t]*[*-][ \t]+/gm, "• ")
+    .replace(/(?<!\*)\*(?!\*)([^*]+)\*(?!\*)/g, "$1");
+
+  const parts = normalized.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-inherit">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={idx}>{part.replace(/\*/g, "")}</span>;
+  });
+}
+
 export function YukieView() {
   const navigate = useNavigate();
   const { db, activeDay, progressRatioLabel, selectYukiePersona, updateYukieSettings } =
@@ -105,10 +123,13 @@ export function YukieView() {
             completedCount,
             todayCalories,
           },
-          history: nextMessages.slice(-6).map((m) => ({
-            role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
-            content: m.text,
-          })),
+          history: chatMessages
+            .filter((m) => m.id !== "welcome")
+            .slice(-6)
+            .map((m) => ({
+              role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
+              content: m.text,
+            })),
         },
       });
 
@@ -572,7 +593,7 @@ export function YukieView() {
                     : "bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] rounded-bl-sm",
                 )}
               >
-                {msg.text}
+                {renderCleanMessage(msg.text)}
               </div>
               {msg.suggestedAction && (
                 <Link
