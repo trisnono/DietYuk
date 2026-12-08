@@ -37,7 +37,7 @@ export function AppShell({
     { to: "/", label: "Program Olahraga", shortLabel: "Program", icon: Flame },
     { to: "/track", label: "Catat Latihan & Nutrisi", shortLabel: "Catat", icon: Dumbbell, badge: progressRatioLabel },
     { to: "/circle", label: "Diet Bareng", shortLabel: "Circle", icon: Users },
-    { to: "/bestie", label: "Langganan VIP", shortLabel: "VIP", icon: Crown, badge: isBestiePlus ? "VIP" : "PRO" },
+    { to: "/bestie", label: "Langganan VIP", shortLabel: "VIP", icon: Crown, ...(isBestiePlus ? { badge: "Aktif" } : {}) },
     { to: "/yukie", label: "Yukie AI Coach", shortLabel: "Yukie", icon: Bot },
     { to: "/profile", label: "Profil & Target BB", shortLabel: "Profil", icon: User },
   ];
@@ -271,7 +271,7 @@ export function AppShell({
           {!hideBottomNav && (
             <nav
               aria-label="Navigasi utama DietYuk"
-              className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#EDEDED] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5"
+              className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#EDEDED] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2"
             >
               <ul className="mx-auto max-w-lg grid grid-cols-6 items-center gap-0.5">
                 {navItems.map((item) => {
@@ -284,13 +284,13 @@ export function AppShell({
                       <Link
                         to={item.to}
                         className={cn(
-                          "relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-0.5 rounded-xl text-[10px] font-medium transition-colors",
+                          "relative flex flex-col items-center justify-center gap-1 py-1 px-0.5 rounded-xl text-[10px] font-medium transition-colors",
                           isActive
                             ? "text-[#5A8F6E] font-semibold"
                             : "text-[#8A8A8A] hover:text-[#1A1A1A]",
                         )}
                       >
-                        <div className="relative">
+                        <div className="relative flex items-center justify-center w-6 h-6">
                           <Icon
                             className={cn(
                               "w-5 h-5 stroke-[1.75]",
@@ -300,10 +300,10 @@ export function AppShell({
                           {item.badge && (
                             <span
                               className={cn(
-                                "absolute -top-1.5 -right-3.5 text-[9px] font-bold px-1.5 py-0.5 rounded-full leading-none border whitespace-nowrap",
+                                "absolute -top-1.5 left-4 text-[8px] font-bold px-1 py-[1px] rounded-full leading-none border whitespace-nowrap shadow-2xs",
                                 isActive
-                                  ? "bg-[#5A8F6E] text-white border-transparent"
-                                  : "bg-[#F7F7F7] text-[#8A8A8A] border-[#EDEDED]",
+                                  ? "bg-[#5A8F6E] text-white border-white"
+                                  : "bg-white text-[#666666] border-[#E0E0E0]",
                               )}
                             >
                               {item.badge}

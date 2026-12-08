@@ -23,12 +23,16 @@ function readEnvFallback(key: string): string | undefined {
 }
 
 function getAiConfig() {
+  const configuredModel = readEnvFallback("AI_MODEL");
   return {
     apiKey: readEnvFallback("GEMINI_API_KEY") || readEnvFallback("AI_API_KEY"),
     url:
       readEnvFallback("AI_GATEWAY_URL") ||
       "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    model: readEnvFallback("AI_MODEL") || "gemini-3.5-flash-lite",
+    model:
+      !configuredModel || configuredModel === "gemini-3.5-flash-lite"
+        ? "gemini-2.5-flash"
+        : configuredModel,
   };
 }
 
@@ -83,7 +87,10 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
 
     const systemPrompt = [
       PERSONA_SYSTEM_PROMPTS[persona],
-      "Jawab ringkas (maksimal 3-4 kalimat atau poin singkat), praktis, dan relevan dengan makanan/kebiasaan di Indonesia.",
+      "Jadilah asisten AI yang sangat responsif, interaktif, dan natural seperti sedang chat dengan coach pribadi.",
+      "Jika user baru menyapa atau bilang 'mau tanya' / 'halo' / singkat, sambut dengan hangat dan langsung tawarkan 2-3 topik bantuan konkret agar percakapan mengalir.",
+      "Jika user bertanya tentang makanan, kalori, diet, atau olahraga, berikan jawaban spesifik, praktis, relevan dengan makanan/kebiasaan di Indonesia, dan akhiri dengan pertanyaan lanjutan singkat yang interaktif.",
+      "Jawab ringkas (maksimal 4-5 kalimat atau poin singkat) dan mudah dibaca di layar HP.",
       `Konteks pengguna saat ini:`,
       `- Nama: ${userContext.name}`,
       `- Tujuan: ${userContext.goal}`,
@@ -95,38 +102,40 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
       `- Streak saat ini: ${userContext.currentStreak} hari`,
     ].join("\n");
 
+    const candidateModels = Array.from(new Set([model, "gemini-2.5-flash", "gemini-2.0-flash"]));
+
     try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: "system", content: systemPrompt },
-            ...history.map((m) => ({ role: m.role, content: m.content })),
-            { role: "user", content: prompt },
-          ],
-          temperature: 0.7,
-          max_tokens: 400,
-        }),
-      });
+      for (const candidateModel of candidateModels) {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: candidateModel,
+            messages: [
+              { role: "system", content: systemPrompt },
+              ...history.map((m) => ({ role: m.role, content: m.content })),
+              { role: "user", content: prompt },
+            ],
+            temperature: 0.75,
+            max_tokens: 650,
+          }),
+        });
 
-      if (!response.ok) {
-        return { ok: false as const, fallback: true as const, reply: "" };
+        if (!response.ok) continue;
+
+        const json = (await response.json()) as {
+          choices?: Array<{ message?: { content?: string } }>;
+        };
+        const reply = json.choices?.[0]?.message?.content?.trim();
+        if (reply) {
+          return { ok: true as const, fallback: false as const, reply };
+        }
       }
 
-      const json = (await response.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      const reply = json.choices?.[0]?.message?.content?.trim();
-      if (!reply) {
-        return { ok: false as const, fallback: true as const, reply: "" };
-      }
-
-      return { ok: true as const, fallback: false as const, reply };
+      return { ok: false as const, fallback: true as const, reply: "" };
     } catch {
       return { ok: false as const, fallback: true as const, reply: "" };
     }

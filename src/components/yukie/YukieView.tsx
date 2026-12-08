@@ -16,7 +16,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useDietYuk } from "@/context/dietyuk-context";
 import { YUKIE_PERSONAS } from "@/config/dietyuk-constants";
@@ -46,8 +46,10 @@ export function YukieView() {
     useDietYuk();
 
   const [previewQuietMode, setPreviewQuietMode] = useState(false);
+  const [vipNoticePersona, setVipNoticePersona] = useState<string | null>(null);
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => [
     {
       id: "welcome",
@@ -59,6 +61,16 @@ export function YukieView() {
 
   const todayCalories = getDayTotalCalories(activeDay);
   const completedCount = getCompletedMissionCount(activeDay);
+  const isBestiePlus = db.user.planTier === "bestie_plus";
+  const selectedPersonaMeta = YUKIE_PERSONAS[db.yukie.selectedPersona];
+  const effectiveSelectedId: YukiePersonaId =
+    !isBestiePlus && selectedPersonaMeta?.isVipOnly
+      ? "bestie_suportif"
+      : db.yukie.selectedPersona;
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [chatMessages.length, chatLoading]);
 
   const sendChatMessage = async (rawText: string) => {
     const text = rawText.trim();
@@ -80,7 +92,7 @@ export function YukieView() {
       const serverRes = await askYukieAiServer({
         data: {
           prompt: text,
-          persona: db.yukie.selectedPersona,
+          persona: effectiveSelectedId,
           userContext: {
             name: db.user.name || "Bestie",
             goal: db.user.goal,
@@ -121,7 +133,7 @@ export function YukieView() {
       setChatLoading(false);
     }
 
-    const fallbackReply = generateYukieAiReply(text, db.yukie.selectedPersona, db.user, {
+    const fallbackReply = generateYukieAiReply(text, effectiveSelectedId, db.user, {
       todayCalories,
       completedCount,
     });
@@ -143,12 +155,12 @@ export function YukieView() {
     void sendChatMessage(chatInput);
   };
 
-  const isBestiePlus = db.user.planTier === "bestie_plus";
   const effectiveRatio: "0/3" | "1/3" | "2/3" =
     progressRatioLabel === "3/3" ? "2/3" : progressRatioLabel;
   const isCompletedToday = progressRatioLabel === "3/3";
 
-  const activePersona = YUKIE_PERSONAS[db.yukie.selectedPersona];
+  const activePersona = YUKIE_PERSONAS[effectiveSelectedId];
+  const hasWhatsappNumber = Boolean(db.user.whatsappNumber?.trim());
   const targetSlot = getNextIncompleteSlot(activeDay);
   const canSendReminder = !db.yukie.isPaused && !previewQuietMode && !isCompletedToday;
 
@@ -164,15 +176,44 @@ export function YukieView() {
       {/* Simple Status Banner */}
       <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8A8A]">
-            Yukie AI • Pendamping WhatsApp
-          </span>
-          <h2 className="mt-0.5 font-display font-bold text-lg text-[#1A1A1A]">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8A8A]">
+              Yukie AI • Pendamping WhatsApp
+            </span>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                db.yukie.isPaused
+                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                  : "bg-emerald-50 text-emerald-700 border-emerald-200",
+              )}
+            >
+              <span
+                className={cn(
+                  "w-1.5 h-1.5 rounded-full",
+                  db.yukie.isPaused ? "bg-amber-500" : "bg-emerald-500",
+                )}
+              />
+              {db.yukie.isPaused ? "Dijeda" : "Aktif"}
+            </span>
+          </div>
+          <h2 className="mt-1 font-display font-bold text-lg text-[#1A1A1A]">
             {db.yukie.isPaused ? "Pengingat Sedang Dijeda" : "Pengingat Otomatis Aktif"}
           </h2>
-          <p className="text-xs text-[#8A8A8A] mt-0.5">
-            Nomor: <b className="text-[#1A1A1A]">{db.user.whatsappNumber}</b> • Pengingat berhenti
-            otomatis saat 3/3 foto selesai.
+          <p className="text-xs text-[#8A8A8A] mt-0.5 leading-relaxed">
+            {hasWhatsappNumber ? (
+              <>
+                Nomor: <b className="text-[#1A1A1A]">{db.user.whatsappNumber}</b>
+              </>
+            ) : (
+              <>
+                Nomor WA belum diatur{" "}
+                <Link to="/profile" className="font-semibold text-[#5A8F6E] hover:underline">
+                  (Atur di Profil)
+                </Link>
+              </>
+            )}{" "}
+            • Pengingat berhenti otomatis saat 3/3 foto selesai.
           </p>
         </div>
 
@@ -215,27 +256,55 @@ export function YukieView() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {(Object.keys(YUKIE_PERSONAS) as YukiePersonaId[]).map((pid) => {
                 const p = YUKIE_PERSONAS[pid];
-                const active = db.yukie.selectedPersona === pid;
+                const isLocked = p.isVipOnly && !isBestiePlus;
+                const active = effectiveSelectedId === pid;
                 return (
                   <button
                     key={pid}
                     type="button"
-                    onClick={() => selectYukiePersona(pid)}
+                    onClick={() => {
+                      if (isLocked) {
+                        setVipNoticePersona(p.name);
+                        return;
+                      }
+                      setVipNoticePersona(null);
+                      selectYukiePersona(pid);
+                    }}
                     className={cn(
-                      "p-3 rounded-xl border text-left transition bg-white",
+                      "p-3 rounded-xl border text-left transition",
                       active
-                        ? "border-[#5A8F6E] bg-[#5A8F6E]/5 text-[#1A1A1A]"
-                        : "border-[#EDEDED] text-[#8A8A8A] hover:border-[#1A1A1A]",
+                        ? "border-[#5A8F6E] bg-[#5A8F6E]/5 text-[#1A1A1A] ring-1 ring-[#5A8F6E]/20"
+                        : isLocked
+                          ? "border-[#EDEDED] bg-[#FAFAFA] text-[#8A8A8A] hover:border-[#D4D4D4]"
+                          : "border-[#EDEDED] bg-white text-[#8A8A8A] hover:border-[#1A1A1A]",
                     )}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#1A1A1A]">{p.name}</span>
-                      {p.isVipOnly ? (
-                        <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          "text-xs font-bold",
+                          isLocked ? "text-[#666666]" : "text-[#1A1A1A]",
+                        )}
+                      >
+                        {p.name}
+                      </span>
+                      {active ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#5A8F6E] text-white shrink-0">
+                          <CheckCircle2 className="w-3 h-3 stroke-[2.25]" />
+                          Aktif
+                        </span>
+                      ) : isLocked ? (
+                        <span className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-white border border-[#E5E5E5] text-[#666666] shrink-0">
+                          <Lock className="w-2.5 h-2.5 stroke-[2]" />
+                          VIP
+                        </span>
+                      ) : p.isVipOnly ? (
+                        <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] shrink-0">
+                          <Crown className="w-2.5 h-2.5 text-amber-500" />
                           VIP
                         </span>
                       ) : (
-                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#5A8F6E]">
+                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#5A8F6E] shrink-0">
                           Gratis
                         </span>
                       )}
@@ -245,6 +314,20 @@ export function YukieView() {
                 );
               })}
             </div>
+
+            {vipNoticePersona && !isBestiePlus && (
+              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between gap-3 text-xs">
+                <p className="text-amber-950 leading-snug">
+                  Gaya bahasa <b>{vipNoticePersona}</b> khusus member <b>Bestie+ VIP</b>.
+                </p>
+                <Link
+                  to="/bestie"
+                  className="px-2.5 py-1.5 rounded-lg bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-[11px] font-semibold shrink-0 transition"
+                >
+                  Lihat VIP &rarr;
+                </Link>
+              </div>
+            )}
           </section>
 
           {/* Workout Coach & Reminders */}
@@ -508,6 +591,7 @@ export function YukieView() {
               <span>Yukie sedang mengetik...</span>
             </div>
           )}
+          <div ref={chatEndRef} />
         </div>
 
         {/* Chat Input */}

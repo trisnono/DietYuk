@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Dumbbell, Flame, Utensils, BarChart3, User } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Bot, Dumbbell, Flame, Sparkles, Utensils, BarChart3, User } from "lucide-react";
 import { ResepTab } from "./tabs/ResepTab";
 import { TemukanTab } from "./tabs/TemukanTab";
 import { ProgramTab } from "./tabs/ProgramTab";
@@ -79,6 +80,17 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
         {activeTab === "laporkan" && <LaporkanTab />}
         {activeTab === "saya" && <SayaTab />}
       </div>
+
+      {/* Floating Tanya Yukie AI Button */}
+      <Link
+        to="/yukie"
+        aria-label="Tanya Yukie AI"
+        className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-bold shadow-lg shadow-[#5A8F6E]/25 border border-white/20 transition active:scale-95"
+      >
+        <Bot className="w-4 h-4 stroke-[2]" />
+        <span>Tanya Yukie AI</span>
+        <Sparkles className="w-3.5 h-3.5 text-emerald-100" />
+      </Link>
 
       {/* Mobile Bottom Navigation */}
       <nav
