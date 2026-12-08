@@ -191,6 +191,7 @@ export interface DietYukDatabase {
   user: UserProfile;
   streak: StreakState;
   days: DailyProgress[];
+  completedWorkoutDays?: number[];
   yukie: YukieSettings;
   sessions: DietBarengSession[];
   circleMessages: CircleChatMessage[];

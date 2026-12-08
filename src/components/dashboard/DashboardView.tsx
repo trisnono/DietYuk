@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Dumbbell, Flame, Utensils, BarChart3, User } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { Dumbbell, Flame, Utensils, BarChart3 } from "lucide-react";
 import { ResepTab } from "./tabs/ResepTab";
 import { TemukanTab } from "./tabs/TemukanTab";
 import { ProgramTab } from "./tabs/ProgramTab";
 import { LaporkanTab } from "./tabs/LaporkanTab";
-import { SayaTab } from "./tabs/SayaTab";
 
 export type DashboardTab =
   | "program"
@@ -20,9 +20,16 @@ interface DashboardViewProps {
 }
 
 export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
+  const navigate = useNavigate();
   // Normalize legacy tab names
   const normalizedInitial =
-    initialTab === "resep" ? "nutrisi" : initialTab === "temukan" ? "latihan" : initialTab;
+    initialTab === "resep"
+      ? "nutrisi"
+      : initialTab === "temukan"
+        ? "latihan"
+        : initialTab === "saya"
+          ? "program"
+          : initialTab;
   const [activeTab, setActiveTab] = useState<DashboardTab>(normalizedInitial);
 
   const navItems = [
@@ -30,7 +37,6 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
     { id: "latihan" as const, label: "Latihan", icon: Dumbbell },
     { id: "nutrisi" as const, label: "Nutrisi Diet", icon: Utensils },
     { id: "laporkan" as const, label: "Progres BB", icon: BarChart3 },
-    { id: "saya" as const, label: "Saya", icon: User },
   ];
 
   return (
@@ -64,7 +70,7 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
       <div className="flex-1 w-full">
         {activeTab === "program" && (
           <ProgramTab
-            onGoToSaya={() => setActiveTab("saya")}
+            onGoToSaya={() => void navigate({ to: "/profile" })}
             onGoToLatihan={() => setActiveTab("latihan")}
           />
         )}
@@ -77,7 +83,6 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
           />
         )}
         {activeTab === "laporkan" && <LaporkanTab />}
-        {activeTab === "saya" && <SayaTab />}
       </div>
     </div>
   );

@@ -42,6 +42,7 @@ import {
   signOutFromSupabase,
   signUpWithSupabase,
   syncChallengeToggleToSupabase,
+  syncCompletedWorkoutDaysToSupabase,
   syncDaysAndStreakToSupabase,
   syncOrderToSupabase,
   syncProfileToSupabase,
@@ -152,6 +153,9 @@ interface DietYukContextValue {
   submitMissionPhoto: (input: SubmitMissionPhotoInput) => SubmitMissionPhotoResult;
   setDayMoodTag: (dayNumber: number, moodTag: MoodTag) => void;
   resetActiveDayToZero: () => void;
+  completedWorkoutDays: number[];
+  markWorkoutDayCompleted: (day: number) => void;
+  resetWorkoutDays: () => void;
   lastServerSyncAt: string | null;
   syncNowToServer: () => Promise<{ ok: boolean; syncedAt: string }>;
   updateDb: (updater: (prev: DietYukDatabase) => DietYukDatabase) => void;
@@ -1035,6 +1039,58 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const completedWorkoutDays = useMemo<number[]>(() => {
+    if (Array.isArray(db.completedWorkoutDays)) {
+      return db.completedWorkoutDays;
+    }
+    if (typeof window !== "undefined") {
+      try {
+        const saved = window.localStorage?.getItem("dietyuk_completed_workout_days");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {
+        // noop
+      }
+    }
+    return [1];
+  }, [db.completedWorkoutDays]);
+
+  const markWorkoutDayCompleted = useCallback((day: number) => {
+    setDb((prev) => {
+      const current = Array.isArray(prev.completedWorkoutDays)
+        ? prev.completedWorkoutDays
+        : [1];
+      if (current.includes(day)) return prev;
+      const next = [...current, day].sort((a, b) => a - b);
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage?.setItem("dietyuk_completed_workout_days", JSON.stringify(next));
+        } catch {
+          // noop
+        }
+      }
+      void syncCompletedWorkoutDaysToSupabase(next);
+      return { ...prev, completedWorkoutDays: next };
+    });
+  }, []);
+
+  const resetWorkoutDays = useCallback(() => {
+    setDb((prev) => {
+      const next: number[] = [];
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage?.setItem("dietyuk_completed_workout_days", JSON.stringify(next));
+        } catch {
+          // noop
+        }
+      }
+      void syncCompletedWorkoutDaysToSupabase(next);
+      return { ...prev, completedWorkoutDays: next };
+    });
+  }, []);
+
   const syncNowToServer = useCallback(async () => {
     if (!supabase || !authUser) {
       return { ok: false, syncedAt: new Date().toISOString() };
@@ -1044,11 +1100,12 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       syncDaysAndStreakToSupabase(db),
       syncYukieToSupabase(db.yukie),
       syncStravaToSupabase(db),
+      syncCompletedWorkoutDaysToSupabase(completedWorkoutDays),
     ]);
     const syncedAt = new Date().toISOString();
     setLastServerSyncAt(syncedAt);
     return { ok: true, syncedAt };
-  }, [authUser, db]);
+  }, [authUser, completedWorkoutDays, db]);
 
   const activeDay = useMemo(() => getActiveDay(db), [db]);
   const completedMissionsCount = useMemo(() => getCompletedMissionCount(activeDay), [activeDay]);
@@ -1102,6 +1159,9 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       submitMissionPhoto,
       setDayMoodTag,
       resetActiveDayToZero,
+      completedWorkoutDays,
+      markWorkoutDayCompleted,
+      resetWorkoutDays,
       lastServerSyncAt,
       syncNowToServer,
       updateDb,
@@ -1152,6 +1212,9 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       submitMissionPhoto,
       setDayMoodTag,
       resetActiveDayToZero,
+      completedWorkoutDays,
+      markWorkoutDayCompleted,
+      resetWorkoutDays,
       lastServerSyncAt,
       syncNowToServer,
       updateDb,

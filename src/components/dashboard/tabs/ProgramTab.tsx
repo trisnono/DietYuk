@@ -135,7 +135,15 @@ interface ProgramTabProps {
 }
 
 export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTabProps) {
-  const { db, activeDay, progressRatioLabel, setPlanPreviewTier } = useDietYuk();
+  const {
+    db,
+    activeDay,
+    progressRatioLabel,
+    setPlanPreviewTier,
+    completedWorkoutDays,
+    markWorkoutDayCompleted,
+    resetWorkoutDays,
+  } = useDietYuk();
   const [selectedDayPlan, setSelectedDayPlan] = useState<WorkoutDayPlan | null>(null);
   const [previewExerciseIndex, setPreviewExerciseIndex] = useState<number | null>(null);
   const [showPromoModal, setShowPromoModal] = useState(false);
@@ -144,42 +152,13 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
   const [showCompletedDays, setShowCompletedDays] = useState(false);
   const [selectedPlanCycle, setSelectedPlanCycle] = useState<"monthly" | "quarterly" | "annual">("monthly");
 
-  // Completed workouts storage (persisted across sessions)
-  const [completedWorkoutDays, setCompletedWorkoutDays] = useState<number[]>(() => {
-    if (typeof window === "undefined") return [1];
-    try {
-      const saved = localStorage.getItem("dietyuk_completed_workout_days");
-      return saved ? JSON.parse(saved) : [1]; // Day 1 completed by default
-    } catch {
-      return [1];
-    }
-  });
-
   const markWorkoutCompleted = (day: number) => {
-    setCompletedWorkoutDays((prev) => {
-      if (prev.includes(day)) return prev;
-      const next = [...prev, day];
-      if (typeof window !== "undefined") {
-        try {
-          localStorage.setItem("dietyuk_completed_workout_days", JSON.stringify(next));
-        } catch {
-          // noop
-        }
-      }
-      return next;
-    });
+    markWorkoutDayCompleted(day);
   };
 
   const resetWorkoutCycle = () => {
-    setCompletedWorkoutDays([]);
+    resetWorkoutDays();
     setShowCompletedDays(false);
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem("dietyuk_completed_workout_days", JSON.stringify([]));
-      } catch {
-        // noop
-      }
-    }
     toast.success("Siklus baru dimulai dari Hari 1!");
   };
 

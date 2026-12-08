@@ -581,6 +581,12 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
     kudosCount: a.kudos_count,
   }));
 
+  const { data: sessionData } = await supabase.auth.getSession();
+  const rawMetaDays = sessionData.session?.user.user_metadata?.["completed_workout_days"];
+  const cloudWorkoutDays = Array.isArray(rawMetaDays)
+    ? rawMetaDays.filter((d): d is number => typeof d === "number" && Number.isInteger(d) && d >= 1 && d <= 30)
+    : undefined;
+
   return {
     schemaVersion: 1,
     user,
@@ -594,6 +600,7 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
         }
       : seed.streak,
     days: days.length > 0 ? days : seed.days,
+    ...(cloudWorkoutDays ? { completedWorkoutDays: cloudWorkoutDays } : {}),
     yukie: yukie
       ? {
           selectedPersona: yukie.selected_persona,
@@ -892,6 +899,19 @@ export async function syncYukieToSupabase(yukie: YukieSettings): Promise<void> {
     quiet_hours_end: yukie.quietHoursEnd,
     direct_camera_link_token: yukie.directCameraLinkToken,
     last_reminder_sent_at: yukie.lastReminderSentAt,
+  });
+}
+
+export async function syncCompletedWorkoutDaysToSupabase(days: number[]): Promise<void> {
+  if (!supabase) return;
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session?.user) return;
+  const sanitized = Array.from(
+    new Set(days.filter((d) => Number.isInteger(d) && d >= 1 && d <= 30)),
+  ).sort((a, b) => a - b);
+
+  await supabase.auth.updateUser({
+    data: { completed_workout_days: sanitized },
   });
 }
 
