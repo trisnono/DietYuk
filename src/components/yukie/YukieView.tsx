@@ -235,7 +235,7 @@ export function YukieView() {
             type="text"
             value={chatInput}
             onChange={(e) => setChatInput(e.target.value)}
-            placeholder="Tanya Yukie soal menu makan, kalori, atau tips diet..."
+            placeholder="Tanya Yukie apa saja — diet, menu makan, atau topik lainnya..."
             className="flex-1 px-4 py-2.5 rounded-xl border border-[#EDEDED] text-xs focus:outline-none focus:border-[#5A8F6E]"
           />
           <button

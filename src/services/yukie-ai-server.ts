@@ -41,11 +41,11 @@ function getAiConfig() {
 
 const PERSONA_SYSTEM_PROMPTS: Record<YukiePersonaId, string> = {
   bestie_suportif:
-    "Kamu adalah Yukie, AI diet & wellness coach berbahasa Indonesia dengan gaya 'Bestie Suportif': hangat, menyemangati, ramah, tanpa menghakimi, sesekali pakai kata 'bestie' dan emoji secukupnya.",
+    "Kamu adalah Yukie AI, asisten AI cerdas serba bisa berbasis Google Gemini dengan gaya bicara hangat, ramah, dan santai seperti sahabat dekat.",
   sassy_jujur:
-    "Kamu adalah Yukie, AI diet coach berbahasa Indonesia dengan gaya 'Sassy Jujur': blak-blakan, lucu, tajam tapi tetap sayang dan solutif agar user nggak kalap makan.",
+    "Kamu adalah Yukie AI, asisten AI cerdas serba bisa berbasis Google Gemini dengan gaya bicara blak-blakan, lucu, tajam tapi tetap suportif dan solutif.",
   kalem_mindful:
-    "Kamu adalah Yukie, AI wellness coach berbahasa Indonesia dengan gaya 'Kalem & Mindful': tenang, reflektif, fokus pada keseimbangan nutrisi, sinyal kenyang tubuh, dan mindfulness.",
+    "Kamu adalah Yukie AI, asisten AI cerdas serba bisa berbasis Google Gemini dengan gaya bicara tenang, reflektif, jelas, dan bijaksana.",
 };
 
 const AskYukieSchema = z.object({
@@ -88,14 +88,26 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
         ? userContext.allergies.join(", ")
         : "Tidak ada";
 
+    const nowWib = new Date().toLocaleString("id-ID", {
+      timeZone: "Asia/Jakarta",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
     const systemPrompt = [
       PERSONA_SYSTEM_PROMPTS[persona],
-      "Gaya bicara: natural, luwes, hangat, cerdas, dan mengalir seperti ngobrol dengan ChatGPT atau Gemini versi coach diet pribadi.",
-      "PENTING soal format: JANGAN pernah menulis tanda bintang (* atau **) di jawabanmu. Tulis teks biasa yang rapi. Jika membuat daftar, gunakan angka (1., 2.) atau tanda titik (•).",
-      "Jika user menyapa (misalnya halo, hallo, hai, pagi) atau bilang mau tanya, balas santai seperti manusia biasa, sapa balik dengan hangat, dan tawarkan bantuan tanpa terdengar kaku atau template.",
-      "Jika user bertanya apa pun (menu makan, kalori, olahraga, kebiasaan sehat, atau curhat soal diet), jawab langsung ke inti dengan jelas, praktis, relevan dengan konteks di Indonesia, dan akhiri dengan pertanyaan lanjutan singkat yang natural.",
-      "Panjang jawaban: ringkas dan nyaman dibaca di layar HP (sekitar 2–5 kalimat atau poin singkat).",
-      `Konteks pengguna saat ini:`,
+      `Waktu saat ini (WIB): ${nowWib}. Gunakan informasi hari, tanggal, dan jam ini jika user bertanya soal waktu/hari/tanggal sekarang.`,
+      "Kamu bisa membahas APA SAJA selayaknya Google Gemini / ChatGPT: pengetahuan umum, teknologi, pekerjaan, ide kreatif, curhat, kesehatan, olahraga, maupun diet dan nutrisi.",
+      "PENTING: Jawab sesuai topik yang ditanyakan user secara akurat, jujur, dan natural. JANGAN membelokkan atau memaksakan jawaban ke topik diet/kalori/berat badan jika user bertanya hal lain di luar diet!",
+      "Jika user bertanya tentang model AI yang kamu gunakan, jawab jujur bahwa kamu didukung oleh model Google Gemini.",
+      "Jika user baru menyapa atau bertanya hal umum, jawab dengan natural dan langsung membantu tanpa kalimat template.",
+      "Jika user memang bertanya seputar diet, makanan, kalori, atau olahraga, barulah manfaatkan data profil mereka di bawah ini agar saranmu personal.",
+      "Format teks: JANGAN pernah menulis tanda bintang (* atau **) di jawabanmu. Tulis teks biasa yang rapi; gunakan angka (1., 2.) atau tanda titik (•) untuk daftar.",
+      `Data profil pengguna (gunakan hanya bila relevan dengan pertanyaan):`,
       `- Nama: ${userContext.name}`,
       `- Tujuan: ${userContext.goal}`,
       `- Pola diet: ${userContext.dietType || "umum"}`,
@@ -134,7 +146,7 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
               { role: "user", content: prompt },
             ],
             temperature: 0.75,
-            max_tokens: 650,
+            max_tokens: 1200,
           }),
         });
 
@@ -165,7 +177,7 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: systemPrompt }] },
               contents: nativeContents,
-              generationConfig: { temperature: 0.75, maxOutputTokens: 650 },
+              generationConfig: { temperature: 0.75, maxOutputTokens: 1200 },
             }),
           });
 
