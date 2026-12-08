@@ -33,20 +33,23 @@ export function AppShell({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const isBestiePlus = db.user.planTier === "bestie_plus";
-  const navItems: NavItem[] = [
+  const mobileNavItems: NavItem[] = [
     { to: "/", label: "Program Olahraga", shortLabel: "Program", icon: Flame },
-    { to: "/track", label: "Catat Latihan & Nutrisi", shortLabel: "Catat", icon: Dumbbell, badge: progressRatioLabel },
-    { to: "/circle", label: "Diet Bareng", shortLabel: "Circle", icon: Users },
-    { to: "/bestie", label: "Langganan VIP", shortLabel: "VIP", icon: Crown, ...(isBestiePlus ? { badge: "Aktif" } : {}) },
+    { to: "/track", label: "Catat Makan", shortLabel: "Catat", icon: Dumbbell, badge: progressRatioLabel },
     { to: "/yukie", label: "Yukie AI Coach", shortLabel: "Yukie", icon: Bot },
-    { to: "/profile", label: "Profil & Target BB", shortLabel: "Profil", icon: User },
+    { to: "/circle", label: "Diet Bareng", shortLabel: "Circle", icon: Users },
+    { to: "/profile", label: "Profil & Target", shortLabel: "Profil", icon: User },
+  ];
+  const navItems: NavItem[] = [
+    ...mobileNavItems,
+    { to: "/bestie", label: "Paket VIP", shortLabel: "VIP", icon: Crown, ...(isBestiePlus ? { badge: "Aktif" } : {}) },
   ];
 
   const isAdmin = Boolean(
     authUser && (db.user.role === "admin" || isAuthorizedAdminEmail(authUser.email))
   );
   const displayName = db.user.fullName || db.user.name;
-  const planLabel = isBestiePlus ? "Bestie+ VIP" : "Paket Starter";
+  const planLabel = isBestiePlus ? "Paket VIP" : "Paket Gratis";
   const initials = getUserInitials(displayName);
 
   return (
@@ -273,8 +276,8 @@ export function AppShell({
               aria-label="Navigasi utama DietYuk"
               className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#EDEDED] px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2"
             >
-              <ul className="mx-auto max-w-lg grid grid-cols-6 items-center gap-0.5">
-                {navItems.map((item) => {
+              <ul className="mx-auto max-w-lg grid grid-cols-5 items-center gap-0.5">
+                {mobileNavItems.map((item) => {
                   const Icon = item.icon;
                   const isActive =
                     item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);

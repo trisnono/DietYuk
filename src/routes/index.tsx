@@ -38,7 +38,7 @@ function IndexPage() {
   // Jika pengguna sudah login ATAU sudah menyelesaikan onboarding assessment, langsung tampilkan Dashboard
   if (authUser || db.user.onboardingCompleted) {
     return (
-      <AppShell hideBottomNav={true} hideMobileHeader={true} hideDesktopHeader={true}>
+      <AppShell title="Program 30 Hari">
         <DashboardView />
       </AppShell>
     );

@@ -134,7 +134,7 @@ interface ProgramTabProps {
 }
 
 export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTabProps) {
-  const { db, activeDay, setPlanPreviewTier } = useDietYuk();
+  const { db, activeDay, progressRatioLabel, setPlanPreviewTier } = useDietYuk();
   const [selectedDayPlan, setSelectedDayPlan] = useState<WorkoutDayPlan | null>(null);
   const [previewExerciseIndex, setPreviewExerciseIndex] = useState<number | null>(null);
   const [showPromoModal, setShowPromoModal] = useState(false);
@@ -297,85 +297,144 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
 
         <button
           onClick={() => setShowPromoModal(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#18181B] text-[#E5B542] text-xs font-black tracking-wide shadow-sm hover:scale-105 active:scale-95 transition"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#5A8F6E]/10 text-[#5A8F6E] border border-[#5A8F6E]/20 text-xs font-bold tracking-wide hover:bg-[#5A8F6E]/15 active:scale-95 transition"
         >
-          <Crown className="w-3.5 h-3.5 fill-current" />
-          <span>PRO</span>
+          <Crown className="w-3.5 h-3.5" />
+          <span>VIP</span>
         </button>
+      </div>
+
+      {/* Checklist Hari Ini (Fokus 3 Aksi Utama) */}
+      <div className="bg-white rounded-2xl border border-[#EDEDED] p-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold text-[#1A1A1A]">Checklist Hari Ini</span>
+          <span className="text-[11px] font-medium text-[#8A8A8A]">3 langkah simpel</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <Link
+            to="/track"
+            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F7F7F7] hover:bg-[#5A8F6E]/10 border border-[#EDEDED] transition"
+          >
+            <span className="flex items-center gap-2 text-xs font-semibold text-[#1A1A1A]">
+              <span
+                className={`w-4 h-4 rounded-full grid place-items-center text-[10px] ${
+                  progressRatioLabel === "3/3"
+                    ? "bg-[#5A8F6E] text-white"
+                    : "border border-[#CCCCCC] bg-white text-transparent"
+                }`}
+              >
+                <Check className="w-2.5 h-2.5 stroke-[3]" />
+              </span>
+              Foto Makan ({progressRatioLabel})
+            </span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#8A8A8A]" />
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => startWorkoutPlayer(activeTodayPlan)}
+            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F7F7F7] hover:bg-[#5A8F6E]/10 border border-[#EDEDED] transition text-left"
+          >
+            <span className="flex items-center gap-2 text-xs font-semibold text-[#1A1A1A]">
+              <span
+                className={`w-4 h-4 rounded-full grid place-items-center text-[10px] ${
+                  isTodayWorkoutDone
+                    ? "bg-[#5A8F6E] text-white"
+                    : "border border-[#CCCCCC] bg-white text-transparent"
+                }`}
+              >
+                <Check className="w-2.5 h-2.5 stroke-[3]" />
+              </span>
+              Latihan ({activeTodayPlan.durationMinutes} mnt)
+            </span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#8A8A8A]" />
+          </button>
+
+          <Link
+            to="/yukie"
+            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#F7F7F7] hover:bg-[#5A8F6E]/10 border border-[#EDEDED] transition"
+          >
+            <span className="flex items-center gap-2 text-xs font-semibold text-[#1A1A1A]">
+              <Sparkles className="w-4 h-4 text-[#5A8F6E] shrink-0" />
+              Tanya Yukie AI
+            </span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#8A8A8A]" />
+          </Link>
+        </div>
       </div>
 
       {/* Metric Cards Bar */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="bg-white rounded-2xl p-2.5 sm:p-3.5 border border-neutral-200/80 shadow-2xs space-y-1 min-w-0">
-          <div className="flex items-center gap-1 sm:gap-1.5 text-orange-500">
+        <div className="bg-white rounded-2xl p-2.5 sm:p-3.5 border border-[#EDEDED] space-y-1 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-[#5A8F6E]">
             <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="text-[11px] font-bold text-neutral-500 truncate">Terbakar</span>
+            <span className="text-[11px] font-bold text-[#8A8A8A] truncate">Terbakar</span>
           </div>
           <p className="text-base sm:text-xl font-extrabold text-[#1A1A1A] whitespace-nowrap">
-            {totalBurnedCalories} <span className="text-[11px] sm:text-xs font-medium text-neutral-400">kcal</span>
+            {totalBurnedCalories} <span className="text-[11px] sm:text-xs font-medium text-[#8A8A8A]">kcal</span>
           </p>
-          <p className="text-[10px] text-neutral-400 truncate">Dari sesi workout</p>
+          <p className="text-[10px] text-[#8A8A8A] truncate">Dari sesi workout</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-2.5 sm:p-3.5 border border-neutral-200/80 shadow-2xs space-y-1 min-w-0">
-          <div className="flex items-center gap-1 sm:gap-1.5 text-blue-500">
+        <div className="bg-white rounded-2xl p-2.5 sm:p-3.5 border border-[#EDEDED] space-y-1 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-[#5A8F6E]">
             <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="text-[11px] font-bold text-neutral-500 truncate">Waktu</span>
+            <span className="text-[11px] font-bold text-[#8A8A8A] truncate">Waktu</span>
           </div>
           <p className="text-base sm:text-xl font-extrabold text-[#1A1A1A] whitespace-nowrap">
-            {totalWorkoutMinutes} <span className="text-[11px] sm:text-xs font-medium text-neutral-400">mnt</span>
+            {totalWorkoutMinutes} <span className="text-[11px] sm:text-xs font-medium text-[#8A8A8A]">mnt</span>
           </p>
-          <p className="text-[10px] text-neutral-400 truncate">Latihan terlaksana</p>
+          <p className="text-[10px] text-[#8A8A8A] truncate">Latihan terlaksana</p>
         </div>
 
-        <div className="bg-white rounded-2xl p-2.5 sm:p-3.5 border border-neutral-200/80 shadow-2xs space-y-1 min-w-0">
-          <div className="flex items-center gap-1 sm:gap-1.5 text-emerald-500">
+        <div className="bg-white rounded-2xl p-2.5 sm:p-3.5 border border-[#EDEDED] space-y-1 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 text-[#5A8F6E]">
             <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="text-[11px] font-bold text-neutral-500 truncate">Selesai</span>
+            <span className="text-[11px] font-bold text-[#8A8A8A] truncate">Selesai</span>
           </div>
           <p className="text-base sm:text-xl font-extrabold text-[#1A1A1A] whitespace-nowrap">
             {completedWorkoutDays.length}/30
           </p>
-          <p className="text-[10px] text-neutral-400 truncate">{completionPercentage}% target</p>
+          <p className="text-[10px] text-[#8A8A8A] truncate">{completionPercentage}% target</p>
         </div>
       </div>
 
       {/* Hero Card: Workout Hari Ini */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E1B4B] via-[#312E81] to-[#4338CA] text-white p-5 sm:p-6 shadow-xl border border-indigo-900/40">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#F4F8F5] via-white to-white text-[#1A1A1A] p-5 sm:p-6 border border-[#5A8F6E]/25">
         <div className="relative z-10 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-indigo-200 text-xs font-bold flex items-center gap-1.5">
-              <Activity className="w-3.5 h-3.5 text-amber-300" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="px-3 py-1 rounded-full bg-[#5A8F6E]/10 text-[#5A8F6E] text-xs font-bold flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5" />
               Latihan Hari Ini • Hari {activeTodayPlan.day}
             </span>
             {isTodayWorkoutDone && (
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold flex items-center gap-1 border border-emerald-400/30">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#5A8F6E] text-white text-[11px] font-bold flex items-center gap-1">
                 <Check className="w-3 h-3 stroke-[3]" /> Selesai
               </span>
             )}
           </div>
 
           <div className="space-y-1">
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight font-display text-white">
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight font-display text-[#1A1A1A]">
               {activeTodayPlan.title}
             </h2>
-            <p className="text-xs sm:text-sm text-indigo-200 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#666666] leading-relaxed">
               {activeTodayPlan.focus}
             </p>
           </div>
 
           {/* Quick Metrics */}
-          <div className="flex items-center gap-4 text-xs text-indigo-100/90 pt-1">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-[#666666] pt-1">
             <div className="flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-amber-300" />
+              <Clock className="w-4 h-4 text-[#5A8F6E]" />
               <span>{activeTodayPlan.durationMinutes} Menit</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Flame className="w-4 h-4 text-orange-400" />
+              <Flame className="w-4 h-4 text-[#5A8F6E]" />
               <span>~{activeTodayPlan.calories} kcal terbakar</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <Dumbbell className="w-4 h-4 text-indigo-300" />
+              <Dumbbell className="w-4 h-4 text-[#5A8F6E]" />
               <span>{activeTodayPlan.exercises.length} Gerakan</span>
             </div>
           </div>
@@ -384,7 +443,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
           <div className="pt-2 flex flex-wrap items-center gap-2.5">
             <button
               onClick={() => startWorkoutPlayer(activeTodayPlan)}
-              className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-110 active:scale-95 text-[#1A1A1A] text-xs sm:text-sm font-extrabold shadow-md flex items-center gap-2 transition"
+              className="px-6 py-2.5 rounded-full bg-[#5A8F6E] hover:bg-[#4B785D] active:scale-95 text-white text-xs sm:text-sm font-bold shadow-xs flex items-center gap-2 transition"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>{isTodayWorkoutDone ? "Ulangi Latihan Hari Ini" : "Mulai Latihan Sekarang"}</span>
@@ -392,35 +451,32 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
 
             <button
               onClick={() => setSelectedDayPlan(activeTodayPlan)}
-              className="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-white text-xs font-bold transition backdrop-blur-xs"
+              className="px-4 py-2.5 rounded-full bg-white hover:bg-[#F7F7F7] active:scale-95 text-[#1A1A1A] border border-[#EDEDED] text-xs font-bold transition"
             >
               Lihat Daftar Gerakan
             </button>
           </div>
         </div>
-
-        {/* Decorative Background Glow */}
-        <div className="absolute right-[-20px] bottom-[-20px] w-48 h-48 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none" />
       </div>
 
-      {/* Promo Banner: Bestie+ VIP Promo */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#141416] text-white p-4 sm:p-5 shadow-sm border border-neutral-800 flex items-center justify-between gap-3">
+      {/* Promo Banner: Paket VIP */}
+      <div className="relative overflow-hidden rounded-3xl bg-[#F7F7F7] text-[#1A1A1A] p-4 sm:p-5 border border-[#EDEDED] flex items-center justify-between gap-3">
         <div className="space-y-1 min-w-0 flex-1">
-          <span className="text-[10px] font-black uppercase tracking-widest text-[#F5C24D] bg-[#F5C24D]/10 px-2 py-0.5 rounded-md">
+          <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#5A8F6E] bg-[#5A8F6E]/10 px-2 py-0.5 rounded-md">
             Mulai Rp 29.000 / Bulan
           </span>
-          <h3 className="text-base sm:text-lg font-black text-white">
-            Langganan Program Latihan & Yukie AI
+          <h3 className="text-base sm:text-lg font-bold text-[#1A1A1A]">
+            Upgrade ke Paket VIP & Yukie AI
           </h3>
-          <p className="text-[11px] text-neutral-400">
-            Dapatkan rekomendasi intensitas olahraga sesuai target IMT/BMI Anda.
+          <p className="text-[11px] text-[#666666]">
+            Dapatkan rekomendasi intensitas olahraga & semua gaya bahasa Yukie AI.
           </p>
         </div>
         <button
           onClick={() => setShowPromoModal(true)}
-          className="px-4 py-2 rounded-full bg-gradient-to-r from-[#F5C24D] to-[#E3A824] hover:brightness-110 text-[#141416] text-xs font-black shrink-0 transition"
+          className="px-4 py-2 rounded-full bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-bold shrink-0 transition"
         >
-          Pilih Paket
+          Lihat VIP
         </button>
       </div>
 
