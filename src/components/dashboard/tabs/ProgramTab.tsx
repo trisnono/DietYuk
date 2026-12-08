@@ -11,6 +11,7 @@ import {
   Clock,
   Sparkles,
   RotateCcw,
+  ChevronDown,
   ChevronRight,
   Dumbbell,
   HeartPulse,
@@ -140,6 +141,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
   const [showPromoModal, setShowPromoModal] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [showNutritionSection, setShowNutritionSection] = useState(false);
+  const [showCompletedDays, setShowCompletedDays] = useState(false);
   const [selectedPlanCycle, setSelectedPlanCycle] = useState<"monthly" | "quarterly" | "annual">("monthly");
 
   // Completed workouts storage (persisted across sessions)
@@ -166,6 +168,19 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
       }
       return next;
     });
+  };
+
+  const resetWorkoutCycle = () => {
+    setCompletedWorkoutDays([]);
+    setShowCompletedDays(false);
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("dietyuk_completed_workout_days", JSON.stringify([]));
+      } catch {
+        // noop
+      }
+    }
+    toast.success("Siklus baru dimulai dari Hari 1!");
   };
 
   // Workout Player State & Audio / Rest Intervals
@@ -505,8 +520,15 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
         </div>
 
         {/* Days List */}
-        <div className="space-y-2.5">
-          {WORKOUT_PLANS.map((plan) => {
+        {(() => {
+          const completedPlans = WORKOUT_PLANS.filter((p) =>
+            completedWorkoutDays.includes(p.day),
+          );
+          const upcomingPlans = WORKOUT_PLANS.filter(
+            (p) => !completedWorkoutDays.includes(p.day),
+          );
+
+          const renderPlanCard = (plan: WorkoutDayPlan) => {
             const isCompleted = completedWorkoutDays.includes(plan.day);
             const isActive = plan.day === activeTodayPlan.day;
 
@@ -516,22 +538,22 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                 onClick={() => setSelectedDayPlan(plan)}
                 className={`rounded-2xl p-4 transition cursor-pointer border flex items-center justify-between gap-3 ${
                   isActive
-                    ? "bg-indigo-50/70 border-indigo-200 hover:border-indigo-300"
+                    ? "bg-[#F4F8F5] border-[#5A8F6E]/40 hover:border-[#5A8F6E]/60"
                     : isCompleted
-                    ? "bg-white border-emerald-100 hover:border-emerald-200"
-                    : "bg-white border-neutral-200/80 hover:border-neutral-300 shadow-2xs"
+                      ? "bg-white border-[#EDEDED] hover:border-[#5A8F6E]/30"
+                      : "bg-white border-[#EDEDED] hover:border-[#5A8F6E]/35"
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     className={`w-10 h-10 rounded-2xl grid place-items-center shrink-0 font-extrabold text-sm ${
                       isCompleted
-                        ? "bg-emerald-100 text-emerald-700"
+                        ? "bg-[#5A8F6E]/15 text-[#5A8F6E]"
                         : isActive
-                        ? "bg-indigo-600 text-white shadow-xs"
-                        : plan.isRest
-                        ? "bg-purple-100 text-purple-700"
-                        : "bg-neutral-100 text-neutral-600"
+                          ? "bg-[#5A8F6E] text-white shadow-xs"
+                          : plan.isRest
+                            ? "bg-[#F7F7F7] text-[#5A8F6E]"
+                            : "bg-[#F7F7F7] text-[#666666]"
                     }`}
                   >
                     {isCompleted ? (
@@ -549,17 +571,20 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                         Hari {plan.day}: {plan.title}
                       </h4>
                       {isActive && (
-                        <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-[#5A8F6E] text-white text-[10px] font-bold shrink-0">
                           Hari Ini
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-neutral-400 truncate">
+                    <p className="text-xs text-[#8A8A8A] truncate">
                       {plan.isRest ? (
-                        <span className="text-purple-600 font-medium">Hari Istirahat & Peregangan Otot</span>
+                        <span className="text-[#5A8F6E] font-medium">
+                          Hari Istirahat & Peregangan Otot
+                        </span>
                       ) : (
                         <span>
-                          {plan.durationMinutes} mnt • ~{plan.calories} kcal • {plan.exercises.length} gerakan
+                          {plan.durationMinutes} mnt • ~{plan.calories} kcal •{" "}
+                          {plan.exercises.length} gerakan
                         </span>
                       )}
                     </p>
@@ -574,21 +599,83 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                     }}
                     className={`p-2 rounded-xl text-xs font-bold transition flex items-center gap-1 ${
                       isCompleted
-                        ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                        ? "bg-[#5A8F6E]/10 text-[#5A8F6E] hover:bg-[#5A8F6E]/20"
                         : isActive
-                        ? "bg-indigo-600 text-white hover:bg-indigo-700"
-                        : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+                          ? "bg-[#5A8F6E] text-white hover:bg-[#4B785D]"
+                          : "bg-[#F7F7F7] text-[#1A1A1A] hover:bg-[#EDEDED]"
                     }`}
                   >
                     <Play className="w-3.5 h-3.5 fill-current" />
                     <span className="hidden sm:inline">Latihan</span>
                   </button>
-                  <ChevronRight className="w-4 h-4 text-neutral-300" />
+                  <ChevronRight className="w-4 h-4 text-[#8A8A8A]" />
                 </div>
               </div>
             );
-          })}
-        </div>
+          };
+
+          return (
+            <div className="space-y-2.5">
+              {completedPlans.length > 0 && (
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowCompletedDays((prev) => !prev)}
+                    className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#F4F8F5] hover:bg-[#5A8F6E]/10 border border-[#5A8F6E]/25 text-xs font-semibold text-[#1A1A1A] transition"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-full bg-[#5A8F6E] text-white grid place-items-center shrink-0">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
+                      <span>{completedPlans.length} Hari Sudah Selesai</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[#5A8F6E] font-bold">
+                      {showCompletedDays ? "Sembunyikan" : "Lihat Riwayat"}
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-200 ${
+                          showCompletedDays ? "rotate-180" : ""
+                        }`}
+                      />
+                    </span>
+                  </button>
+
+                  {showCompletedDays && (
+                    <div className="space-y-2.5">
+                      {completedPlans.map(renderPlanCard)}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {upcomingPlans.length === 0 ? (
+                <div className="rounded-3xl bg-[#F4F8F5] border border-[#5A8F6E]/30 p-6 text-center space-y-3">
+                  <div className="w-11 h-11 rounded-full bg-[#5A8F6E] text-white grid place-items-center mx-auto">
+                    <Trophy className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="font-display font-bold text-base sm:text-lg text-[#1A1A1A]">
+                      Selamat! Program 30 Hari Tuntas 🎉
+                    </h4>
+                    <p className="text-xs text-[#666666] max-w-md mx-auto">
+                      Semua 30 sesi latihan sudah kamu selesaikan. Kamu bisa mengulang gerakan di
+                      riwayat atau mulai siklus baru dari Hari 1.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={resetWorkoutCycle}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-bold transition"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Mulai Siklus Baru (Hari 1)</span>
+                  </button>
+                </div>
+              ) : (
+                upcomingPlans.map(renderPlanCard)
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Section: Nutrisi Pendukung Olahraga (Pola Makan Defisit Kalori) */}
