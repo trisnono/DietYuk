@@ -6,6 +6,8 @@ import type { YukiePersonaId } from "@/types/dietyuk";
 
 function readEnvFallback(key: string): string | undefined {
   if (process.env[key]) return process.env[key];
+  const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  if (metaEnv?.[key]) return metaEnv[key];
   try {
     for (const file of [".env.local", ".env"]) {
       const fullPath = resolve(process.cwd(), file);
@@ -23,16 +25,17 @@ function readEnvFallback(key: string): string | undefined {
 }
 
 function getAiConfig() {
-  const configuredModel = readEnvFallback("AI_MODEL");
+  const configuredModel = readEnvFallback("AI_MODEL") || readEnvFallback("VITE_AI_MODEL");
   return {
-    apiKey: readEnvFallback("GEMINI_API_KEY") || readEnvFallback("AI_API_KEY"),
+    apiKey:
+      readEnvFallback("GEMINI_API_KEY") ||
+      readEnvFallback("VITE_GEMINI_API_KEY") ||
+      readEnvFallback("AI_API_KEY") ||
+      readEnvFallback("VITE_AI_API_KEY"),
     url:
       readEnvFallback("AI_GATEWAY_URL") ||
       "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-    model:
-      !configuredModel || configuredModel === "gemini-3.5-flash-lite"
-        ? "gemini-2.5-flash"
-        : configuredModel,
+    model: configuredModel || "gemini-3.5-flash-lite",
   };
 }
 
@@ -104,7 +107,7 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
     ].join("\n");
 
     const candidateModels = Array.from(
-      new Set([model, "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-1.5-flash"]),
+      new Set([model, "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]),
     );
 
     const cleanReplyText = (raw: string) =>
