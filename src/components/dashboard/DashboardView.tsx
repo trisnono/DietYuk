@@ -50,7 +50,7 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
               onClick={() => setActiveTab(item.id)}
               className={`flex items-center gap-2 px-3.5 md:px-5 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
                 isActive
-                  ? "bg-white text-[#1A1A1A] shadow-xs"
+                  ? "bg-white text-[#5A8F6E] shadow-xs"
                   : "text-neutral-500 hover:text-neutral-800"
               }`}
             >
@@ -116,19 +116,19 @@ export function DashboardView({ initialTab = "program" }: DashboardViewProps) {
                     }
                   }}
                   className={`w-full py-1.5 flex flex-col items-center justify-center gap-1 transition-all group ${
-                    isActive ? "text-[#1A1A1A]" : "text-neutral-400 hover:text-neutral-600"
+                    isActive ? "text-[#5A8F6E]" : "text-[#8A8A8A] hover:text-[#1A1A1A]"
                   }`}
                 >
                   <Icon
                     className={`w-5 h-5 transition-transform duration-200 ${
                       isActive
-                        ? "stroke-[2.5] scale-105 text-[#1A1A1A]"
-                        : "stroke-[1.75] group-hover:scale-105 text-neutral-400"
+                        ? "stroke-[2.25] scale-105 text-[#5A8F6E]"
+                        : "stroke-[1.75] group-hover:scale-105 text-[#8A8A8A]"
                     }`}
                   />
                   <span
                     className={`text-[11px] leading-none transition-colors ${
-                      isActive ? "font-bold text-[#1A1A1A]" : "font-medium text-neutral-400"
+                      isActive ? "font-bold text-[#5A8F6E]" : "font-medium text-[#8A8A8A]"
                     }`}
                   >
                     {item.label}

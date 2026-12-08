@@ -184,14 +184,14 @@ export function YukieView() {
               className={cn(
                 "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border",
                 db.yukie.isPaused
-                  ? "bg-amber-50 text-amber-700 border-amber-200"
-                  : "bg-emerald-50 text-emerald-700 border-emerald-200",
+                  ? "bg-[#F7F7F7] text-[#666666] border-[#EDEDED]"
+                  : "bg-[#5A8F6E]/10 text-[#5A8F6E] border-[#5A8F6E]/20",
               )}
             >
               <span
                 className={cn(
                   "w-1.5 h-1.5 rounded-full",
-                  db.yukie.isPaused ? "bg-amber-500" : "bg-emerald-500",
+                  db.yukie.isPaused ? "bg-[#8A8A8A]" : "bg-[#5A8F6E]",
                 )}
               />
               {db.yukie.isPaused ? "Dijeda" : "Aktif"}
@@ -300,7 +300,7 @@ export function YukieView() {
                         </span>
                       ) : p.isVipOnly ? (
                         <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] shrink-0">
-                          <Crown className="w-2.5 h-2.5 text-amber-500" />
+                          <Crown className="w-2.5 h-2.5 text-[#5A8F6E]" />
                           VIP
                         </span>
                       ) : (
@@ -316,8 +316,8 @@ export function YukieView() {
             </div>
 
             {vipNoticePersona && !isBestiePlus && (
-              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between gap-3 text-xs">
-                <p className="text-amber-950 leading-snug">
+              <div className="p-3 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] flex items-center justify-between gap-3 text-xs">
+                <p className="text-[#1A1A1A] leading-snug">
                   Gaya bahasa <b>{vipNoticePersona}</b> khusus member <b>Bestie+ VIP</b>.
                 </p>
                 <Link
@@ -334,7 +334,7 @@ export function YukieView() {
           <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 grid place-items-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-[#5A8F6E]/10 border border-[#5A8F6E]/20 text-[#5A8F6E] grid place-items-center shrink-0">
                   <ShieldCheck className="w-4 h-4 stroke-[1.75]" />
                 </span>
                 <div>
@@ -347,7 +347,7 @@ export function YukieView() {
                 </div>
               </div>
 
-              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200 shrink-0">
+              <span className="px-2.5 py-1 rounded-full bg-[#5A8F6E]/10 text-[#5A8F6E] text-[11px] font-bold border border-[#5A8F6E]/20 shrink-0">
                 Aktif
               </span>
             </div>
@@ -535,7 +535,7 @@ export function YukieView() {
               </p>
             </div>
           </div>
-          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#5A8F6E]/10 text-[#5A8F6E] border border-[#5A8F6E]/20 shrink-0">
             {activePersona.name}
           </span>
         </div>
