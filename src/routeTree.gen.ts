@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BestieRouteImport } from './routes/bestie'
 import { Route as CircleRouteImport } from './routes/circle'
+import { Route as LegalRouteImport } from './routes/legal'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LogoRouteImport } from './routes/logo'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as TentangRouteImport } from './routes/tentang'
@@ -40,9 +42,19 @@ const CircleRoute = CircleRouteImport.update({
   path: '/circle',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LegalRoute = LegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LogoRoute = LogoRouteImport.update({
+  id: '/logo',
+  path: '/logo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -76,7 +88,9 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/bestie': typeof BestieRoute
   '/circle': typeof CircleRoute
+  '/legal': typeof LegalRoute
   '/login': typeof LoginRoute
+  '/logo': typeof LogoRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/tentang': typeof TentangRoute
@@ -88,7 +102,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/bestie': typeof BestieRoute
   '/circle': typeof CircleRoute
+  '/legal': typeof LegalRoute
   '/login': typeof LoginRoute
+  '/logo': typeof LogoRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/tentang': typeof TentangRoute
@@ -101,7 +117,9 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/bestie': typeof BestieRoute
   '/circle': typeof CircleRoute
+  '/legal': typeof LegalRoute
   '/login': typeof LoginRoute
+  '/logo': typeof LogoRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/tentang': typeof TentangRoute
@@ -115,7 +133,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/bestie'
     | '/circle'
+    | '/legal'
     | '/login'
+    | '/logo'
     | '/onboarding'
     | '/profile'
     | '/tentang'
@@ -127,7 +147,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/bestie'
     | '/circle'
+    | '/legal'
     | '/login'
+    | '/logo'
     | '/onboarding'
     | '/profile'
     | '/tentang'
@@ -139,7 +161,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/bestie'
     | '/circle'
+    | '/legal'
     | '/login'
+    | '/logo'
     | '/onboarding'
     | '/profile'
     | '/tentang'
@@ -152,7 +176,9 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   BestieRoute: typeof BestieRoute
   CircleRoute: typeof CircleRoute
+  LegalRoute: typeof LegalRoute
   LoginRoute: typeof LoginRoute
+  LogoRoute: typeof LogoRoute
   OnboardingRoute: typeof OnboardingRoute
   ProfileRoute: typeof ProfileRoute
   TentangRoute: typeof TentangRoute
@@ -190,11 +216,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CircleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/legal': {
+      id: '/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/logo': {
+      id: '/logo'
+      path: '/logo'
+      fullPath: '/logo'
+      preLoaderRoute: typeof LogoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -240,7 +280,9 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   BestieRoute: BestieRoute,
   CircleRoute: CircleRoute,
+  LegalRoute: LegalRoute,
   LoginRoute: LoginRoute,
+  LogoRoute: LogoRoute,
   OnboardingRoute: OnboardingRoute,
   ProfileRoute: ProfileRoute,
   TentangRoute: TentangRoute,

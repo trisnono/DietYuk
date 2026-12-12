@@ -8,9 +8,11 @@ export function AppFooter({ isAdmin }: { isAdmin?: boolean }) {
         {/* Brand & Mission Column */}
         <div className="md:col-span-5 space-y-3">
           <Link to="/" className="inline-flex items-center gap-2.5">
-            <span className="w-7 h-7 rounded-lg bg-[#5A8F6E] text-white font-display font-bold text-xs grid place-items-center shrink-0">
-              D
-            </span>
+            <img
+              src="/icons/dietyuk-logo.png"
+              alt="DietYuk Logo"
+              className="w-7 h-7 rounded-lg shrink-0"
+            />
             <div>
               <span className="font-display font-bold text-base tracking-tight text-[#1A1A1A] block leading-tight">
                 DietYuk
@@ -102,9 +104,14 @@ export function AppFooter({ isAdmin }: { isAdmin?: boolean }) {
               </Link>
             </li>
             <li>
-              <span className="text-[#8A8A8A] cursor-default">
-                Privasi 100% Aman (Foto Khusus Pemilik Akun)
-              </span>
+              <Link to="/legal" className="hover:text-[#5A8F6E] transition">
+                Kebijakan Privasi &amp; Syarat Ketentuan
+              </Link>
+            </li>
+            <li>
+              <Link to="/logo" className="hover:text-[#5A8F6E] transition">
+                Download Aset Logo (.PNG &amp; .ICO)
+              </Link>
             </li>
             {isAdmin && (
               <li>

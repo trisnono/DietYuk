@@ -295,6 +295,13 @@ export function LoginView() {
             <ShieldCheck className="w-3.5 h-3.5 text-[#5A8F6E] shrink-0" />
             Data akun dilindungi enkripsi Supabase Row Level Security.
           </p>
+          <p className="text-[11px] text-[#8A8A8A] text-center">
+            Dengan masuk atau mendaftar, kamu menyetujui{" "}
+            <Link to="/legal" className="text-[#5A8F6E] font-medium hover:underline">
+              Kebijakan Privasi &amp; Syarat Ketentuan
+            </Link>{" "}
+            DietYuk.
+          </p>
         </div>
       </div>
     </div>
