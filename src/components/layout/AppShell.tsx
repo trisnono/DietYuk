@@ -155,7 +155,7 @@ export function AppShell({
             >
               <LogIn className="w-4 h-4 text-[#8A8A8A] shrink-0 stroke-[1.75]" />
               <span className="truncate">
-                {authUser ? `Akun (${authUser.email ?? db.user.name})` : "Masuk dengan Google"}
+                {authUser ? `Akun (${authUser.email ?? db.user.name})` : "Masuk / Daftar"}
               </span>
             </Link>
 

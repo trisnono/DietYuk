@@ -95,7 +95,7 @@ export function AppFooter({ isAdmin }: { isAdmin?: boolean }) {
             </li>
             <li>
               <Link to="/login" className="hover:text-[#5A8F6E] transition">
-                Masuk dengan Google
+                Masuk / Buat Akun Baru
               </Link>
             </li>
             <li>

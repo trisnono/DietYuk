@@ -4,7 +4,7 @@ import { LoginView } from "@/components/auth/LoginView";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
-    meta: [{ title: "Masuk dengan Google — DietYuk" }],
+    meta: [{ title: "Masuk / Daftar — DietYuk" }],
   }),
   component: LoginPage,
 });
