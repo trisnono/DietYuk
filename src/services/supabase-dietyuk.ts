@@ -233,7 +233,7 @@ export async function signInWithGoogleSupabase(redirectPath = "/"): Promise<Supa
       ok: false,
       errorCode: "provider_not_enabled",
       message:
-        "Login Google belum diaktifkan di Supabase Dashboard project ini (Authentication → Providers → Google). Silakan aktifkan terlebih dahulu atau masuk memakai Email & Password di bawah.",
+        "Login Google belum diaktifkan di Supabase Dashboard project ini (Authentication → Providers → Google).",
     };
   }
 
@@ -246,7 +246,7 @@ export async function signInWithGoogleSupabase(redirectPath = "/"): Promise<Supa
       ...(redirectTo ? { redirectTo } : {}),
       queryParams: {
         access_type: "offline",
-        prompt: "consent",
+        prompt: "select_account",
       },
     },
   });
@@ -259,7 +259,7 @@ export async function signInWithGoogleSupabase(redirectPath = "/"): Promise<Supa
       ok: false,
       errorCode: isDisabledProvider ? "provider_not_enabled" : "auth_error",
       message: isDisabledProvider
-        ? "Login Google belum diaktifkan di Supabase Dashboard (Authentication → Providers → Google). Silakan masuk memakai Email & Password di bawah."
+        ? "Login Google belum diaktifkan di Supabase Dashboard (Authentication → Providers → Google)."
         : error.message,
     };
   }

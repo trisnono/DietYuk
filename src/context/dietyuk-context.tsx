@@ -38,6 +38,7 @@ import {
   logDietActionToSupabase,
   resendVerificationEmail,
   sendCircleMessageToSupabase,
+  signInWithGoogleSupabase,
   signInWithSupabase,
   signOutFromSupabase,
   signUpWithSupabase,
@@ -113,6 +114,7 @@ interface DietYukContextValue {
   progressRatioLabel: "0/3" | "1/3" | "2/3" | "3/3";
   loginWithEmail: (email: string, password: string) => Promise<SupabaseAuthResult>;
   registerWithEmail: (email: string, password: string, name: string) => Promise<SupabaseAuthResult>;
+  loginWithGoogle: (redirectPath?: string) => Promise<SupabaseAuthResult>;
   resendVerification: (email: string) => Promise<SupabaseAuthResult>;
   logout: () => Promise<void>;
   refreshLeaderboard: () => Promise<void>;
@@ -388,6 +390,10 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     },
     [loadFromSupabaseSession],
   );
+
+  const loginWithGoogle = useCallback(async (redirectPath = "/"): Promise<SupabaseAuthResult> => {
+    return await signInWithGoogleSupabase(redirectPath);
+  }, []);
 
   const resendVerification = useCallback(async (email: string): Promise<SupabaseAuthResult> => {
     return await resendVerificationEmail(email);
@@ -1123,6 +1129,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       progressRatioLabel,
       loginWithEmail,
       registerWithEmail,
+      loginWithGoogle,
       resendVerification,
       logout,
       refreshLeaderboard,
@@ -1176,6 +1183,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       progressRatioLabel,
       loginWithEmail,
       registerWithEmail,
+      loginWithGoogle,
       resendVerification,
       logout,
       refreshLeaderboard,
