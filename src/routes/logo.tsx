@@ -29,10 +29,7 @@ function LogoDownloadPage() {
             <ArrowLeft className="w-4 h-4" />
             <span>Kembali ke DietYuk</span>
           </Link>
-          <Link
-            to="/legal"
-            className="text-xs font-medium text-[#5A8F6E] hover:underline"
-          >
+          <Link to="/legal" className="text-xs font-medium text-[#5A8F6E] hover:underline">
             Privasi &amp; Ketentuan
           </Link>
         </div>

@@ -149,8 +149,8 @@ export function LoginView() {
               Panduan Diet &amp; Olahraga Harian Tanpa Menyiksa Diri
             </h2>
             <p className="mt-3 text-xs sm:text-sm text-[#8A8A8A] leading-relaxed">
-              Kombinasi pola makan seimbang dan program workout harian terarah. Pantau nutrisi, bakar
-              kalori, dan capai body goals bareng Yukie AI serta circle suportif.
+              Kombinasi pola makan seimbang dan program workout harian terarah. Pantau nutrisi,
+              bakar kalori, dan capai body goals bareng Yukie AI serta circle suportif.
             </p>
           </div>
 

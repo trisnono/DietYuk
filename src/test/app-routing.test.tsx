@@ -16,6 +16,8 @@ describe("App routing", () => {
     "/yukie",
     "/bestie",
     "/profile",
+    "/legal",
+    "/logo",
   ])("matches %s instead of falling back to not found", (path) => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 

@@ -62,8 +62,8 @@ function LegalPage() {
             </div>
           </div>
           <p className="text-xs sm:text-sm text-[#4A4A4A] leading-relaxed">
-            Dokumen ini menjelaskan bagaimana <strong>DietYuk</strong> mengumpulkan, menggunakan, dan
-            melindungi informasi akun kamu — termasuk saat kamu masuk menggunakan{" "}
+            Dokumen ini menjelaskan bagaimana <strong>DietYuk</strong> mengumpulkan, menggunakan,
+            dan melindungi informasi akun kamu — termasuk saat kamu masuk menggunakan{" "}
             <strong>Google Sign-In (Google OAuth)</strong> — serta ketentuan penggunaan layanan
             aplikasi.
           </p>
@@ -157,9 +157,9 @@ function LegalPage() {
                   1.4 Hak Pengguna &amp; Penghapusan Data
                 </h3>
                 <p>
-                  Kamu berhak mengakses, memperbarui, atau menghapus akun beserta seluruh data
-                  foto dan catatan kamu kapan saja melalui menu <strong>Profil → Hapus Akun</strong>{" "}
-                  di dalam aplikasi, atau dengan menghubungi tim kami melalui email di bawah.
+                  Kamu berhak mengakses, memperbarui, atau menghapus akun beserta seluruh data foto
+                  dan catatan kamu kapan saja melalui menu <strong>Profil → Hapus Akun</strong> di
+                  dalam aplikasi, atau dengan menghubungi tim kami melalui email di bawah.
                 </p>
               </div>
             </div>
@@ -203,7 +203,9 @@ function LegalPage() {
                 <p>
                   DietYuk adalah pendamping gaya hidup sehat. Perhitungan BMI, BMR, estimasi target
                   kalori (rumus Mifflin-St Jeor), maupun saran dari Yukie AI bersifat edukatif dan{" "}
-                  <strong>bukan merupakan nasihat, diagnosis, atau pengganti konsultasi medis</strong>
+                  <strong>
+                    bukan merupakan nasihat, diagnosis, atau pengganti konsultasi medis
+                  </strong>
                   . Konsultasikan dengan dokter atau ahli gizi sebelum menjalani program diet
                   tertentu, terutama jika kamu memiliki kondisi kesehatan khusus.
                 </p>
@@ -225,9 +227,9 @@ function LegalPage() {
                   2.4 Layanan Berbayar (Bestie+ VIP)
                 </h3>
                 <p>
-                  Akses fitur premium Bestie+ VIP menggunakan metode pembayaran sekali bayar (seperti
-                  QRIS) tanpa auto-debit berulang, kecuali dinyatakan lain pada halaman penawaran
-                  resmi aplikasi.
+                  Akses fitur premium Bestie+ VIP menggunakan metode pembayaran sekali bayar
+                  (seperti QRIS) tanpa auto-debit berulang, kecuali dinyatakan lain pada halaman
+                  penawaran resmi aplikasi.
                 </p>
               </div>
 

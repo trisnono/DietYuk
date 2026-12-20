@@ -1,5 +1,16 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bot, Camera, Crown, Dumbbell, Flame, Home, LogIn, Shield, User, Users } from "lucide-react";
+import {
+  Bot,
+  Camera,
+  Crown,
+  Dumbbell,
+  Flame,
+  Home,
+  LogIn,
+  Shield,
+  User,
+  Users,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
@@ -35,18 +46,30 @@ export function AppShell({
   const isBestiePlus = db.user.planTier === "bestie_plus";
   const mobileNavItems: NavItem[] = [
     { to: "/", label: "Program Olahraga", shortLabel: "Program", icon: Flame },
-    { to: "/track", label: "Catat Makan", shortLabel: "Catat", icon: Dumbbell, badge: progressRatioLabel },
+    {
+      to: "/track",
+      label: "Catat Makan",
+      shortLabel: "Catat",
+      icon: Dumbbell,
+      badge: progressRatioLabel,
+    },
     { to: "/yukie", label: "Yukie AI Coach", shortLabel: "Yukie", icon: Bot },
     { to: "/circle", label: "Diet Bareng", shortLabel: "Circle", icon: Users },
     { to: "/profile", label: "Profil & Target", shortLabel: "Profil", icon: User },
   ];
   const navItems: NavItem[] = [
     ...mobileNavItems,
-    { to: "/bestie", label: "Paket VIP", shortLabel: "VIP", icon: Crown, ...(isBestiePlus ? { badge: "Aktif" } : {}) },
+    {
+      to: "/bestie",
+      label: "Paket VIP",
+      shortLabel: "VIP",
+      icon: Crown,
+      ...(isBestiePlus ? { badge: "Aktif" } : {}),
+    },
   ];
 
   const isAdmin = Boolean(
-    authUser && (db.user.role === "admin" || isAuthorizedAdminEmail(authUser.email))
+    authUser && (db.user.role === "admin" || isAuthorizedAdminEmail(authUser.email)),
   );
   const displayName = db.user.fullName || db.user.name;
   const planLabel = isBestiePlus ? "Paket VIP" : "Paket Gratis";
@@ -227,36 +250,36 @@ export function AppShell({
           {/* Clean Desktop Header (lg+) */}
           {!hideDesktopHeader && (
             <header className="hidden lg:flex items-center justify-between gap-4 mb-6 px-1">
-            <div>
-              <h1 className="font-display font-bold text-2xl tracking-tight text-[#1A1A1A]">
-                {title ?? "Beranda"}
-              </h1>
-              <p className="text-xs text-[#8A8A8A] mt-0.5">
-                Makan enak, badan enak, jepret 3x sehari bareng bestie
-              </p>
-            </div>
+              <div>
+                <h1 className="font-display font-bold text-2xl tracking-tight text-[#1A1A1A]">
+                  {title ?? "Beranda"}
+                </h1>
+                <p className="text-xs text-[#8A8A8A] mt-0.5">
+                  Makan enak, badan enak, jepret 3x sehari bareng bestie
+                </p>
+              </div>
 
-            <div className="flex items-center gap-2">
-              {isAdmin && !pathname.startsWith("/admin") && (
-                <Link
-                  to="/admin"
-                  className="px-3.5 py-2 rounded-xl bg-[#1A1A1A] hover:bg-black text-white text-xs font-semibold transition inline-flex items-center gap-1.5 shadow-xs"
-                >
-                  <Shield className="w-3.5 h-3.5 text-[#5A8F6E] stroke-[1.75]" />
-                  <span>Admin Panel</span>
-                </Link>
-              )}
-              {!pathname.startsWith("/track") && (
-                <Link
-                  to="/track"
-                  className="px-4 py-2 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-semibold transition inline-flex items-center gap-1.5"
-                >
-                  <Camera className="w-3.5 h-3.5 stroke-[1.75]" />
-                  Jepret Foto ({progressRatioLabel})
-                </Link>
-              )}
-            </div>
-          </header>
+              <div className="flex items-center gap-2">
+                {isAdmin && !pathname.startsWith("/admin") && (
+                  <Link
+                    to="/admin"
+                    className="px-3.5 py-2 rounded-xl bg-[#1A1A1A] hover:bg-black text-white text-xs font-semibold transition inline-flex items-center gap-1.5 shadow-xs"
+                  >
+                    <Shield className="w-3.5 h-3.5 text-[#5A8F6E] stroke-[1.75]" />
+                    <span>Admin Panel</span>
+                  </Link>
+                )}
+                {!pathname.startsWith("/track") && (
+                  <Link
+                    to="/track"
+                    className="px-4 py-2 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-semibold transition inline-flex items-center gap-1.5"
+                  >
+                    <Camera className="w-3.5 h-3.5 stroke-[1.75]" />
+                    Jepret Foto ({progressRatioLabel})
+                  </Link>
+                )}
+              </div>
+            </header>
           )}
 
           {/* Page Body */}
