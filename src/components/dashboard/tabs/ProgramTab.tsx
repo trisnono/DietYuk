@@ -277,7 +277,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-300">
       {/* Top Header: PROGRAM DIET OLAHRAGA + PRO Badge */}
-      <div className="flex items-center justify-between px-1">
+      <div className="flex flex-col gap-3 px-1">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold mb-1">
             <Flame className="w-3.5 h-3.5 fill-current" />
@@ -291,7 +291,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
           </p>
         </div>
 
-        <div className="flex flex-col items-end gap-1.5 shrink-0">
+        <div className="flex flex-col items-start gap-2">
           <button
             onClick={() => setShowPromoModal(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#5A8F6E]/10 text-[#5A8F6E] border border-[#5A8F6E]/20 text-xs font-bold tracking-wide hover:bg-[#5A8F6E]/15 active:scale-95 transition"
