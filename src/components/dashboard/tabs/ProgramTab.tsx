@@ -303,7 +303,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
             href="https://wa.me/6283148116733?text=Halo%20Admin%20DietYuk%2C%20saya%20ingin%20tanya-tanya%20dulu%20seputar%20DietYuk%20Bestie%2B."
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[11px] font-semibold text-[#5A8F6E] hover:underline"
+            className="text-xs font-semibold text-[#5A8F6E] hover:underline"
           >
             Hubungi Admin (WA)
           </a>
