@@ -290,14 +290,6 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
             30 Hari Latihan Kardio & Defisit Kalori Penurun Berat Badan
           </p>
         </div>
-
-        <button
-          onClick={() => setShowPromoModal(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#5A8F6E]/10 text-[#5A8F6E] border border-[#5A8F6E]/20 text-xs font-bold tracking-wide hover:bg-[#5A8F6E]/15 active:scale-95 transition"
-        >
-          <Crown className="w-3.5 h-3.5" />
-          <span>VIP</span>
-        </button>
       </div>
 
       {/* Checklist Hari Ini (Fokus 3 Aksi Utama) */}
@@ -464,7 +456,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
       </div>
 
       {/* Promo Banner: Paket VIP */}
-      <div className="relative overflow-hidden rounded-3xl bg-[#F7F7F7] text-[#1A1A1A] p-4 sm:p-5 border border-[#EDEDED] flex items-center justify-between gap-3">
+      <div className="relative overflow-hidden rounded-3xl bg-[#F7F7F7] text-[#1A1A1A] p-4 sm:p-5 border border-[#EDEDED] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-1 min-w-0 flex-1">
           <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-[#5A8F6E] bg-[#5A8F6E]/10 px-2 py-0.5 rounded-md">
             Mulai Rp 29.000 / Bulan
@@ -476,12 +468,22 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
             Dapatkan rekomendasi intensitas olahraga & semua gaya bahasa Yukie AI.
           </p>
         </div>
-        <button
-          onClick={() => setShowPromoModal(true)}
-          className="px-4 py-2 rounded-full bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-bold shrink-0 transition"
-        >
-          Lihat VIP
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <a
+            href="https://wa.me/6283148116733?text=Halo%20Admin%20DietYuk%2C%20saya%20ingin%20tanya-tanya%20dulu%20seputar%20DietYuk%20Bestie%2B."
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3.5 py-2 rounded-full border border-[#5A8F6E] text-[#5A8F6E] hover:bg-[#5A8F6E]/10 text-xs font-bold transition"
+          >
+            Hubungi Sekarang
+          </a>
+          <button
+            onClick={() => setShowPromoModal(true)}
+            className="px-4 py-2 rounded-full bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-bold transition"
+          >
+            Lihat VIP
+          </button>
+        </div>
       </div>
 
       {/* Section: Kalender Program 30 Hari Olahraga */}
