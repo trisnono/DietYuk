@@ -684,32 +684,6 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
         })}
       </section>
 
-      {/* Hubungi WhatsApp */}
-      <section className="rounded-2xl bg-[#F4F8F5] border border-[#5A8F6E]/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <span className="w-10 h-10 rounded-xl bg-[#5A8F6E] text-white grid place-items-center shrink-0">
-            <MessageCircle className="w-5 h-5" />
-          </span>
-          <div>
-            <h2 className="font-display font-bold text-sm sm:text-base text-[#1A1A1A]">
-              Masih ragu atau mau tanya-tanya dulu?
-            </h2>
-            <p className="text-xs text-[#4A4A4A]">
-              Chat langsung dengan admin kami di WhatsApp sebelum memilih paket.
-            </p>
-          </div>
-        </div>
-        <a
-          href={WHATSAPP_SUPPORT_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 shrink-0 h-10 px-4 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs transition"
-        >
-          <MessageCircle className="w-4 h-4" />
-          Hubungi WhatsApp
-        </a>
-      </section>
-
       <CheckoutModal
         open={checkoutOpen}
         billingCycle={billingCycle}
