@@ -227,9 +227,9 @@ function LegalPage() {
                   2.4 Layanan Berbayar (Bestie+ VIP)
                 </h3>
                 <p>
-                  Akses fitur premium Bestie+ VIP menggunakan metode pembayaran sekali bayar
-                  (seperti QRIS) tanpa auto-debit berulang, kecuali dinyatakan lain pada halaman
-                  penawaran resmi aplikasi.
+                  Akses fitur premium Bestie+ VIP diproses secara aman melalui payment gateway
+                  Mayar.id (sekali bayar tanpa auto-debit berulang), kecuali dinyatakan lain pada
+                  halaman penawaran resmi aplikasi.
                 </p>
               </div>
 

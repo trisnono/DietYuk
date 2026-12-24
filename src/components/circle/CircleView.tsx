@@ -31,7 +31,11 @@ import type { DietBarengSession } from "@/types/dietyuk";
 type CategoryFilter = "all" | DietBarengSession["category"];
 type MobileTab = "mabar" | "chat" | "strava";
 
-export function CircleView() {
+interface CircleViewProps {
+  showUpgradedBanner?: boolean;
+}
+
+export function CircleView({ showUpgradedBanner = false }: CircleViewProps) {
   const navigate = useNavigate();
   const {
     db,
@@ -40,7 +44,6 @@ export function CircleView() {
     createDietBarengSession,
     updateUserLocation,
     sendCircleMessage,
-    setPlanPreviewTier,
   } = useDietYuk();
 
   const [mobileTab, setMobileTab] = useState<MobileTab>("mabar");
@@ -125,6 +128,50 @@ export function CircleView() {
 
   return (
     <div className="space-y-6 pb-6 text-[#1A1A1A]">
+      {/* Unlocked Subscription Benefits Banner (Post-Mayar Success Redirect) */}
+      {(showUpgradedBanner || isBestiePlus) && showUpgradedBanner && (
+        <section className="rounded-2xl bg-[#5A8F6E]/10 border border-[#5A8F6E]/30 p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="w-8 h-8 rounded-xl bg-[#5A8F6E] text-white grid place-items-center shrink-0">
+                <Crown className="w-4 h-4" />
+              </span>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A8F6E]">
+                  Pembayaran Mayar Terverifikasi
+                </p>
+                <h2 className="font-display font-bold text-base text-[#1A1A1A]">
+                  Selamat Datang di Benefit DietYuk Bestie+ VIP!
+                </h2>
+              </div>
+            </div>
+            <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#5A8F6E] text-white">
+              AKTIF
+            </span>
+          </div>
+
+          <p className="text-xs text-[#4A4A4A] leading-relaxed">
+            Semua fitur berlangganan kamu sudah terbuka: Grup Chat Eksklusif Bestie+, Agenda Diet
+            Bareng, Strava Club VIP Auto-Sync, Yukie AI 3 Persona, dan Streak Freeze 1x/Minggu.
+          </p>
+
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/yukie"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5A8F6E] text-white text-xs font-semibold hover:bg-[#4B785D] transition"
+            >
+              Atur Yukie AI Coach
+            </Link>
+            <Link
+              to="/bestie"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#EDEDED] text-[#1A1A1A] text-xs font-semibold hover:bg-[#F7F7F7] transition"
+            >
+              Kelola Streak Freeze &amp; Paket
+            </Link>
+          </div>
+        </section>
+      )}
+
       {/* Mobile Tab Switcher */}
       <div className="lg:hidden grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F7F7F7] border border-[#EDEDED]">
         <button

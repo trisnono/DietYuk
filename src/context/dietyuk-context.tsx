@@ -17,7 +17,6 @@ import {
   calculateBmr,
   calculateDailyCalorieTarget,
   createDefaultState,
-  createPaymentOrder,
   getActiveDay,
   getCompletedMissionCount,
   getProgressRatioLabel,
@@ -27,6 +26,7 @@ import {
   type SubmitMissionPhotoResult,
   type SyncStravaInput,
 } from "@/services/dietyuk-db";
+import { createMayarCheckoutServer, verifyMayarOrderServer } from "@/services/mayar-server";
 import {
   adminDeleteChallengeInSupabase,
   adminDeleteMessageInSupabase,
@@ -103,6 +103,24 @@ interface CreateSessionPayload {
   paceOrLevel: string;
 }
 
+export interface CreateMayarCheckoutResult {
+  ok: boolean;
+  alreadyPaid?: boolean;
+  reusedExisting?: boolean;
+  order?: PaymentOrder;
+  paymentUrl?: string;
+  message?: string;
+}
+
+export interface VerifyMayarOrderResult {
+  ok: boolean;
+  status: "paid" | "unpaid" | "expired" | "not_found" | "error";
+  order?: PaymentOrder;
+  paymentUrl?: string;
+  subscriptionExpiresAt?: string | null;
+  message?: string;
+}
+
 interface DietYukContextValue {
   db: DietYukDatabase;
   hydrated: boolean;
@@ -137,9 +155,11 @@ interface DietYukContextValue {
   ) => void;
   sendCircleMessage: (text: string, includeStreak?: boolean) => void;
   activateStreakFreeze: () => boolean;
-  setPlanPreviewTier: (tier: "starter" | "bestie_plus", cycle?: BillingCycle) => void;
-  startCheckoutOrder: (cycle: BillingCycle) => PaymentOrder;
-  completeCheckoutOrder: () => void;
+  createMayarCheckout: (
+    cycle: BillingCycle,
+    options?: { customerName?: string; customerMobile?: string; forceNew?: boolean },
+  ) => Promise<CreateMayarCheckoutResult>;
+  verifyMayarOrder: (orderId?: string) => Promise<VerifyMayarOrderResult>;
   expireActiveOrder: () => void;
   clearActiveOrder: () => void;
   adminBroadcastMessage: (text: string) => void;
@@ -753,62 +773,178 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     return true;
   }, [db.streak.freezeAvailablePerWeek, db.streak.freezeUsedThisWeek]);
 
-  const setPlanPreviewTier = useCallback(
-    (tier: "starter" | "bestie_plus", cycle: BillingCycle = "quarterly") => {
-      setDb((prev) => {
-        const expDate = new Date();
-        expDate.setDate(expDate.getDate() + (cycle === "quarterly" ? 90 : 30));
-        const nextUser: UserProfile = {
-          ...prev.user,
-          planTier: tier,
-          billingCycle: tier === "bestie_plus" ? cycle : null,
-          subscriptionExpiresAt: tier === "bestie_plus" ? expDate.toISOString() : null,
+  const createMayarCheckout = useCallback(
+    async (
+      cycle: BillingCycle,
+      options?: { customerName?: string; customerMobile?: string; forceNew?: boolean },
+    ): Promise<CreateMayarCheckoutResult> => {
+      if (!supabase) {
+        return {
+          ok: false,
+          message: "Supabase belum dikonfigurasi. Silakan masuk akun untuk melanjutkan pembayaran Mayar.",
         };
-        void syncProfileToSupabase(nextUser);
-        return { ...prev, user: nextUser };
+      }
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        return {
+          ok: false,
+          message: "Sesi login telah berakhir. Silakan masuk kembali sebelum checkout.",
+        };
+      }
+
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const res = await createMayarCheckoutServer({
+        data: {
+          accessToken,
+          planCycle: cycle,
+          origin,
+          ...(options?.customerName ? { customerName: options.customerName } : {}),
+          ...(options?.customerMobile ? { customerMobile: options.customerMobile } : {}),
+          ...(options?.forceNew ? { forceNew: true } : {}),
+        },
       });
+
+      if (!res.ok) {
+        return { ok: false, message: res.message };
+      }
+
+      if (res.alreadyPaid && res.order) {
+        const paidOrder = res.order;
+        const expIso =
+          res.subscriptionExpiresAt ??
+          (() => {
+            const d = new Date();
+            d.setDate(d.getDate() + (paidOrder.planCycle === "quarterly" ? 90 : 30));
+            return d.toISOString();
+          })();
+
+        setDb((prev) => ({
+          ...prev,
+          activeOrder: paidOrder,
+          user: {
+            ...prev.user,
+            planTier: "bestie_plus",
+            billingCycle: paidOrder.planCycle,
+            subscriptionExpiresAt: expIso,
+          },
+        }));
+
+        return {
+          ok: true,
+          alreadyPaid: true,
+          order: paidOrder,
+          paymentUrl: res.paymentUrl,
+        };
+      }
+
+      if (res.order) {
+        setDb((prev) => ({ ...prev, activeOrder: res.order ?? prev.activeOrder }));
+        if (typeof window !== "undefined") {
+          try {
+            window.localStorage?.setItem(
+              `dietyuk_pending_mayar_order_${sessionData.session?.user.id ?? "anon"}`,
+              res.order.id,
+            );
+          } catch {
+            // ignore storage errors
+          }
+        }
+      }
+
+      return {
+        ok: true,
+        alreadyPaid: false,
+        reusedExisting: res.reusedExisting,
+        order: res.order,
+        paymentUrl: res.paymentUrl,
+      };
     },
     [],
   );
 
-  const startCheckoutOrder = useCallback((cycle: BillingCycle): PaymentOrder => {
-    const order = createPaymentOrder(cycle);
-    setDb((prev) => ({ ...prev, activeOrder: order }));
-    void syncOrderToSupabase(order);
-    return order;
-  }, []);
-
-  const completeCheckoutOrder = useCallback(() => {
-    setDb((prev) => {
-      const now = new Date();
-      const cycle = prev.activeOrder?.planCycle ?? prev.user.billingCycle ?? "quarterly";
-      const expDate = new Date(now.getTime());
-      expDate.setDate(expDate.getDate() + (cycle === "quarterly" ? 90 : 30));
-
-      const updatedOrder: PaymentOrder | null = prev.activeOrder
-        ? {
-            ...prev.activeOrder,
-            method: "qris",
-            status: "paid",
-            paidAt: now.toISOString(),
-          }
-        : null;
-
-      const nextUser: UserProfile = {
-        ...prev.user,
-        planTier: "bestie_plus",
-        billingCycle: cycle,
-        subscriptionExpiresAt: expDate.toISOString(),
+  const verifyMayarOrder = useCallback(async (orderId?: string): Promise<VerifyMayarOrderResult> => {
+    if (!supabase) {
+      return {
+        ok: false,
+        status: "error",
+        message: "Supabase belum dikonfigurasi.",
       };
+    }
 
-      if (updatedOrder) {
-        void syncOrderToSupabase(updatedOrder, nextUser);
-      } else {
-        void syncProfileToSupabase(nextUser);
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    const uid = sessionData.session?.user.id;
+    if (!accessToken || !uid) {
+      return {
+        ok: false,
+        status: "error",
+        message: "Silakan masuk akun untuk memverifikasi status pembayaran.",
+      };
+    }
+
+    let resolvedOrderId = orderId?.trim();
+    if (!resolvedOrderId && typeof window !== "undefined") {
+      try {
+        resolvedOrderId =
+          window.localStorage?.getItem(`dietyuk_pending_mayar_order_${uid}`) || undefined;
+      } catch {
+        // ignore
       }
+    }
 
-      return { ...prev, activeOrder: updatedOrder, user: nextUser };
+    const res = await verifyMayarOrderServer({
+      data: {
+        accessToken,
+        ...(resolvedOrderId ? { orderId: resolvedOrderId } : {}),
+      },
     });
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        status: res.status,
+        ...("order" in res && res.order ? { order: res.order } : {}),
+        ...("paymentUrl" in res && res.paymentUrl ? { paymentUrl: res.paymentUrl } : {}),
+        message: res.message,
+      };
+    }
+
+    if (res.status === "paid") {
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage?.removeItem(`dietyuk_pending_mayar_order_${uid}`);
+        } catch {
+          // ignore
+        }
+      }
+      setDb((prev) => ({
+        ...prev,
+        activeOrder: res.order,
+        user: {
+          ...prev.user,
+          planTier: "bestie_plus",
+          billingCycle: res.order.planCycle,
+          subscriptionExpiresAt: res.subscriptionExpiresAt ?? prev.user.subscriptionExpiresAt,
+        },
+      }));
+    } else if (res.order) {
+      setDb((prev) => ({
+        ...prev,
+        activeOrder: res.order,
+      }));
+    }
+
+    return {
+      ok: true,
+      status: res.status,
+      order: res.order,
+      ...("paymentUrl" in res && res.paymentUrl ? { paymentUrl: res.paymentUrl } : {}),
+      ...("subscriptionExpiresAt" in res
+        ? { subscriptionExpiresAt: res.subscriptionExpiresAt }
+        : {}),
+    };
   }, []);
 
   const adminBroadcastMessage = useCallback((text: string) => {
@@ -1148,9 +1284,8 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       updateUserLocation,
       sendCircleMessage,
       activateStreakFreeze,
-      setPlanPreviewTier,
-      startCheckoutOrder,
-      completeCheckoutOrder,
+      createMayarCheckout,
+      verifyMayarOrder,
       expireActiveOrder,
       clearActiveOrder,
       adminBroadcastMessage,
@@ -1202,9 +1337,8 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       updateUserLocation,
       sendCircleMessage,
       activateStreakFreeze,
-      setPlanPreviewTier,
-      startCheckoutOrder,
-      completeCheckoutOrder,
+      createMayarCheckout,
+      verifyMayarOrder,
       expireActiveOrder,
       clearActiveOrder,
       adminBroadcastMessage,

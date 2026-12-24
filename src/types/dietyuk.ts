@@ -6,8 +6,8 @@ export type MoodTag = "happy" | "neutral" | "tired";
 
 export type YukiePersonaId = "bestie_suportif" | "sassy_jujur" | "kalem_mindful";
 
-export type PaymentMethodType = "qris";
-export type PaymentStatus = "pending" | "paid" | "expired";
+export type PaymentMethodType = "mayar" | "qris";
+export type PaymentStatus = "pending" | "unpaid" | "paid" | "failed" | "expired";
 export type UserRole = "user" | "admin";
 
 export type Gender = "laki-laki" | "perempuan";
@@ -156,9 +156,14 @@ export interface PaymentOrder {
   method: PaymentMethodType;
   status: PaymentStatus;
   createdAt: string;
-  expiresAt: string; // +15 minutes
+  expiresAt: string; // +30 minutes for Mayar invoice
   paidAt?: string;
   qrisPayload: string;
+  provider?: "mayar" | "qris";
+  mayarInvoiceId?: string;
+  mayarTransactionId?: string;
+  paymentUrl?: string;
+  gatewayStatus?: string;
 }
 
 export interface StravaActivity {

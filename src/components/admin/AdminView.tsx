@@ -241,7 +241,7 @@ export function AdminView() {
   // Metrics computation
   const totalUsersCount = members.length;
   const bestieCount = members.filter((m) => m.planTier === "bestie_plus").length;
-  const pendingOrders = orders.filter((o) => o.status === "pending");
+  const pendingOrders = orders.filter((o) => o.status === "pending" || o.status === "unpaid");
   const paidOrders = orders.filter((o) => o.status === "paid");
   const totalRevenue = paidOrders.reduce((sum, o) => sum + (o.amountIdr || 0), 0);
 
@@ -282,7 +282,7 @@ export function AdminView() {
     orders.forEach((o) => {
       items.push({
         id: `order-${o.id}`,
-        title: `Transaksi QRIS #${o.id}`,
+        title: `Transaksi Pembayaran #${o.id}`,
         desc: `${o.userName} — ${formatIdr(o.amountIdr)} (${o.planCycle === "monthly" ? "Bulanan" : "3 Bulan"})`,
         time: o.createdAt,
         badge: o.status.toUpperCase(),
@@ -336,7 +336,7 @@ export function AdminView() {
               Dashboard Pemilik Website
             </h1>
             <p className="text-xs text-[#8A8A8A] mt-0.5">
-              Kontrol penuh database Supabase, verifikasi transaksi QRIS, dan manajemen role pengguna.
+              Kontrol penuh database Supabase, monitoring transaksi Mayar.id, dan manajemen role pengguna.
             </p>
           </div>
 
@@ -380,7 +380,7 @@ export function AdminView() {
 
           <div className="rounded-xl border border-[#EDEDED] p-4 bg-white shadow-xs">
             <div className="flex items-center justify-between text-xs text-[#8A8A8A] mb-1">
-              <span>QRIS Pending</span>
+              <span>Order Belum Dibayar</span>
               <Clock className="w-4 h-4 text-[#E08A3C]" />
             </div>
             <p className="font-display font-bold text-2xl text-[#E08A3C]">
@@ -443,7 +443,7 @@ export function AdminView() {
         >
           <QrCode className="w-3.5 h-3.5 stroke-[1.75]" />
           <span>
-            Verifikasi QRIS {pendingOrders.length > 0 && `(${pendingOrders.length})`}
+            Transaksi Mayar {pendingOrders.length > 0 && `(${pendingOrders.length})`}
           </span>
         </button>
 
@@ -674,7 +674,7 @@ export function AdminView() {
         </section>
       )}
 
-      {/* TAB 2: VERIFIKASI QRIS & PEMBAYARAN */}
+      {/* TAB 2: TRANSAKSI MAYAR & PEMBAYARAN */}
       {tab === "qris" && (
         <section className="space-y-4">
           <div className="rounded-2xl bg-white border border-[#EDEDED] p-5 sm:p-6 space-y-4">
@@ -682,10 +682,10 @@ export function AdminView() {
               <div>
                 <h2 className="font-display font-bold text-base text-[#1A1A1A] flex items-center gap-2">
                   <QrCode className="w-4 h-4 text-[#5A8F6E]" />
-                  Verifikasi Pembayaran QRIS
+                  Transaksi Pembayaran Mayar.id
                 </h2>
                 <p className="text-xs text-[#8A8A8A] mt-0.5">
-                  Setujui order QRIS yang telah ditransfer oleh pengguna untuk mengaktifkan membership
+                  Pantau transaksi Mayar.id otomatis atau verifikasi manual order berlangganan
                   Bestie+ VIP.
                 </p>
               </div>
@@ -696,7 +696,7 @@ export function AdminView() {
 
             {orders.length === 0 ? (
               <div className="py-12 text-center text-[#8A8A8A] text-xs">
-                Belum ada transaksi QRIS yang masuk.
+                Belum ada transaksi pembayaran yang masuk.
               </div>
             ) : (
               <div className="space-y-3">
@@ -715,15 +715,15 @@ export function AdminView() {
                             "text-[10px] font-bold px-2 py-0.5 rounded-full uppercase border",
                             order.status === "paid"
                               ? "bg-[#5A8F6E]/10 text-[#5A8F6E] border-[#5A8F6E]/30"
-                              : order.status === "pending"
+                              : order.status === "pending" || order.status === "unpaid"
                                 ? "bg-[#E08A3C]/10 text-[#E08A3C] border-[#E08A3C]/30"
                                 : "bg-[#F7F7F7] text-[#8A8A8A] border-[#EDEDED]",
                           )}
                         >
                           {order.status === "paid"
                             ? "LUNAS (AKTIF)"
-                            : order.status === "pending"
-                              ? "MENUNGGU VERIFIKASI"
+                            : order.status === "pending" || order.status === "unpaid"
+                              ? "BELUM DIBAYAR"
                               : "EXPIRED"}
                         </span>
                       </div>
@@ -738,7 +738,7 @@ export function AdminView() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      {order.status === "pending" ? (
+                      {order.status === "pending" || order.status === "unpaid" ? (
                         <>
                           <Button
                             type="button"

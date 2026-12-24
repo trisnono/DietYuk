@@ -1,12 +1,21 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BellRing, Check, ChevronDown, Crown, Snowflake } from "lucide-react";
-import { useState } from "react";
+import {
+  AlertCircle,
+  BellRing,
+  Check,
+  ChevronDown,
+  Crown,
+  Loader2,
+  ShieldCheck,
+  Snowflake,
+} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { CheckoutModal } from "@/components/bestie/CheckoutModal";
 import { Button } from "@/components/ui/button";
-import { useDietYuk } from "@/context/dietyuk-context";
 import { SUBSCRIPTION_PLANS } from "@/config/dietyuk-constants";
+import { useDietYuk } from "@/context/dietyuk-context";
 import { cn } from "@/lib/utils";
 import { formatIdr, shouldShowRenewalReminder } from "@/services/dietyuk-db";
 import type { BillingCycle } from "@/types/dietyuk";
@@ -22,21 +31,117 @@ const FAQS = [
   },
   {
     q: "Bagaimana cara bayar langganan?",
-    a: "Cukup sekali bayar pakai QRIS dari aplikasi m-banking atau e-wallet mana saja. Tanpa auto-debit.",
+    a: "Pembayaran diproses aman melalui gateway Mayar.id menggunakan QRIS, Virtual Account, e-wallet, atau transfer bank tanpa auto-debit.",
   },
 ];
 
-export function BestieOfferView() {
+interface BestieOfferViewProps {
+  paymentReturn?: boolean;
+  returnOrderId?: string;
+}
+
+export function BestieOfferView({ paymentReturn = false, returnOrderId }: BestieOfferViewProps) {
   const navigate = useNavigate();
-  const { db, authUser, setPlanPreviewTier, activateStreakFreeze } = useDietYuk();
+  const { db, hydrated, authUser, activateStreakFreeze, verifyMayarOrder } = useDietYuk();
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("quarterly");
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [freezeFeedback, setFreezeFeedback] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [validatingPayment, setValidatingPayment] = useState(false);
+  const [paymentRetryNotice, setPaymentRetryNotice] = useState<string | null>(null);
+
+  const autoValidatedRef = useRef<string | null>(null);
+
+  const redirectToBenefits = useCallback(() => {
+    void navigate({
+      to: "/circle",
+      search: { upgraded: "bestie_plus" },
+      replace: true,
+    });
+  }, [navigate]);
+
+  const runAutomaticValidation = useCallback(
+    async (orderIdToCheck?: string, forceRetryModalOnUnpaid = false) => {
+      if (!authUser) return;
+      setValidatingPayment(true);
+      const res = await verifyMayarOrder(orderIdToCheck);
+      setValidatingPayment(false);
+
+      if (res.ok && res.status === "paid") {
+        setPaymentRetryNotice(null);
+        setCheckoutOpen(false);
+        toast.success("Pembayaran Mayar terverifikasi! Mengalihkan ke benefit berlangganan...");
+        redirectToBenefits();
+        return;
+      }
+
+      if (res.ok && (res.status === "unpaid" || res.status === "expired")) {
+        if (res.order?.planCycle) {
+          setBillingCycle(res.order.planCycle);
+        }
+        const msg =
+          res.status === "expired"
+            ? "Waktu pembayaran Mayar sebelumnya sudah habis (Status: Belum Dibayar). Klik Bayar Ulang untuk masuk ke halaman pembayaran Mayar."
+            : "Transaksi gagal atau belum diselesaikan (Status: Belum Dibayar). Klik tombol di bawah untuk masuk lagi ke halaman pembayaran Mayar.";
+        setPaymentRetryNotice(msg);
+        if (forceRetryModalOnUnpaid) {
+          setCheckoutOpen(true);
+          void navigate({ to: "/bestie", replace: true });
+        }
+      } else if (forceRetryModalOnUnpaid && res.status === "error") {
+        setPaymentRetryNotice(
+          res.message ||
+            "Status pembayaran belum dapat dikonfirmasi (Status: Belum Dibayar). Silakan coba klik pembayaran ulang via Mayar.",
+        );
+        setCheckoutOpen(true);
+        void navigate({ to: "/bestie", replace: true });
+      }
+    },
+    [authUser, verifyMayarOrder, redirectToBenefits, navigate],
+  );
+
+  // Automatic validation when returning from Mayar redirectUrl OR if a pending order exists
+  useEffect(() => {
+    if (!hydrated || !authUser) return;
+
+    const pendingKey = `${paymentReturn ? "ret" : "auto"}:${returnOrderId || db.activeOrder?.id || "latest"}`;
+    const hasPendingOrder =
+      paymentReturn ||
+      Boolean(returnOrderId) ||
+      (db.activeOrder?.status === "pending" && Boolean(db.activeOrder?.mayarInvoiceId));
+
+    if (!hasPendingOrder) return;
+    if (autoValidatedRef.current === pendingKey) return;
+    autoValidatedRef.current = pendingKey;
+
+    void runAutomaticValidation(returnOrderId || db.activeOrder?.id, paymentReturn);
+  }, [hydrated, authUser, paymentReturn, returnOrderId, db.activeOrder, runAutomaticValidation]);
+
+  // Also auto-validate on browser Back (pageshow) or tab focus while an unpaid Mayar order exists
+  useEffect(() => {
+    if (!hydrated || !authUser) return;
+    if (!db.activeOrder || db.activeOrder.status !== "pending" || !db.activeOrder.mayarInvoiceId) {
+      return;
+    }
+
+    const orderId = db.activeOrder.id;
+    const handleReturnCheck = () => {
+      void runAutomaticValidation(orderId, false);
+    };
+
+    window.addEventListener("pageshow", handleReturnCheck);
+    window.addEventListener("focus", handleReturnCheck);
+    return () => {
+      window.removeEventListener("pageshow", handleReturnCheck);
+      window.removeEventListener("focus", handleReturnCheck);
+    };
+  }, [hydrated, authUser, db.activeOrder, runAutomaticValidation]);
 
   const handleOpenCheckout = () => {
     if (!authUser) {
-      toast.info("Silakan masuk atau daftar akun terlebih dahulu agar status Bestie+ VIP tersimpan aman.");
+      toast.info(
+        "Silakan masuk atau daftar akun terlebih dahulu agar status Bestie+ VIP tersimpan aman.",
+      );
       void navigate({ to: "/login" });
       return;
     }
@@ -51,6 +156,11 @@ export function BestieOfferView() {
     db.streak.freezeAvailablePerWeek - db.streak.freezeUsedThisWeek,
   );
   const renewalAlert = shouldShowRenewalReminder(db.user);
+  const hasUnpaidRetryOrder =
+    authUser &&
+    db.activeOrder &&
+    (db.activeOrder.status === "pending" || db.activeOrder.status === "expired") &&
+    db.activeOrder.provider === "mayar";
 
   const handleUseFreeze = () => {
     if (!isBestiePlus) {
@@ -67,6 +177,55 @@ export function BestieOfferView() {
 
   return (
     <div className="space-y-6 pb-6 text-[#1A1A1A]">
+      {/* Automatic Mayar Payment Validation Banner */}
+      {validatingPayment && (
+        <section className="rounded-2xl bg-[#5A8F6E]/10 border border-[#5A8F6E]/30 p-4 flex items-center gap-3">
+          <Loader2 className="w-5 h-5 text-[#5A8F6E] animate-spin shrink-0" />
+          <div>
+            <p className="font-display font-bold text-sm text-[#1A1A1A]">
+              Memvalidasi Pembayaran Mayar Secara Otomatis...
+            </p>
+            <p className="text-xs text-[#4A4A4A]">
+              Mohon tunggu sebentar, sistem sedang memeriksa status transaksi kamu di Mayar.id.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* Retry Payment Banner when failed / unpaid */}
+      {!validatingPayment && (paymentRetryNotice || hasUnpaidRetryOrder) && (
+        <section className="rounded-2xl bg-amber-50 border border-amber-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 mb-1">
+                Status: Belum Dibayar
+              </span>
+              <p className="font-display font-bold text-sm text-[#1A1A1A]">
+                Pembayaran Mayar Belum Selesai
+              </p>
+              <p className="text-xs text-amber-900 mt-0.5">
+                {paymentRetryNotice ||
+                  "Transaksi sebelumnya belum dibayar. Kamu bisa klik lagi untuk masuk ke halaman pembayaran Mayar atau bayar ulang."}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col items-stretch sm:items-end gap-1.5 shrink-0">
+            <Button
+              type="button"
+              onClick={handleOpenCheckout}
+              className="h-10 px-4 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
+            >
+              Bayar Ulang via Mayar
+            </Button>
+            <span className="flex items-center justify-center sm:justify-end gap-1 text-[10px] text-[#8A8A8A]">
+              <ShieldCheck className="w-3 h-3 text-[#5A8F6E]" />
+              Pembayaran aman dengan Mayar
+            </span>
+          </div>
+        </section>
+      )}
+
       {/* Renewal Alert */}
       {renewalAlert.show && (
         <section className="rounded-2xl bg-white border border-[#EDEDED] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -87,7 +246,7 @@ export function BestieOfferView() {
             onClick={handleOpenCheckout}
             className="shrink-0 h-10 px-4 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
           >
-            Perpanjang via QRIS
+            Perpanjang via Mayar
           </Button>
         </section>
       )}
@@ -165,23 +324,12 @@ export function BestieOfferView() {
           </div>
 
           <div className="mt-6">
-            {isBestiePlus ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setPlanPreviewTier("starter")}
-                className="w-full h-11 rounded-xl border-[#EDEDED] font-semibold text-xs text-[#1A1A1A]"
-              >
-                Pakai Paket Gratis
-              </Button>
-            ) : (
-              <Link
-                to="/track"
-                className="block w-full py-2.5 rounded-xl border border-[#EDEDED] text-[#1A1A1A] font-semibold text-xs text-center hover:bg-[#F7F7F7] transition"
-              >
-                Lanjut Gratis
-              </Link>
-            )}
+            <Link
+              to="/track"
+              className="block w-full py-2.5 rounded-xl border border-[#EDEDED] text-[#1A1A1A] font-semibold text-xs text-center hover:bg-[#F7F7F7] transition"
+            >
+              {isBestiePlus ? "Sudah Termasuk di Bestie+" : "Lanjut Gratis"}
+            </Link>
           </div>
         </div>
 
@@ -231,15 +379,14 @@ export function BestieOfferView() {
               className="w-full h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs transition"
             >
               {isBestiePlus
-                ? "Perpanjang via QRIS"
+                ? "Perpanjang via Mayar"
                 : authUser
-                  ? "Upgrade Bestie+ via QRIS"
-                  : "Masuk & Upgrade Bestie+ via QRIS"}
+                  ? "Upgrade Bestie+ via Mayar"
+                  : "Masuk & Upgrade Bestie+ via Mayar"}
             </Button>
-            <p className="text-[11px] text-center text-[#8A8A8A]">
-              {authUser
-                ? "Bayar sekali pakai QRIS, tanpa auto-debit."
-                : "Perlu masuk akun sebelum pembayaran agar status VIP tersimpan aman."}
+            <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#8A8A8A]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#5A8F6E] shrink-0" />
+              <span>Pembayaran aman dengan Mayar</span>
             </p>
           </div>
         </div>
@@ -308,6 +455,8 @@ export function BestieOfferView() {
       <CheckoutModal
         open={checkoutOpen}
         billingCycle={billingCycle}
+        initialFailureNotice={paymentRetryNotice}
+        onPaymentVerifiedSuccess={redirectToBenefits}
         onClose={() => setCheckoutOpen(false)}
       />
     </div>

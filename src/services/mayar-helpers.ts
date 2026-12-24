@@ -1,0 +1,217 @@
+import type { BillingCycle, PaymentOrder } from "@/types/dietyuk";
+
+export interface MayarPlanSpec {
+  cycle: BillingCycle;
+  name: string;
+  priceIdr: number;
+  durationDays: number;
+}
+
+export const MAYAR_PLAN_SPECS: Record<BillingCycle, MayarPlanSpec> = {
+  monthly: {
+    cycle: "monthly",
+    name: "DietYuk Bestie+ • Bulanan",
+    priceIdr: 29000,
+    durationDays: 30,
+  },
+  quarterly: {
+    cycle: "quarterly",
+    name: "DietYuk Bestie+ • Hemat 3 Bulan",
+    priceIdr: 59000,
+    durationDays: 90,
+  },
+};
+
+export interface MayarOrderMetadata {
+  provider: "mayar";
+  mayarInvoiceId: string;
+  mayarTransactionId?: string;
+  paymentUrl: string;
+  gatewayStatus?: string;
+}
+
+export function serializeMayarOrderMeta(meta: MayarOrderMetadata): string {
+  return JSON.stringify(meta);
+}
+
+export function parseMayarOrderMeta(raw: string | null | undefined): MayarOrderMetadata | null {
+  if (!raw || !raw.trim().startsWith("{")) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<MayarOrderMetadata>;
+    if (
+      parsed.provider === "mayar" &&
+      typeof parsed.mayarInvoiceId === "string" &&
+      typeof parsed.paymentUrl === "string"
+    ) {
+      return {
+        provider: "mayar",
+        mayarInvoiceId: parsed.mayarInvoiceId,
+        ...(typeof parsed.mayarTransactionId === "string"
+          ? { mayarTransactionId: parsed.mayarTransactionId }
+          : {}),
+        paymentUrl: parsed.paymentUrl,
+        ...(typeof parsed.gatewayStatus === "string"
+          ? { gatewayStatus: parsed.gatewayStatus }
+          : {}),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function hydratePaymentOrderFromRow(row: {
+  id: string;
+  plan_cycle: BillingCycle;
+  amount_idr: number;
+  method: "mayar" | "qris";
+  status: PaymentOrder["status"];
+  created_at: string;
+  expires_at: string;
+  paid_at?: string | null;
+  qris_payload: string;
+  mayar_invoice_id?: string | null;
+  mayar_transaction_id?: string | null;
+  payment_url?: string | null;
+}): PaymentOrder {
+  const meta = parseMayarOrderMeta(row.qris_payload);
+  const mayarInvoiceId = row.mayar_invoice_id || meta?.mayarInvoiceId;
+  const mayarTransactionId = row.mayar_transaction_id || meta?.mayarTransactionId;
+  const paymentUrl = row.payment_url || meta?.paymentUrl;
+  const isMayar = row.method === "mayar" || Boolean(meta || mayarInvoiceId || paymentUrl);
+
+  return {
+    id: row.id,
+    planCycle: row.plan_cycle,
+    amountIdr: row.amount_idr,
+    method: isMayar ? "mayar" : row.method,
+    status: row.status,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    ...(row.paid_at ? { paidAt: row.paid_at } : {}),
+    qrisPayload: row.qris_payload,
+    provider: isMayar ? "mayar" : "qris",
+    ...(mayarInvoiceId ? { mayarInvoiceId } : {}),
+    ...(mayarTransactionId ? { mayarTransactionId } : {}),
+    ...(paymentUrl ? { paymentUrl } : {}),
+    ...(meta?.gatewayStatus ? { gatewayStatus: meta.gatewayStatus } : {}),
+  };
+}
+
+export function sanitizeMayarMobile(rawMobile?: string | null): string {
+  const trimmed = (rawMobile ?? "").trim();
+  let digits = trimmed.replace(/\D/g, "");
+  if (digits.startsWith("62")) {
+    digits = `0${digits.slice(2)}`;
+  }
+  if (digits.length < 9 || digits.length > 15) {
+    return "081200000000";
+  }
+  return digits;
+}
+
+export function isValidAppOrigin(origin: string): boolean {
+  try {
+    const parsed = new URL(origin);
+    if (parsed.protocol === "https:") return true;
+    if (
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function isAllowedMayarCheckoutUrl(urlStr: string): boolean {
+  try {
+    const parsed = new URL(urlStr);
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "mayar.id" ||
+      host.endsWith(".mayar.id") ||
+      host === "myr.id" ||
+      host.endsWith(".myr.id") ||
+      host === "mayar.club" ||
+      host.endsWith(".mayar.club") ||
+      host === "mayar.io" ||
+      host.endsWith(".mayar.io")
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function computeSubscriptionExpiry(
+  planCycle: BillingCycle,
+  currentExpiresAtIso?: string | null,
+  now = new Date(),
+): string {
+  const spec = MAYAR_PLAN_SPECS[planCycle];
+  const currentExpMs = currentExpiresAtIso ? new Date(currentExpiresAtIso).getTime() : NaN;
+  const baseMs =
+    Number.isFinite(currentExpMs) && currentExpMs > now.getTime() ? currentExpMs : now.getTime();
+  const next = new Date(baseMs);
+  next.setDate(next.getDate() + spec.durationDays);
+  return next.toISOString();
+}
+
+export interface MayarStatusCheckInput {
+  rawStatus?: unknown;
+  transactions?: Array<{ status?: unknown; amount?: unknown }> | null;
+  invoiceAmount?: unknown;
+  expectedAmountIdr: number;
+  expiresAtIso?: string | null;
+  now?: Date;
+}
+
+export type NormalizedMayarStatus = "paid" | "unpaid" | "expired";
+
+function isPaidStatusValue(val: unknown): boolean {
+  if (val === true) return true;
+  if (typeof val !== "string") return false;
+  const s = val.trim().toLowerCase();
+  return s === "paid" || s === "settled" || s === "completed" || s === "success";
+}
+
+function isExpiredOrClosedStatusValue(val: unknown): boolean {
+  if (typeof val !== "string") return false;
+  const s = val.trim().toLowerCase();
+  return (
+    s === "closed" || s === "expired" || s === "failed" || s === "cancelled" || s === "canceled"
+  );
+}
+
+export function normalizeMayarPaymentStatus(input: MayarStatusCheckInput): NormalizedMayarStatus {
+  const now = input.now ?? new Date();
+  const hasPaidTransaction = Array.isArray(input.transactions)
+    ? input.transactions.some((tx) => isPaidStatusValue(tx?.status))
+    : false;
+  const paidFlag = isPaidStatusValue(input.rawStatus) || hasPaidTransaction;
+
+  if (paidFlag) {
+    const numAmount = Number(input.invoiceAmount);
+    if (Number.isFinite(numAmount) && numAmount > 0 && numAmount < input.expectedAmountIdr) {
+      return "unpaid";
+    }
+    return "paid";
+  }
+
+  if (isExpiredOrClosedStatusValue(input.rawStatus)) {
+    return "expired";
+  }
+
+  if (input.expiresAtIso) {
+    const expMs = new Date(input.expiresAtIso).getTime();
+    if (Number.isFinite(expMs) && now.getTime() > expMs) {
+      return "expired";
+    }
+  }
+
+  return "unpaid";
+}

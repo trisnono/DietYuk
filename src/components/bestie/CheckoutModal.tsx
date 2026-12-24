@@ -1,162 +1,204 @@
-import { Link } from "@tanstack/react-router";
 import {
+  AlertCircle,
+  ArrowRight,
   CheckCircle2,
-  Clock,
-  Download,
   ExternalLink,
   Loader2,
-  MessageCircle,
-  QrCode,
   RefreshCw,
   ShieldCheck,
-  TimerOff,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { formatIdr } from "@/services/dietyuk-db";
+import { MAYAR_PLAN_SPECS } from "@/services/mayar-helpers";
 import type { BillingCycle } from "@/types/dietyuk";
 
 interface CheckoutModalProps {
   open: boolean;
   billingCycle: BillingCycle;
   onClose: () => void;
+  initialFailureNotice?: string | null;
+  onPaymentVerifiedSuccess?: () => void;
 }
 
-function buildQrModules(seedText: string): Array<{ x: number; y: number }> {
-  const cells: Array<{ x: number; y: number }> = [];
-  let seed = 0;
-  for (let i = 0; i < seedText.length; i++) {
-    seed = (seed * 31 + seedText.charCodeAt(i)) % 233280;
-  }
-  const rnd = () => {
-    seed = (seed * 9301 + 49297) % 233280;
-    return seed / 233280;
-  };
-  for (let y = 0; y < 25; y++) {
-    for (let x = 0; x < 25; x++) {
-      if ((x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16)) continue;
-      if (x >= 9 && x <= 15 && y >= 9 && y <= 15) continue;
-      if (rnd() > 0.48) cells.push({ x, y });
-    }
-  }
-  return cells;
-}
+export function CheckoutModal({
+  open,
+  billingCycle,
+  onClose,
+  initialFailureNotice = null,
+  onPaymentVerifiedSuccess,
+}: CheckoutModalProps) {
+  const { db, authUser, createMayarCheckout, verifyMayarOrder, clearActiveOrder } = useDietYuk();
 
-export function CheckoutModal({ open, billingCycle, onClose }: CheckoutModalProps) {
-  const { db, startCheckoutOrder, completeCheckoutOrder, expireActiveOrder, clearActiveOrder } =
-    useDietYuk();
+  const [customerName, setCustomerName] = useState(db.user.fullName || db.user.name || "");
+  const [customerMobile, setCustomerMobile] = useState(db.user.whatsappNumber || "");
+  const [submitting, setSubmitting] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(initialFailureNotice);
 
-  const [secondsLeft, setSecondsLeft] = useState<number>(900);
-  const [qrSaved, setQrSaved] = useState<boolean>(false);
-  const [processingQris, setProcessingQris] = useState<boolean>(false);
-  const svgRef = useRef<SVGSVGElement>(null);
-
+  const planSpec = MAYAR_PLAN_SPECS[billingCycle];
   const order = db.activeOrder;
 
   useEffect(() => {
     if (!open) return;
-    if (!order || (order.status === "pending" && order.planCycle !== billingCycle)) {
-      startCheckoutOrder(billingCycle);
-      setQrSaved(false);
-      setProcessingQris(false);
-    }
-  }, [open, billingCycle, order, startCheckoutOrder]);
+    setCustomerName(db.user.fullName || db.user.name || "");
+    setCustomerMobile(db.user.whatsappNumber || "");
+    setErrorMessage(null);
+    setStatusNotice(initialFailureNotice);
+  }, [open, initialFailureNotice, db.user.fullName, db.user.name, db.user.whatsappNumber]);
 
+  const handleVerifyStatus = useCallback(
+    async (silent = false) => {
+      if (!order || order.status === "paid" || verifying) return;
+      setVerifying(true);
+      if (!silent) setErrorMessage(null);
+
+      const res = await verifyMayarOrder(order.id);
+      setVerifying(false);
+
+      if (!res.ok) {
+        if (!silent) {
+          setErrorMessage(res.message || "Gagal memeriksa status pembayaran Mayar.");
+        }
+        return;
+      }
+
+      if (res.status === "paid") {
+        toast.success("Pembayaran Mayar terverifikasi! Selamat datang di DietYuk Bestie+ VIP!");
+        onClose();
+        onPaymentVerifiedSuccess?.();
+        return;
+      }
+
+      if (res.status === "expired") {
+        setStatusNotice(
+          "Tagihan Mayar sebelumnya sudah kedaluwarsa (status: Belum Dibayar). Klik Bayar Ulang untuk membuat link pembayaran baru.",
+        );
+      } else if (!silent) {
+        setStatusNotice(
+          "Pembayaran belum diselesaikan di Mayar (status: Belum Dibayar). Silakan klik tombol di bawah untuk masuk ke halaman pembayaran Mayar.",
+        );
+      }
+    },
+    [order, verifying, verifyMayarOrder, onClose, onPaymentVerifiedSuccess],
+  );
+
+  // Automatic status check when user returns to tab/window from Mayar
   useEffect(() => {
-    if (!open || !order || order.status !== "pending") return;
+    if (!open || !order || order.status === "paid" || !order.mayarInvoiceId) return;
 
-    const updateTimer = () => {
-      const remainingMs = new Date(order.expiresAt).getTime() - Date.now();
-      const secs = Math.max(0, Math.floor(remainingMs / 1000));
-      setSecondsLeft(secs);
-      if (secs <= 0) {
-        expireActiveOrder();
+    const onWindowFocus = () => {
+      void handleVerifyStatus(true);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void handleVerifyStatus(true);
       }
     };
 
-    updateTimer();
-    const interval = window.setInterval(updateTimer, 1000);
-    return () => window.clearInterval(interval);
-  }, [open, order, expireActiveOrder]);
-
-  const qrCells = useMemo(
-    () => buildQrModules(order?.qrisPayload ?? "DIETYUK-BESTIE-QRIS"),
-    [order?.qrisPayload],
-  );
+    window.addEventListener("focus", onWindowFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onWindowFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [open, order, handleVerifyStatus]);
 
   if (!open) return null;
 
-  const formattedTimer = `${String(Math.floor(secondsLeft / 60)).padStart(2, "0")}:${String(
-    secondsLeft % 60,
-  ).padStart(2, "0")}`;
+  const hasReusableUnpaidOrder = Boolean(
+    order &&
+    order.status === "pending" &&
+    order.planCycle === billingCycle &&
+    order.paymentUrl &&
+    new Date(order.expiresAt).getTime() > Date.now(),
+  );
 
-  const handleSaveQr = () => {
-    if (!svgRef.current) return;
-    const serialized = new XMLSerializer().serializeToString(svgRef.current);
-    const svgWithNs = serialized.includes("xmlns=")
-      ? serialized
-      : serialized.replace(
-          "<svg",
-          '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500"',
-        );
-    const blob = new Blob([svgWithNs], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `QRIS-DietYuk-${order?.id ?? "Bestie"}.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setQrSaved(true);
+  const isExpiredOrder = Boolean(
+    order && (order.status === "expired" || new Date(order.expiresAt).getTime() <= Date.now()),
+  );
+
+  const handleStartMayarCheckout = async (forceNew = false) => {
+    if (!authUser) {
+      setErrorMessage("Silakan masuk akun terlebih dahulu sebelum melakukan pembayaran.");
+      return;
+    }
+
+    setSubmitting(true);
+    setErrorMessage(null);
+    setStatusNotice(null);
+
+    const cleanName = customerName.trim();
+    const cleanMobile = customerMobile.trim();
+    const res = await createMayarCheckout(billingCycle, {
+      ...(cleanName ? { customerName: cleanName } : {}),
+      ...(cleanMobile ? { customerMobile: cleanMobile } : {}),
+      forceNew,
+    });
+
+    setSubmitting(false);
+
+    if (!res.ok) {
+      setErrorMessage(res.message || "Gagal membuat halaman pembayaran Mayar.");
+      return;
+    }
+
+    if (res.alreadyPaid) {
+      toast.success("Pembayaran kamu sudah terverifikasi! Mengarahkan ke benefit Bestie+...");
+      onClose();
+      onPaymentVerifiedSuccess?.();
+      return;
+    }
+
+    if (res.paymentUrl) {
+      window.location.assign(res.paymentUrl);
+    } else {
+      setErrorMessage("Link pembayaran Mayar tidak tersedia. Silakan coba lagi.");
+    }
   };
 
-  const handleSimulateQrisPay = () => {
-    setProcessingQris(true);
-    window.setTimeout(() => {
-      completeCheckoutOrder();
-      setProcessingQris(false);
-    }, 900);
-  };
-
-  const handleRegenerateOrder = () => {
-    setQrSaved(false);
-    setProcessingQris(false);
-    startCheckoutOrder(billingCycle);
+  const handleEnterExistingMayarPage = () => {
+    if (order?.paymentUrl) {
+      window.location.assign(order.paymentUrl);
+      return;
+    }
+    void handleStartMayarCheckout(true);
   };
 
   const handleClose = () => {
-    if (order?.status !== "pending") {
+    if (order?.status === "paid") {
       clearActiveOrder();
     }
     onClose();
   };
 
-  const amount = order?.amountIdr ?? (billingCycle === "monthly" ? 29000 : 59000);
-
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-slate-900/75 backdrop-blur-xs" onClick={handleClose} />
 
-      <div className="relative z-10 w-full max-w-md sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden dy-pop max-h-[92dvh] overflow-y-auto">
-        {/* Top Gradient Header */}
+      <div className="relative z-10 w-full max-w-md sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden dy-pop max-h-[92dvh] overflow-y-auto text-[#1A1A1A]">
+        {/* Header */}
         <div className="dy-grad text-white p-5 flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-100">
-              Checkout QRIS • Tanpa Kartu Kredit
+              Checkout Berlangganan • Mayar.id
             </p>
             <h3 className="mt-0.5 font-display font-extrabold text-lg sm:text-xl">
-              DietYuk Bestie+{" "}
-              <span className="font-semibold text-sm text-indigo-100">
-                • {billingCycle === "monthly" ? "Bulanan" : "Hemat 3 Bulan"}
-              </span>
+              {planSpec.name}
             </h3>
-            <p className="mt-1 font-display font-extrabold text-2xl">{formatIdr(amount)}</p>
+            <p className="mt-1 font-display font-extrabold text-2xl">
+              {formatIdr(planSpec.priceIdr)}
+            </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
+            aria-label="Tutup checkout"
             className="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 grid place-items-center text-white shrink-0"
           >
             <X className="w-4 h-4" />
@@ -164,200 +206,217 @@ export function CheckoutModal({ open, billingCycle, onClose }: CheckoutModalProp
         </div>
 
         <div className="p-5 space-y-4">
-          {/* Status: PAID */}
-          {order?.status === "paid" && (
-            <div className="dy-pop space-y-4 text-center py-2">
-              <div className="mx-auto w-16 h-16 rounded-3xl bg-emerald-100 text-emerald-700 grid place-items-center">
-                <CheckCircle2 className="w-9 h-9" />
+          {/* Status: Paid */}
+          {order?.status === "paid" ? (
+            <div className="space-y-4 text-center py-2">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 grid place-items-center">
+                <CheckCircle2 className="w-8 h-8" />
               </div>
               <div>
                 <span className="text-[11px] font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700">
-                  PEMBAYARAN QRIS TERVERIFIKASI
+                  PEMBAYARAN TERVERIFIKASI
                 </span>
-                <h4 className="mt-2 font-display font-extrabold text-xl text-slate-900">
-                  Welcome to DietYuk Bestie+! 🎉💜
-                </h4>
-                <p className="mt-1 text-xs sm:text-sm text-slate-600">
-                  Metode: <b>QRIS</b> • Order <code className="text-brand-700">{order.id}</code>
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-left space-y-2 text-xs text-emerald-900">
-                <p className="font-extrabold flex items-center gap-1.5">
-                  <MessageCircle className="w-4 h-4 text-wa" />
-                  Link Undangan Grup Chat Eksklusif Bestie+ Aktif!
-                </p>
-                <p className="text-emerald-800">
-                  Status VIP kamu langsung aktif detik ini juga. Yukie AI di WA, 3 Persona, Strava
-                  Club Sync, Streak Freeze 1x/Minggu, dan Grup Chat Bestie+ siap dipakai!
-                </p>
-                <div className="pt-1 flex flex-wrap gap-2">
-                  <Link
-                    to="/circle"
-                    onClick={handleClose}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-wa text-white font-bold hover:bg-emerald-700 transition"
-                  >
-                    Buka Group Chat Bestie+
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </Link>
-                  <Link
-                    to="/yukie"
-                    onClick={handleClose}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 font-bold hover:bg-emerald-100 transition"
-                  >
-                    Atur Yukie AI
-                  </Link>
-                </div>
-              </div>
-
-              <Button
-                type="button"
-                onClick={handleClose}
-                className="w-full h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
-              >
-                Lanjut ke Fitur Bestie+
-              </Button>
-            </div>
-          )}
-
-          {/* Status: EXPIRED */}
-          {order?.status === "expired" && (
-            <div className="space-y-4 text-center py-3">
-              <div className="mx-auto w-12 h-12 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A] grid place-items-center">
-                <TimerOff className="w-6 h-6 stroke-[1.75]" />
-              </div>
-              <div>
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
-                  Kedaluwarsa (00:00)
-                </span>
-                <h4 className="mt-2 font-display font-bold text-lg text-[#1A1A1A]">
-                  Batas Waktu Pembayaran 15 Menit Habis
+                <h4 className="mt-2 font-display font-extrabold text-lg text-[#1A1A1A]">
+                  DietYuk Bestie+ VIP Aktif!
                 </h4>
                 <p className="mt-1 text-xs text-[#8A8A8A]">
-                  Order {order.id} sudah kedaluwarsa. Tidak ada tagihan otomatis atau auto-debit.
+                  Order <code className="text-[#1A1A1A] font-semibold">{order.id}</code> telah
+                  dikonfirmasi oleh Mayar.
                 </p>
               </div>
-
               <Button
                 type="button"
-                onClick={handleRegenerateOrder}
+                onClick={() => {
+                  onClose();
+                  onPaymentVerifiedSuccess?.();
+                }}
                 className="w-full h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
               >
-                <RefreshCw className="w-4 h-4 stroke-[1.75]" />
-                Buat QRIS Baru (15:00)
+                Buka Benefit Berlangganan
+                <ArrowRight className="w-4 h-4" />
               </Button>
             </div>
-          )}
-
-          {/* Status: PENDING (QRIS Only) */}
-          {(!order || order.status === "pending") && (
+          ) : (
             <>
-              <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
-                <span className="text-xs font-semibold flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-[#8A8A8A] shrink-0 stroke-[1.75]" />
-                  Selesaikan dalam
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold text-sm text-[#1A1A1A]">
-                    {formattedTimer}
+              {/* Status Warning if Unpaid / Failed / Returned */}
+              {(statusNotice || hasReusableUnpaidOrder || isExpiredOrder) && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                      Status: {isExpiredOrder ? "Kedaluwarsa (Belum Dibayar)" : "Belum Dibayar"}
+                    </span>
+                    {order && (
+                      <span className="text-[10px] font-mono text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+                        {order.id}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-amber-900 leading-relaxed">
+                    {statusNotice ||
+                      (isExpiredOrder
+                        ? "Batas waktu tagihan sebelumnya sudah habis. Status masih Belum Dibayar — silakan klik Bayar Ulang untuk masuk ke halaman pembayaran Mayar."
+                        : "Pembayaran kamu belum selesai. Status transaksi saat ini masih Belum Dibayar, silakan klik lagi untuk masuk ke halaman pembayaran Mayar atau buat link baru.")}
+                  </p>
+                </div>
+              )}
+
+              {errorMessage && (
+                <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700 font-medium">
+                  {errorMessage}
+                </div>
+              )}
+
+              {/* Order Summary */}
+              <div className="rounded-xl bg-[#F7F7F7] border border-[#EDEDED] p-3.5 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8A8A8A]">Paket Berlangganan</span>
+                  <span className="font-semibold text-[#1A1A1A]">{planSpec.name}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8A8A8A]">Durasi Akses</span>
+                  <span className="font-semibold text-[#1A1A1A]">{planSpec.durationDays} hari</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[#8A8A8A]">Metode Pembayaran</span>
+                  <span className="font-semibold text-[#1A1A1A]">
+                    QRIS, Virtual Account, E-Wallet (Mayar)
                   </span>
-                  <button
-                    type="button"
-                    onClick={expireActiveOrder}
-                    className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-white border border-[#EDEDED] text-[#8A8A8A] hover:text-[#1A1A1A]"
-                    title="Uji coba status kedaluwarsa"
-                  >
-                    Simulasi Expired
-                  </button>
+                </div>
+                <div className="pt-1.5 border-t border-[#EDEDED] flex items-center justify-between">
+                  <span className="font-semibold text-[#1A1A1A]">Total Tagihan</span>
+                  <span className="font-display font-bold text-sm text-[#5A8F6E]">
+                    {formatIdr(planSpec.priceIdr)}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white border border-[#EDEDED] text-[#1A1A1A] text-xs font-semibold">
-                <QrCode className="w-4 h-4 stroke-[1.75]" />
-                <span>Metode Pembayaran: QRIS Nasional</span>
+              {/* Customer Info for Mayar Invoice */}
+              <div className="space-y-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                    Nama Lengkap
+                  </label>
+                  <input
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Nama kamu"
+                    className="w-full px-3 py-2 rounded-xl border border-[#EDEDED] text-xs text-[#1A1A1A] focus:outline-none focus:border-[#5A8F6E]"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                      Email Bukti Pembayaran
+                    </label>
+                    <input
+                      type="email"
+                      value={authUser?.email || ""}
+                      readOnly
+                      className="w-full px-3 py-2 rounded-xl border border-[#EDEDED] bg-[#F7F7F7] text-xs text-[#8A8A8A]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                      No. WhatsApp
+                    </label>
+                    <input
+                      type="tel"
+                      value={customerMobile}
+                      onChange={(e) => setCustomerMobile(e.target.value)}
+                      placeholder="0812xxxxxxxx"
+                      className="w-full px-3 py-2 rounded-xl border border-[#EDEDED] text-xs text-[#1A1A1A] focus:outline-none focus:border-[#5A8F6E]"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="space-y-3 text-center">
-                <div className="mx-auto w-48 h-48 p-3 bg-white border border-[#EDEDED] rounded-xl">
-                  <svg
-                    ref={svgRef}
-                    viewBox="0 0 25 25"
-                    className="w-full h-full"
-                    shapeRendering="crispEdges"
-                  >
-                    <rect width="25" height="25" fill="#FFFFFF" />
-                    {qrCells.map((c, idx) => (
-                      <rect key={idx} x={c.x} y={c.y} width="1" height="1" fill="#1A1A1A" />
-                    ))}
-                    {[
-                      [0, 0],
-                      [18, 0],
-                      [0, 18],
-                    ].map(([fx, fy], idx) => (
-                      <g key={idx}>
-                        <rect x={fx} y={fy} width="7" height="7" fill="#1A1A1A" />
-                        <rect
-                          x={(fx ?? 0) + 1}
-                          y={(fy ?? 0) + 1}
-                          width="5"
-                          height="5"
-                          fill="#FFFFFF"
-                        />
-                        <rect
-                          x={(fx ?? 0) + 2}
-                          y={(fy ?? 0) + 2}
-                          width="3"
-                          height="3"
-                          fill="#1A1A1A"
-                        />
-                      </g>
-                    ))}
-                    <rect x="10" y="10" width="5" height="5" rx="1" fill="#5A8F6E" />
-                  </svg>
-                </div>
+              {/* Checkout Action Buttons */}
+              <div className="space-y-2 pt-1">
+                {hasReusableUnpaidOrder ? (
+                  <>
+                    <Button
+                      type="button"
+                      disabled={submitting || verifying}
+                      onClick={handleEnterExistingMayarPage}
+                      className="w-full h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Membuka Mayar...
+                        </>
+                      ) : (
+                        <>
+                          Masuk ke Halaman Pembayaran Mayar
+                          <ExternalLink className="w-4 h-4" />
+                        </>
+                      )}
+                    </Button>
 
-                <p className="text-xs text-[#8A8A8A]">
-                  Scan QRIS dengan aplikasi m-banking atau e-wallet mana saja.
-                </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={verifying || submitting}
+                        onClick={() => void handleVerifyStatus(false)}
+                        className="h-10 rounded-xl border-[#EDEDED] text-[#1A1A1A] font-semibold text-xs hover:bg-[#F7F7F7]"
+                      >
+                        {verifying ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            Memvalidasi...
+                          </>
+                        ) : (
+                          <>
+                            <RefreshCw className="w-3.5 h-3.5" />
+                            Cek Status Pembayaran
+                          </>
+                        )}
+                      </Button>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={submitting || verifying}
+                        onClick={() => void handleStartMayarCheckout(true)}
+                        className="h-10 rounded-xl border-[#EDEDED] text-[#1A1A1A] font-semibold text-xs hover:bg-[#F7F7F7]"
+                      >
+                        Buat Tagihan Baru (Bayar Ulang)
+                      </Button>
+                    </div>
+                  </>
+                ) : (
                   <Button
                     type="button"
-                    variant="outline"
-                    onClick={handleSaveQr}
-                    className="h-11 rounded-xl border border-[#EDEDED] text-[#1A1A1A] font-semibold text-xs hover:bg-[#F7F7F7]"
+                    disabled={submitting || verifying}
+                    onClick={() => void handleStartMayarCheckout(true)}
+                    className="w-full h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
                   >
-                    <Download className="w-4 h-4 stroke-[1.75]" />
-                    {qrSaved ? "QR Tersimpan" : "Simpan Gambar QR"}
-                  </Button>
-
-                  <Button
-                    type="button"
-                    disabled={processingQris}
-                    onClick={handleSimulateQrisPay}
-                    className="h-11 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
-                  >
-                    {processingQris ? (
+                    {submitting ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        Memverifikasi...
+                        Menghubungkan ke Mayar...
+                      </>
+                    ) : isExpiredOrder ? (
+                      <>
+                        Bayar Ulang via Mayar
+                        <ExternalLink className="w-4 h-4" />
                       </>
                     ) : (
-                      "Simulasi Scan QRIS Berhasil"
+                      <>
+                        Bayar Sekarang via Mayar
+                        <ExternalLink className="w-4 h-4" />
+                      </>
                     )}
                   </Button>
-                </div>
+                )}
 
-                <p className="text-[11px] text-[#8A8A8A]">
-                  Bayar di HP yang sama? Simpan QR ke galeri, lalu upload dari aplikasi pembayaran.
+                <p className="flex items-center justify-center gap-1.5 pt-1 text-[11px] text-[#8A8A8A]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#5A8F6E] shrink-0" />
+                  <span>Pembayaran aman dengan Mayar</span>
                 </p>
-              </div>
-
-              <div className="rounded-xl bg-[#F7F7F7] border border-[#EDEDED] p-3 text-[11px] text-[#8A8A8A] flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#5A8F6E] shrink-0" />
-                <span>
-                  Status Bestie+ otomatis aktif langsung setelah pembayaran QRIS diverifikasi.
-                </span>
               </div>
             </>
           )}

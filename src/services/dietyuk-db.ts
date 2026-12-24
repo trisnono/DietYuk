@@ -256,18 +256,23 @@ export function shouldShowRenewalReminder(
 
 export function createPaymentOrder(planCycle: BillingCycle, now = new Date()): PaymentOrder {
   const amountIdr = planCycle === "monthly" ? 29000 : 59000;
-  const expiresAt = new Date(now.getTime() + 15 * 60 * 1000);
+  const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
   const id = `ORD-${now.getTime().toString(36).toUpperCase()}`;
 
   return {
     id,
     planCycle,
     amountIdr,
-    method: "qris",
+    method: "mayar",
     status: "pending",
     createdAt: now.toISOString(),
     expiresAt: expiresAt.toISOString(),
-    qrisPayload: `00020101021226580014ID.DIETYUK.QR5204599953033605405${amountIdr}5802ID5911DIETYUKCLUB6007JAKARTA62140110${id}6304`,
+    provider: "mayar",
+    qrisPayload: JSON.stringify({
+      provider: "mayar",
+      orderId: id,
+      gatewayStatus: "unpaid",
+    }),
   };
 }
 

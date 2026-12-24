@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS public.yukie_settings (
   last_reminder_sent_at TIMESTAMPTZ
 );
 
--- 7. Bestie+ Subscriptions & Payment Orders (QRIS & E-Wallet 15-min timer)
+-- 7. Bestie+ Subscriptions & Payment Orders (Mayar.id Payment Gateway)
 CREATE TABLE IF NOT EXISTS public.bestie_subscriptions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -137,13 +137,25 @@ CREATE TABLE IF NOT EXISTS public.payment_orders (
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   plan_cycle TEXT NOT NULL CHECK (plan_cycle IN ('monthly', 'quarterly')),
   amount_idr INTEGER NOT NULL CHECK (amount_idr > 0),
-  method TEXT NOT NULL DEFAULT 'qris' CHECK (method = 'qris'),
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'expired')),
+  method TEXT NOT NULL DEFAULT 'mayar' CHECK (method IN ('mayar', 'qris')),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'unpaid', 'paid', 'failed', 'expired')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   expires_at TIMESTAMPTZ NOT NULL,
   paid_at TIMESTAMPTZ,
-  qris_payload TEXT NOT NULL
+  qris_payload TEXT NOT NULL,
+  mayar_invoice_id TEXT,
+  mayar_transaction_id TEXT,
+  payment_url TEXT
 );
+
+-- Migrasi aman payment_orders untuk integrasi Mayar.id
+ALTER TABLE public.payment_orders ADD COLUMN IF NOT EXISTS mayar_invoice_id TEXT;
+ALTER TABLE public.payment_orders ADD COLUMN IF NOT EXISTS mayar_transaction_id TEXT;
+ALTER TABLE public.payment_orders ADD COLUMN IF NOT EXISTS payment_url TEXT;
+ALTER TABLE public.payment_orders DROP CONSTRAINT IF EXISTS payment_orders_method_check;
+ALTER TABLE public.payment_orders ADD CONSTRAINT payment_orders_method_check CHECK (method IN ('mayar', 'qris'));
+ALTER TABLE public.payment_orders DROP CONSTRAINT IF EXISTS payment_orders_status_check;
+ALTER TABLE public.payment_orders ADD CONSTRAINT payment_orders_status_check CHECK (status IN ('pending', 'unpaid', 'paid', 'failed', 'expired'));
 
 -- 8. Diet Bareng & Challenges (Lari Bareng, Gym Bareng, Virtual Step Battle)
 CREATE TABLE IF NOT EXISTS public.challenges (

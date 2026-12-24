@@ -5,6 +5,7 @@ import {
   supabaseAnonKey,
   supabaseUrl,
 } from "@/integrations/supabase/client";
+import { hydratePaymentOrderFromRow } from "@/services/mayar-helpers";
 import { deleteAuthUserServer } from "@/services/supabase-admin-server";
 import type {
   CircleChatMessage,
@@ -552,17 +553,7 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
 
   const latestOrder = ordersRes.data?.[0];
   const activeOrder: PaymentOrder | null = latestOrder
-    ? {
-        id: latestOrder.id,
-        planCycle: latestOrder.plan_cycle,
-        amountIdr: latestOrder.amount_idr,
-        method: latestOrder.method,
-        status: latestOrder.status,
-        createdAt: latestOrder.created_at,
-        expiresAt: latestOrder.expires_at,
-        ...(latestOrder.paid_at ? { paidAt: latestOrder.paid_at } : {}),
-        qrisPayload: latestOrder.qris_payload,
-      }
+    ? hydratePaymentOrderFromRow(latestOrder)
     : null;
 
   const streak = streakRes.data;
@@ -1127,7 +1118,7 @@ export interface AdminQrisOrderRecord {
   userName: string;
   planCycle: "monthly" | "quarterly";
   amountIdr: number;
-  status: "pending" | "paid" | "expired";
+  status: "pending" | "unpaid" | "paid" | "failed" | "expired";
   createdAt: string;
   expiresAt: string;
 }

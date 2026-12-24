@@ -100,16 +100,16 @@ describe("DietYuk business rules & Supabase client", () => {
     expect(isWithinQuietHours(new Date("2026-11-28T19:30:00+07:00"))).toBe(false);
   });
 
-  it("formats IDR prices and creates payment orders with a 15-minute expiration", () => {
+  it("formats IDR prices and creates Mayar payment orders with a 30-minute expiration", () => {
     expect(formatIdr(29000)).toBe("Rp 29.000");
     expect(formatIdr(59000)).toBe("Rp 59.000");
 
     const now = new Date("2026-11-28T10:00:00+07:00");
     const order = createPaymentOrder("quarterly", now);
     expect(order.amountIdr).toBe(59000);
-    expect(order.method).toBe("qris");
+    expect(order.method).toBe("mayar");
     expect(order.status).toBe("pending");
-    expect(new Date(order.expiresAt).getTime() - now.getTime()).toBe(15 * 60 * 1000);
+    expect(new Date(order.expiresAt).getTime() - now.getTime()).toBe(30 * 60 * 1000);
     expect(createInitialDietYukState().user.role).toBe("user");
   });
 

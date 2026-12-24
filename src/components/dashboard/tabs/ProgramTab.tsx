@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Crown,
   Play,
@@ -14,6 +14,7 @@ import {
   ChevronDown,
   ChevronRight,
   Dumbbell,
+  ExternalLink,
   HeartPulse,
   Trophy,
   Activity,
@@ -22,8 +23,8 @@ import {
   Volume2,
   VolumeX,
   Shield,
+  ShieldCheck,
   FastForward,
-  QrCode,
 } from "lucide-react";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { TodayMealTracker } from "@/components/track/TodayMealTracker";
@@ -135,11 +136,12 @@ interface ProgramTabProps {
 }
 
 export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTabProps) {
+  const navigate = useNavigate();
   const {
     db,
+    authUser,
     activeDay,
     progressRatioLabel,
-    setPlanPreviewTier,
     completedWorkoutDays,
     markWorkoutDayCompleted,
     resetWorkoutDays,
@@ -150,7 +152,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [showNutritionSection, setShowNutritionSection] = useState(false);
   const [showCompletedDays, setShowCompletedDays] = useState(false);
-  const [selectedPlanCycle, setSelectedPlanCycle] = useState<"monthly" | "quarterly" | "annual">("monthly");
+  const [selectedPlanCycle, setSelectedPlanCycle] = useState<"monthly" | "quarterly">("quarterly");
 
   const markWorkoutCompleted = (day: number) => {
     markWorkoutDayCompleted(day);
@@ -983,9 +985,9 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
               </p>
             </div>
 
-            {/* Pilihan 3 Paket: Bulanan, 3 Bulan, 1 Tahun */}
+            {/* Pilihan 2 Paket Resmi: Bulanan & 3 Bulan */}
             <div className="space-y-2.5 pt-1">
-              {/* Opsi 1: Paket Bulanan (Utama Sesuai Permintaan) */}
+              {/* Opsi 1: Paket Bulanan */}
               <div
                 onClick={() => setSelectedPlanCycle("monthly")}
                 className={`p-4 rounded-2xl border cursor-pointer transition flex items-center justify-between gap-3 ${
@@ -1036,32 +1038,6 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                   <p className="text-[10px] text-neutral-500">/ 3 bulan</p>
                 </div>
               </div>
-
-              {/* Opsi 3: Paket 1 Tahun */}
-              <div
-                onClick={() => setSelectedPlanCycle("annual")}
-                className={`p-4 rounded-2xl border cursor-pointer transition flex items-center justify-between gap-3 ${
-                  selectedPlanCycle === "annual"
-                    ? "bg-amber-400/10 border-[#F5C24D] ring-1 ring-[#F5C24D]/50"
-                    : "bg-neutral-900 border-neutral-800 hover:border-neutral-700"
-                }`}
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-sm text-white">Paket 1 Tahun</span>
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-[#F5C24D]/20 text-[#F5C24D]">
-                      Diskon 74%
-                    </span>
-                  </div>
-                  <p className="text-xs text-neutral-400">
-                    Setara <strong>Rp 3.442/minggu</strong> (Hemat Rp 511.000)
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-lg font-black text-[#F5C24D]">Rp 179.000</p>
-                  <p className="text-[10px] text-neutral-500">/ tahun</p>
-                </div>
-              </div>
             </div>
 
             {/* Benefit Bulanan / VIP */}
@@ -1087,30 +1063,27 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                 type="button"
                 onClick={() => {
                   setShowPromoModal(false);
+                  if (!authUser) {
+                    toast.info("Silakan masuk atau daftar akun terlebih dahulu sebelum checkout.");
+                    void navigate({ to: "/login" });
+                    return;
+                  }
                   setCheckoutOpen(true);
                 }}
                 className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#F5C24D] to-[#E3A824] hover:brightness-110 active:scale-98 text-[#141416] text-xs font-black tracking-wide shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <QrCode className="w-4 h-4" />
+                <ExternalLink className="w-4 h-4" />
                 <span>
                   {selectedPlanCycle === "monthly"
-                    ? "Bayar Paket Bulanan via QRIS (Rp 29.000)"
-                    : selectedPlanCycle === "quarterly"
-                    ? "Bayar Paket 3 Bulan via QRIS (Rp 59.000)"
-                    : "Bayar Paket 1 Tahun via QRIS (Rp 179.000)"}
+                    ? "Bayar Paket Bulanan via Mayar (Rp 29.000)"
+                    : "Bayar Paket 3 Bulan via Mayar (Rp 59.000)"}
                 </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowPromoModal(false);
-                  setCheckoutOpen(true);
-                }}
-                className="w-full py-2.5 rounded-2xl bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white text-xs font-bold text-center block transition cursor-pointer"
-              >
-                Buka QRIS Pembayaran
-              </button>
+              <p className="flex items-center justify-center gap-1.5 text-[11px] text-neutral-400">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Pembayaran aman dengan Mayar</span>
+              </p>
 
               <div className="text-center pt-1">
                 <Link
@@ -1126,10 +1099,13 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
         </div>
       )}
 
-      {/* QRIS Checkout Modal */}
+      {/* Mayar Checkout Modal */}
       <CheckoutModal
         open={checkoutOpen}
-        billingCycle={selectedPlanCycle === "monthly" ? "monthly" : "quarterly"}
+        billingCycle={selectedPlanCycle}
+        onPaymentVerifiedSuccess={() => {
+          void navigate({ to: "/circle", search: { upgraded: "bestie_plus" } });
+        }}
         onClose={() => setCheckoutOpen(false)}
       />
     </div>

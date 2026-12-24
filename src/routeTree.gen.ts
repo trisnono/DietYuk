@@ -21,6 +21,7 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as TentangRouteImport } from './routes/tentang'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as YukieRouteImport } from './routes/yukie'
+import { Route as ApiMayarWebhookRouteImport } from './routes/api/mayar/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -82,6 +83,11 @@ const YukieRoute = YukieRouteImport.update({
   path: '/yukie',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMayarWebhookRoute = ApiMayarWebhookRouteImport.update({
+  id: '/api/mayar/webhook',
+  path: '/api/mayar/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/tentang': typeof TentangRoute
   '/track': typeof TrackRoute
   '/yukie': typeof YukieRoute
+  '/api/mayar/webhook': typeof ApiMayarWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/tentang': typeof TentangRoute
   '/track': typeof TrackRoute
   '/yukie': typeof YukieRoute
+  '/api/mayar/webhook': typeof ApiMayarWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/tentang': typeof TentangRoute
   '/track': typeof TrackRoute
   '/yukie': typeof YukieRoute
+  '/api/mayar/webhook': typeof ApiMayarWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/tentang'
     | '/track'
     | '/yukie'
+    | '/api/mayar/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/tentang'
     | '/track'
     | '/yukie'
+    | '/api/mayar/webhook'
   id:
     | '__root__'
     | '/'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/tentang'
     | '/track'
     | '/yukie'
+    | '/api/mayar/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -184,6 +196,7 @@ export interface RootRouteChildren {
   TentangRoute: typeof TentangRoute
   TrackRoute: typeof TrackRoute
   YukieRoute: typeof YukieRoute
+  ApiMayarWebhookRoute: typeof ApiMayarWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -272,6 +285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YukieRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mayar/webhook': {
+      id: '/api/mayar/webhook'
+      path: '/api/mayar/webhook'
+      fullPath: '/api/mayar/webhook'
+      preLoaderRoute: typeof ApiMayarWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -288,6 +308,7 @@ const rootRouteChildren: RootRouteChildren = {
   TentangRoute: TentangRoute,
   TrackRoute: TrackRoute,
   YukieRoute: YukieRoute,
+  ApiMayarWebhookRoute: ApiMayarWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

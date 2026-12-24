@@ -18,6 +18,7 @@ describe("App routing", () => {
     "/profile",
     "/legal",
     "/logo",
+    "/api/mayar/webhook",
   ])("matches %s instead of falling back to not found", (path) => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 

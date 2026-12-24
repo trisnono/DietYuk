@@ -100,7 +100,7 @@ export function AppFooter({ isAdmin }: { isAdmin?: boolean }) {
             </li>
             <li>
               <Link to="/bestie" className="hover:text-[#5A8F6E] transition">
-                Metode Pembayaran QRIS (Tanpa Auto-Debit)
+                Pembayaran Aman via Mayar (Tanpa Auto-Debit)
               </Link>
             </li>
             <li>
