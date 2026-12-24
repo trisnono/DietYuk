@@ -7,8 +7,10 @@ import {
   Clock,
   Crown,
   Loader2,
+  MessageCircle,
   ShieldCheck,
   Snowflake,
+  Star,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -21,6 +23,30 @@ import { cn } from "@/lib/utils";
 import { formatIdr, shouldShowRenewalReminder } from "@/services/dietyuk-db";
 import { formatCountdownMmSs, getRemainingSeconds } from "@/services/mayar-helpers";
 import type { BillingCycle } from "@/types/dietyuk";
+
+const WHATSAPP_SUPPORT_URL =
+  "https://wa.me/8516800582?text=Halo%20Admin%20DietYuk%2C%20saya%20ingin%20tanya-tanya%20dulu%20seputar%20DietYuk%20Bestie%2B.";
+
+const TESTIMONIALS = [
+  {
+    name: "Nadia Putri",
+    role: "Member Bestie+ • Jakarta",
+    quote:
+      "Dulu sering lupa catat makan. Sejak ada Yukie AI yang ingetin di WhatsApp, jadi konsisten dan turun 4 kg dalam 6 minggu tanpa stres.",
+  },
+  {
+    name: "Rizky Pratama",
+    role: "Member Bestie+ • Bandung",
+    quote:
+      "Fitur Diet Bareng dan auto-sync Strava bikin olahraga terasa lebih seru karena ada teman seperjuangan yang saling semangatin.",
+  },
+  {
+    name: "Sinta Dewi",
+    role: "Member Bestie+ • Surabaya",
+    quote:
+      "Suka banget sama Streak Freeze dan rekap mingguan ke WA. Kalau lagi ada acara keluarga, streak tetap aman dan tetap termotivasi.",
+  },
+];
 
 const FAQS = [
   {
@@ -107,7 +133,7 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
       } else if (forceRetryModalOnUnpaid && res.status === "error") {
         setPaymentRetryNotice(
           res.message ||
-            "Status pembayaran belum dapat dikonfirmasi (Status: Belum Dibayar). Silakan coba klik pembayaran ulang via Mayar.",
+          "Status pembayaran belum dapat dikonfirmasi (Status: Belum Dibayar). Silakan coba klik pembayaran ulang via Mayar.",
         );
         setCheckoutOpen(true);
         void navigate({ to: "/bestie", replace: true });
@@ -582,6 +608,39 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
         </Button>
       </section>
 
+      {/* Testimoni Member */}
+      <section className="rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-4">
+        <div className="space-y-1">
+          <h2 className="font-display font-bold text-base text-[#1A1A1A]">
+            Kata Member DietYuk Bestie+
+          </h2>
+          <p className="text-xs text-[#8A8A8A]">
+            Cerita nyata dari teman-teman yang sudah konsisten bareng Yukie AI.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {TESTIMONIALS.map((item) => (
+            <div
+              key={item.name}
+              className="rounded-xl border border-[#EDEDED] bg-[#FAFAFA] p-4 flex flex-col justify-between gap-3"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center gap-0.5 text-[#5A8F6E]">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="w-3.5 h-3.5 fill-current" />
+                  ))}
+                </div>
+                <p className="text-xs text-[#4A4A4A] leading-relaxed">"{item.quote}"</p>
+              </div>
+              <div>
+                <p className="text-xs font-bold text-[#1A1A1A]">{item.name}</p>
+                <p className="text-[11px] text-[#8A8A8A]">{item.role}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Simple FAQ */}
       <section className="rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-3">
         <h2 className="font-display font-bold text-base text-[#1A1A1A]">Pertanyaan Umum</h2>
@@ -611,6 +670,32 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
             </div>
           );
         })}
+      </section>
+
+      {/* Hubungi WhatsApp */}
+      <section className="rounded-2xl bg-[#F4F8F5] border border-[#5A8F6E]/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="w-10 h-10 rounded-xl bg-[#5A8F6E] text-white grid place-items-center shrink-0">
+            <MessageCircle className="w-5 h-5" />
+          </span>
+          <div>
+            <h2 className="font-display font-bold text-sm sm:text-base text-[#1A1A1A]">
+              Masih ragu atau mau tanya-tanya dulu?
+            </h2>
+            <p className="text-xs text-[#4A4A4A]">
+              Chat langsung dengan admin kami di WhatsApp sebelum memilih paket.
+            </p>
+          </div>
+        </div>
+        <a
+          href={WHATSAPP_SUPPORT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center gap-2 shrink-0 h-10 px-4 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs transition"
+        >
+          <MessageCircle className="w-4 h-4" />
+          Hubungi WhatsApp
+        </a>
       </section>
 
       <CheckoutModal
