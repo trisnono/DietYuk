@@ -108,10 +108,21 @@ describe("Mayar.id Payment Gateway Helpers", () => {
       }),
     ).toBe("unpaid");
 
-    // Detect settled transaction inside transactions[]
+    // Explicit top-level unpaid status must NOT be overridden by nested transactions
     expect(
       normalizeMayarPaymentStatus({
         rawStatus: "unpaid",
+        transactions: [{ status: "settled", amount: 29000 }],
+        invoiceAmount: 29000,
+        expectedAmountIdr: 29000,
+        expiresAtIso: future,
+        now,
+      }),
+    ).toBe("unpaid");
+
+    // Detect settled transaction inside transactions[] when top-level status is omitted
+    expect(
+      normalizeMayarPaymentStatus({
         transactions: [{ status: "settled", amount: 29000 }],
         invoiceAmount: 29000,
         expectedAmountIdr: 29000,

@@ -552,9 +552,11 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
       : seed.circleMessages;
 
   const latestOrder = ordersRes.data?.[0];
-  const activeOrder: PaymentOrder | null = latestOrder
-    ? hydratePaymentOrderFromRow(latestOrder)
-    : null;
+  const hydratedOrder = latestOrder ? hydratePaymentOrderFromRow(latestOrder) : null;
+  const activeOrder: PaymentOrder | null =
+    hydratedOrder && hydratedOrder.provider === "mayar" && hydratedOrder.status !== "paid"
+      ? hydratedOrder
+      : null;
 
   const streak = streakRes.data;
   const yukie = yukieRes.data;

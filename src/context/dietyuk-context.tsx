@@ -919,16 +919,20 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
           // ignore
         }
       }
-      setDb((prev) => ({
-        ...prev,
-        activeOrder: res.order,
-        user: {
+      setDb((prev) => {
+        const nextUser: UserProfile = {
           ...prev.user,
           planTier: "bestie_plus",
           billingCycle: res.order.planCycle,
           subscriptionExpiresAt: res.subscriptionExpiresAt ?? prev.user.subscriptionExpiresAt,
-        },
-      }));
+        };
+        void syncProfileToSupabase(nextUser);
+        return {
+          ...prev,
+          activeOrder: res.order,
+          user: nextUser,
+        };
+      });
     } else if (res.order) {
       setDb((prev) => ({
         ...prev,

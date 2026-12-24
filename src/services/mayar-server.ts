@@ -325,7 +325,7 @@ async function markOrderPaidInDatabase(
     .eq("id", order.id)
     .eq("user_id", userId);
 
-  const { error: profErr } = await dbClient
+  const { data: updatedProfileRows, error: profErr } = await dbClient
     .from("profiles")
     .update({
       plan_tier: "bestie_plus",
@@ -333,10 +333,26 @@ async function markOrderPaidInDatabase(
       subscription_expires_at: subscriptionExpiresAt,
       updated_at: nowIso,
     })
-    .eq("id", userId);
+    .eq("id", userId)
+    .select("id");
 
   if (profErr) {
     throw new Error(`Pembayaran terverifikasi namun gagal memperbarui profil: ${profErr.message}`);
+  }
+
+  if (!updatedProfileRows || updatedProfileRows.length === 0) {
+    const { error: upsertErr } = await dbClient.from("profiles").upsert({
+      id: userId,
+      plan_tier: "bestie_plus",
+      billing_cycle: order.planCycle,
+      subscription_expires_at: subscriptionExpiresAt,
+      updated_at: nowIso,
+    });
+    if (upsertErr) {
+      throw new Error(
+        `Pembayaran terverifikasi namun gagal menyimpan profil VIP: ${upsertErr.message}`,
+      );
+    }
   }
 
   try {
@@ -714,6 +730,15 @@ export const verifyMayarOrderServer = createServerFn({ method: "POST" })
 
     const order = hydratePaymentOrderFromRow(rawRow as PaymentOrderRowInput);
 
+    if (!order.mayarInvoiceId) {
+      return {
+        ok: true as const,
+        status: order.status === "expired" ? ("expired" as const) : ("unpaid" as const),
+        order,
+        paymentUrl: order.paymentUrl,
+      };
+    }
+
     if (order.status === "paid") {
       const { data: prof } = await dbClient
         .from("profiles")
@@ -742,15 +767,6 @@ export const verifyMayarOrderServer = createServerFn({ method: "POST" })
         order,
         subscriptionExpiresAt:
           (prof?.["subscription_expires_at"] as string | null | undefined) ?? null,
-      };
-    }
-
-    if (!order.mayarInvoiceId) {
-      return {
-        ok: true as const,
-        status: order.status === "expired" ? ("expired" as const) : ("unpaid" as const),
-        order,
-        paymentUrl: order.paymentUrl,
       };
     }
 

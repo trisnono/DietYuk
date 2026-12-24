@@ -189,9 +189,20 @@ function isExpiredOrClosedStatusValue(val: unknown): boolean {
 
 export function normalizeMayarPaymentStatus(input: MayarStatusCheckInput): NormalizedMayarStatus {
   const now = input.now ?? new Date();
-  const hasPaidTransaction = Array.isArray(input.transactions)
-    ? input.transactions.some((tx) => isPaidStatusValue(tx?.status))
-    : false;
+
+  if (isExpiredOrClosedStatusValue(input.rawStatus)) {
+    return "expired";
+  }
+
+  const rawLower = typeof input.rawStatus === "string" ? input.rawStatus.trim().toLowerCase() : "";
+  const explicitlyUnpaid =
+    rawLower === "unpaid" || rawLower === "pending" || input.rawStatus === false;
+
+  const hasPaidTransaction =
+    !explicitlyUnpaid && Array.isArray(input.transactions)
+      ? input.transactions.some((tx) => isPaidStatusValue(tx?.status))
+      : false;
+
   const paidFlag = isPaidStatusValue(input.rawStatus) || hasPaidTransaction;
 
   if (paidFlag) {
@@ -200,10 +211,6 @@ export function normalizeMayarPaymentStatus(input: MayarStatusCheckInput): Norma
       return "unpaid";
     }
     return "paid";
-  }
-
-  if (isExpiredOrClosedStatusValue(input.rawStatus)) {
-    return "expired";
   }
 
   if (input.expiresAtIso) {

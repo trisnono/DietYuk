@@ -42,7 +42,8 @@ export function CheckoutModal({
   const [statusNotice, setStatusNotice] = useState<string | null>(initialFailureNotice);
 
   const planSpec = MAYAR_PLAN_SPECS[billingCycle];
-  const order = db.activeOrder;
+  const order = db.activeOrder?.provider === "mayar" ? db.activeOrder : null;
+  const [verifiedInSession, setVerifiedInSession] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -50,6 +51,7 @@ export function CheckoutModal({
     setCustomerMobile(db.user.whatsappNumber || "");
     setErrorMessage(null);
     setStatusNotice(initialFailureNotice);
+    setVerifiedInSession(false);
   }, [open, initialFailureNotice, db.user.fullName, db.user.name, db.user.whatsappNumber]);
 
   const handleVerifyStatus = useCallback(
@@ -69,6 +71,7 @@ export function CheckoutModal({
       }
 
       if (res.status === "paid") {
+        setVerifiedInSession(true);
         toast.success("Pembayaran Mayar terverifikasi! Selamat datang di DietYuk Bestie+ VIP!");
         onClose();
         onPaymentVerifiedSuccess?.();
@@ -149,6 +152,7 @@ export function CheckoutModal({
     }
 
     if (res.alreadyPaid) {
+      setVerifiedInSession(true);
       toast.success("Pembayaran kamu sudah terverifikasi! Mengarahkan ke benefit Bestie+...");
       onClose();
       onPaymentVerifiedSuccess?.();
@@ -206,8 +210,8 @@ export function CheckoutModal({
         </div>
 
         <div className="p-5 space-y-4">
-          {/* Status: Paid */}
-          {order?.status === "paid" ? (
+          {/* Status: Paid (only when verified in current Mayar checkout session) */}
+          {verifiedInSession && order?.status === "paid" ? (
             <div className="space-y-4 text-center py-2">
               <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 grid place-items-center">
                 <CheckCircle2 className="w-8 h-8" />
