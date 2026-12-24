@@ -254,27 +254,51 @@ export function CheckoutModal({
       return;
     }
 
+    // Open blank tab synchronously on user click so browser popup blocker never blocks it after await
+    const preOpenedTab = window.open("", "_blank");
+
     setSubmitting(true);
     setErrorMessage(null);
     setStatusNotice(null);
+
+    let effectiveVoucherCode = appliedVoucher?.code;
+    const typedVoucher = voucherInput.trim().toUpperCase();
+    if (typedVoucher && typedVoucher !== effectiveVoucherCode) {
+      const vRes = await validateVoucher(typedVoucher, billingCycle);
+      if (!vRes.ok) {
+        preOpenedTab?.close();
+        setSubmitting(false);
+        setAppliedVoucher(null);
+        setVoucherError(vRes.message);
+        return;
+      }
+      effectiveVoucherCode = vRes.code;
+      setAppliedVoucher({
+        code: vRes.code,
+        finalPriceIdr: vRes.finalPriceIdr,
+        message: vRes.message,
+      });
+    }
 
     const cleanName = customerName.trim();
     const cleanMobile = customerMobile.trim();
     const res = await createMayarCheckout(billingCycle, {
       ...(cleanName ? { customerName: cleanName } : {}),
       ...(cleanMobile ? { customerMobile: cleanMobile } : {}),
-      ...(appliedVoucher?.code ? { voucherCode: appliedVoucher.code } : {}),
+      ...(effectiveVoucherCode ? { voucherCode: effectiveVoucherCode } : {}),
       forceNew,
     });
 
     setSubmitting(false);
 
     if (!res.ok) {
+      preOpenedTab?.close();
       setErrorMessage(res.message || "Gagal membuat halaman pembayaran Mayar.");
       return;
     }
 
     if (res.alreadyPaid) {
+      preOpenedTab?.close();
       setVerifiedInSession(true);
       toast.success("Pembayaran kamu sudah terverifikasi! Mengarahkan ke benefit Bestie+...");
       onClose();
@@ -283,8 +307,8 @@ export function CheckoutModal({
     }
 
     if (res.paymentUrl) {
-      const popup = window.open(res.paymentUrl, "_blank", "noopener,noreferrer");
-      if (popup) {
+      if (preOpenedTab && !preOpenedTab.closed) {
+        preOpenedTab.location.href = res.paymentUrl;
         setWaitingInNewTab(true);
         setStatusNotice(
           "Halaman pembayaran Mayar telah dibuka di tab baru. Selesaikan pembayaran di tab tersebut—halaman ini akan otomatis memvalidasi dan mengarahkan ke benefit.",
@@ -293,6 +317,7 @@ export function CheckoutModal({
         window.location.assign(res.paymentUrl);
       }
     } else {
+      preOpenedTab?.close();
       setErrorMessage("Link pembayaran Mayar tidak tersedia. Silakan coba lagi.");
     }
   };

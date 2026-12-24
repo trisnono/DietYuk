@@ -94,14 +94,11 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
         return;
       }
 
-      if (res.ok && (res.status === "unpaid" || res.status === "expired")) {
-        if (forceRetryModalOnUnpaid && res.order?.planCycle) {
-          setBillingCycle(res.order.planCycle);
-        }
+      if (res.ok && res.status === "expired") {
+        setPaymentRetryNotice(null);
+      } else if (res.ok && res.status === "unpaid") {
         const msg =
-          res.status === "expired"
-            ? "Batas waktu pembayaran 15 menit sudah habis, sehingga transaksi otomatis dibatalkan (Status: Belum Dibayar). Klik Bayar Ulang untuk membuat link pembayaran baru."
-            : "Transaksi gagal atau belum diselesaikan (Status: Belum Dibayar). Selesaikan dalam batas waktu 15 menit sebelum dibatalkan otomatis.";
+          "Transaksi gagal atau belum diselesaikan (Status: Belum Dibayar). Selesaikan dalam batas waktu 15 menit sebelum dibatalkan otomatis.";
         setPaymentRetryNotice(msg);
         if (forceRetryModalOnUnpaid) {
           setCheckoutOpen(true);
@@ -175,9 +172,7 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
       setSecondsLeft(rem);
       if (rem <= 0) {
         expireActiveOrder();
-        setPaymentRetryNotice(
-          "Batas waktu pembayaran 15 menit telah habis, sehingga pembayaran otomatis dibatalkan.",
-        );
+        setPaymentRetryNotice(null);
       }
     };
 
@@ -240,11 +235,13 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
     db.streak.freezeAvailablePerWeek - db.streak.freezeUsedThisWeek,
   );
   const renewalAlert = shouldShowRenewalReminder(db.user);
-  const hasUnpaidRetryOrder =
+  const hasActiveWaitingOrder = Boolean(
     authUser &&
     db.activeOrder &&
-    (db.activeOrder.status === "pending" || db.activeOrder.status === "expired") &&
-    db.activeOrder.provider === "mayar";
+    (db.activeOrder.status === "pending" || db.activeOrder.status === "unpaid") &&
+    db.activeOrder.provider === "mayar" &&
+    secondsLeft > 0,
+  );
 
   const handleUseFreeze = () => {
     if (!isBestiePlus) {
@@ -276,8 +273,8 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
         </section>
       )}
 
-      {/* Retry Payment Banner when failed / unpaid / auto-cancelled */}
-      {!validatingPayment && (paymentRetryNotice || hasUnpaidRetryOrder) && (
+      {/* Retry Payment Banner: only shown while 15-minute payment waiting window is active */}
+      {!validatingPayment && hasActiveWaitingOrder && (
         <section className="rounded-2xl bg-amber-50 border border-amber-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
