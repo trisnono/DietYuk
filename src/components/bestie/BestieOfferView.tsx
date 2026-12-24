@@ -308,7 +308,12 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
           <div className="flex flex-col items-stretch sm:items-end gap-1.5 shrink-0">
             <Button
               type="button"
-              onClick={handleOpenCheckout}
+              onClick={() => {
+                if (db.activeOrder?.planCycle) {
+                  setBillingCycle(db.activeOrder.planCycle);
+                }
+                handleOpenCheckout();
+              }}
               className="h-10 px-4 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs"
             >
               Bayar Ulang via Mayar
