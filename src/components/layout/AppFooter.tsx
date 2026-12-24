@@ -108,11 +108,6 @@ export function AppFooter({ isAdmin }: { isAdmin?: boolean }) {
                 Kebijakan Privasi &amp; Syarat Ketentuan
               </Link>
             </li>
-            <li>
-              <Link to="/logo" className="hover:text-[#5A8F6E] transition">
-                Download Aset Logo (.PNG &amp; .ICO)
-              </Link>
-            </li>
             {isAdmin && (
               <li>
                 <Link

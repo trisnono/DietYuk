@@ -15,7 +15,6 @@ import { Route as BestieRouteImport } from './routes/bestie'
 import { Route as CircleRouteImport } from './routes/circle'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as LogoRouteImport } from './routes/logo'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as TentangRouteImport } from './routes/tentang'
@@ -51,11 +50,6 @@ const LegalRoute = LegalRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LogoRoute = LogoRouteImport.update({
-  id: '/logo',
-  path: '/logo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -96,7 +90,6 @@ export interface FileRoutesByFullPath {
   '/circle': typeof CircleRoute
   '/legal': typeof LegalRoute
   '/login': typeof LoginRoute
-  '/logo': typeof LogoRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/tentang': typeof TentangRoute
@@ -111,7 +104,6 @@ export interface FileRoutesByTo {
   '/circle': typeof CircleRoute
   '/legal': typeof LegalRoute
   '/login': typeof LoginRoute
-  '/logo': typeof LogoRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/tentang': typeof TentangRoute
@@ -127,7 +119,6 @@ export interface FileRoutesById {
   '/circle': typeof CircleRoute
   '/legal': typeof LegalRoute
   '/login': typeof LoginRoute
-  '/logo': typeof LogoRoute
   '/onboarding': typeof OnboardingRoute
   '/profile': typeof ProfileRoute
   '/tentang': typeof TentangRoute
@@ -144,7 +135,6 @@ export interface FileRouteTypes {
     | '/circle'
     | '/legal'
     | '/login'
-    | '/logo'
     | '/onboarding'
     | '/profile'
     | '/tentang'
@@ -159,7 +149,6 @@ export interface FileRouteTypes {
     | '/circle'
     | '/legal'
     | '/login'
-    | '/logo'
     | '/onboarding'
     | '/profile'
     | '/tentang'
@@ -174,7 +163,6 @@ export interface FileRouteTypes {
     | '/circle'
     | '/legal'
     | '/login'
-    | '/logo'
     | '/onboarding'
     | '/profile'
     | '/tentang'
@@ -190,7 +178,6 @@ export interface RootRouteChildren {
   CircleRoute: typeof CircleRoute
   LegalRoute: typeof LegalRoute
   LoginRoute: typeof LoginRoute
-  LogoRoute: typeof LogoRoute
   OnboardingRoute: typeof OnboardingRoute
   ProfileRoute: typeof ProfileRoute
   TentangRoute: typeof TentangRoute
@@ -241,13 +228,6 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/logo': {
-      id: '/logo'
-      path: '/logo'
-      fullPath: '/logo'
-      preLoaderRoute: typeof LogoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -302,7 +282,6 @@ const rootRouteChildren: RootRouteChildren = {
   CircleRoute: CircleRoute,
   LegalRoute: LegalRoute,
   LoginRoute: LoginRoute,
-  LogoRoute: LogoRoute,
   OnboardingRoute: OnboardingRoute,
   ProfileRoute: ProfileRoute,
   TentangRoute: TentangRoute,
