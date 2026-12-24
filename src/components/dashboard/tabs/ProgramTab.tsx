@@ -277,7 +277,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-300">
       {/* Top Header: PROGRAM DIET OLAHRAGA + PRO Badge */}
-      <div className="flex flex-col gap-3 px-1">
+      <div className="flex flex-col gap-3 rounded-2xl bg-[#5A8F6E]/5 border border-[#5A8F6E]/20 p-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold mb-1">
             <Flame className="w-3.5 h-3.5 fill-current" />
