@@ -269,7 +269,7 @@ export function AppShell({
                     <span>Admin Panel</span>
                   </Link>
                 )}
-                {!pathname.startsWith("/track") && (
+                {pathname.startsWith("/track") && (
                   <Link
                     to="/track"
                     className="px-4 py-2 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-semibold transition inline-flex items-center gap-1.5"
