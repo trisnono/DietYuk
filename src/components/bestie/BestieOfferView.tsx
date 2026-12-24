@@ -25,7 +25,7 @@ import { formatCountdownMmSs, getRemainingSeconds } from "@/services/mayar-helpe
 import type { BillingCycle } from "@/types/dietyuk";
 
 const WHATSAPP_SUPPORT_URL =
-  "https://wa.me/8516800582?text=Halo%20Admin%20DietYuk%2C%20saya%20ingin%20tanya-tanya%20dulu%20seputar%20DietYuk%20Bestie%2B.";
+  "https://wa.me/6285216800582?text=Halo%20Admin%20DietYuk%2C%20saya%20ingin%20tanya-tanya%20dulu%20seputar%20DietYuk%20Bestie%2B.";
 
 const TESTIMONIALS = [
   {
