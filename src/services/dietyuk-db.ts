@@ -1,4 +1,5 @@
 import { createInitialDietYukState } from "@/config/dietyuk-constants";
+import { estimateIndonesianFoodCalories } from "@/services/food-calories";
 import type {
   ActivityLevel,
   BillingCycle,
@@ -45,20 +46,48 @@ export function getNextIncompleteSlot(day: DailyProgress): MissionSlot {
   return slots.find((slot) => !day.missions[slot].completed) ?? "malam";
 }
 
+export function getJakartaDateString(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+export function addDaysToDateString(dateStr: string, days: number): string {
+  const [y, m, d] = dateStr.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return getJakartaDateString();
+  const utc = new Date(Date.UTC(y, m - 1, d + days));
+  return utc.toISOString().slice(0, 10);
+}
+
+export function getDayDateString(
+  db: Pick<DietYukDatabase, "days">,
+  dayNumber: number,
+  fallbackDate?: string,
+): string {
+  const startDate = db.days[0]?.date ?? fallbackDate ?? getJakartaDateString();
+  return addDaysToDateString(startDate, dayNumber - 1);
+}
+
 export function getDayTotalCalories(day: DailyProgress): number {
   const slots: MissionSlot[] = ["pagi", "siang", "malam"];
   return slots.reduce((sum, slot) => {
     const mission = day.missions[slot];
     if (!mission.completed) return sum;
-    return sum + (typeof mission.calories === "number" && mission.calories > 0 ? mission.calories : 0);
+    if (typeof mission.calories === "number" && mission.calories >= 0) {
+      return sum + mission.calories;
+    }
+    if (mission.caption?.startsWith("[Strava Sync]")) {
+      return sum;
+    }
+    return sum + estimateIndonesianFoodCalories(mission.caption ?? "", slot).calories;
   }, 0);
 }
 
 function createLockedDay(dayNumber: number, baseDateIso: string): DailyProgress {
-  const baseDate = new Date(baseDateIso);
-  const nextDate = Number.isNaN(baseDate.getTime()) ? new Date() : new Date(baseDate.getTime());
-  nextDate.setDate(nextDate.getDate() + 1);
-  const dateStr = nextDate.toISOString().slice(0, 10);
+  const dateStr = addDaysToDateString(baseDateIso, 1);
 
   return {
     dayNumber,
@@ -109,10 +138,34 @@ export function applyMissionPhoto(
   db: DietYukDatabase,
   input: SubmitMissionPhotoInput,
 ): SubmitMissionPhotoResult {
-  const timestamp = input.nowIso ?? new Date().toISOString();
+  const now = input.nowIso ? new Date(input.nowIso) : new Date();
+  const timestamp = input.nowIso ?? now.toISOString();
+  const todayJakarta = getJakartaDateString(now);
+  const yesterdayJakarta = addDaysToDateString(todayJakarta, -1);
+
+  const targetDay = db.days.find((d) => d.dayNumber === input.dayNumber);
+  const targetDayDate = targetDay
+    ? getDayDateString(db, targetDay.dayNumber, todayJakarta)
+    : todayJakarta;
+
+  if (
+    !targetDay ||
+    targetDay.status === "locked" ||
+    targetDay.status === "completed" ||
+    targetDayDate > todayJakarta
+  ) {
+    return {
+      nextDb: db,
+      justCompletedDay: false,
+      unlockedDayNumber: null,
+      newStreak: db.streak.currentStreak,
+    };
+  }
+
   let justCompletedDay = false;
   let unlockedDayNumber: number | null = null;
   let nextStreakValue = db.streak.currentStreak;
+  let nextLastStreakDate = db.streak.lastStreakDate;
 
   const updatedDays = db.days.map((day) => {
     if (day.dayNumber !== input.dayNumber) return day;
@@ -124,7 +177,7 @@ export function applyMissionPhoto(
       caption: input.caption.trim() || "Jepretan sehat hari ini",
       photoEmoji: input.photoEmoji || "📸",
       ...(input.photoUrl ? { photoUrl: input.photoUrl } : {}),
-      ...(typeof input.calories === "number" && input.calories > 0
+      ...(typeof input.calories === "number" && input.calories >= 0
         ? { calories: Math.round(input.calories) }
         : {}),
       uploadedAt: timestamp,
@@ -147,6 +200,7 @@ export function applyMissionPhoto(
 
     return {
       ...day,
+      date: todayJakarta,
       status: completedAfter === 3 ? ("completed" as const) : day.status,
       ...(input.moodTag ? { moodTag: input.moodTag } : {}),
       missions: nextMissions,
@@ -156,36 +210,10 @@ export function applyMissionPhoto(
   let finalDays = updatedDays;
 
   if (justCompletedDay) {
-    nextStreakValue = db.streak.currentStreak + 1;
-    const nextDayNum = input.dayNumber + 1;
-    const hasNextDay = updatedDays.some((d) => d.dayNumber === nextDayNum);
-
-    if (hasNextDay) {
-      finalDays = updatedDays.map((day) => {
-        if (day.dayNumber === nextDayNum && day.status === "locked") {
-          unlockedDayNumber = nextDayNum;
-          return {
-            ...day,
-            status: "active" as const,
-            unlockedAt: timestamp,
-            missions: {
-              pagi: {
-                ...day.missions.pagi,
-                subtitle: "Roti, bubur, atau nasi uduk porsi wajar — sah!",
-              },
-              siang: {
-                ...day.missions.siang,
-                subtitle: "Makan siang seimbang atau bukti gerak (jalan/tangga)",
-              },
-              malam: {
-                ...day.missions.malam,
-                subtitle: "Makan malam ringan + 1 tag mood hari ini",
-              },
-            },
-          };
-        }
-        return day;
-      });
+    if (targetDayDate === todayJakarta && db.streak.lastStreakDate !== todayJakarta) {
+      nextStreakValue =
+        db.streak.lastStreakDate === yesterdayJakarta ? db.streak.currentStreak + 1 : 1;
+      nextLastStreakDate = todayJakarta;
     }
 
     const maxDay = finalDays[finalDays.length - 1];
@@ -201,6 +229,7 @@ export function applyMissionPhoto(
       ...db.streak,
       currentStreak: nextStreakValue,
       longestStreak: Math.max(db.streak.longestStreak, nextStreakValue),
+      ...(nextLastStreakDate ? { lastStreakDate: nextLastStreakDate } : {}),
     },
   };
 

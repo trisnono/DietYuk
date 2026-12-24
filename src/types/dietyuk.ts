@@ -83,6 +83,7 @@ export interface DailyProgress {
 export interface StreakState {
   currentStreak: number;
   longestStreak: number;
+  lastStreakDate?: string; // YYYY-MM-DD in Asia/Jakarta
   freezeAvailablePerWeek: number;
   freezeUsedThisWeek: number;
   weeklyCollageReady: boolean;
@@ -108,20 +109,31 @@ export interface YukiePersonaMeta {
   sampleMessages: Record<"0/3" | "1/3" | "2/3", string[]>;
 }
 
+export interface DietBarengParticipant {
+  id: string;
+  name: string;
+  avatarEmoji?: string;
+  joinedAt?: string;
+}
+
 export interface DietBarengSession {
   id: string;
   category: "lari" | "gym" | "virtual";
+  eventType?: "lari" | "gym" | "cfd" | "virtual";
   title: string;
   subtitle: string;
   location: string;
   mapsQuery?: string;
+  mapsUrl?: string;
   scheduleLabel: string;
   paceOrLevel: string;
   participantCount: number;
   maxParticipants: number;
   isJoined: boolean;
+  isClosed?: boolean;
   hostName: string;
   hostCity: string;
+  participants?: DietBarengParticipant[];
 }
 
 export interface CircleChatMessage {
@@ -130,6 +142,7 @@ export interface CircleChatMessage {
   senderEmoji: string;
   senderRole: "member" | "admin" | "me";
   streakBadge?: number;
+  isPinned?: boolean;
   text: string;
   photoEmoji?: string;
   photoCaption?: string;

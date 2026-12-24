@@ -34,6 +34,8 @@ import {
 import {
   adminDeleteChallengeInSupabase,
   adminDeleteMessageInSupabase,
+  adminTogglePinMessageInSupabase,
+  adminUpdateChallengeInSupabase,
   bootstrapNewSupabaseUser,
   createChallengeInSupabase,
   deleteAccountInSupabase,
@@ -101,10 +103,14 @@ export interface OnboardingPayload {
 
 interface CreateSessionPayload {
   category: DietBarengSession["category"];
+  eventType?: DietBarengSession["eventType"];
   title: string;
+  subtitle?: string;
   location: string;
+  mapsUrl?: string;
   scheduleLabel: string;
   paceOrLevel: string;
+  maxParticipants?: number;
 }
 
 export interface CreateMayarCheckoutResult {
@@ -175,8 +181,10 @@ interface DietYukContextValue {
   verifyMayarOrder: (orderId?: string) => Promise<VerifyMayarOrderResult>;
   expireActiveOrder: () => void;
   clearActiveOrder: () => void;
-  adminBroadcastMessage: (text: string) => void;
+  adminBroadcastMessage: (text: string, isPinned?: boolean) => void;
+  adminTogglePinMessage: (messageId: string) => void;
   adminDeleteCircleMessage: (messageId: string) => void;
+  adminUpdateChallenge: (sessionId: string, patch: Partial<DietBarengSession>) => void;
   adminDeleteChallenge: (challengeId: string) => void;
   simulateRenewalH2: () => void;
   connectStravaAccount: () => void;
@@ -655,38 +663,69 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
   const toggleJoinSession = useCallback((sessionId: string) => {
     setDb((prev) => {
       let toggledJoined = false;
+      let changed = false;
       const sessions = prev.sessions.map((ses) => {
         if (ses.id !== sessionId) return ses;
+        if (!ses.isJoined && (ses.isClosed || ses.participantCount >= ses.maxParticipants)) {
+          return ses;
+        }
+        changed = true;
         toggledJoined = !ses.isJoined;
+        const existingParticipants = ses.participants ?? [];
+        const nextParticipants = toggledJoined
+          ? [
+              ...existingParticipants.filter((p) => p.id !== prev.user.id),
+              {
+                id: prev.user.id,
+                name: prev.user.name,
+                avatarEmoji: prev.user.avatarEmoji,
+                joinedAt: new Date().toISOString(),
+              },
+            ]
+          : existingParticipants.filter((p) => p.id !== prev.user.id);
+
         return {
           ...ses,
           isJoined: toggledJoined,
           participantCount: Math.max(0, ses.participantCount + (toggledJoined ? 1 : -1)),
+          participants: nextParticipants,
         };
       });
-      void syncChallengeToggleToSupabase(sessionId, toggledJoined, prev.streak.currentStreak);
+      if (changed) {
+        void syncChallengeToggleToSupabase(sessionId, toggledJoined, prev.streak.currentStreak);
+      }
       return { ...prev, sessions };
     });
   }, []);
 
   const createDietBarengSession = useCallback((payload: CreateSessionPayload) => {
     setDb((prev) => {
+      const eventType = payload.eventType ?? payload.category;
+      const effectiveCategory: DietBarengSession["category"] =
+        eventType === "cfd" ? "lari" : payload.category;
+      const paceBase = payload.paceOrLevel.trim() || (eventType === "cfd" ? "CFD • Pace Santai" : "Pemula Friendly");
       const newSession: DietBarengSession = {
         id: `ses_${Date.now()}`,
-        category: payload.category,
+        category: effectiveCategory,
+        eventType,
         title: payload.title.trim(),
-        subtitle: `${payload.paceOrLevel.trim() || "Pace Santai"} • Bareng Member ${prev.user.city}`,
+        subtitle:
+          payload.subtitle?.trim() ||
+          `${paceBase} • Bareng Member ${prev.user.city}`,
         location: payload.location.trim() || `Sekitar ${prev.user.city}`,
-        ...(payload.category !== "virtual"
+        ...(payload.mapsUrl?.trim() ? { mapsUrl: payload.mapsUrl.trim() } : {}),
+        ...(effectiveCategory !== "virtual"
           ? { mapsQuery: payload.location.trim() || payload.title.trim() }
           : {}),
         scheduleLabel: payload.scheduleLabel.trim() || "Minggu, 06.30 WIB",
-        paceOrLevel: payload.paceOrLevel.trim() || "Pemula Friendly",
-        participantCount: 1,
-        maxParticipants: 20,
-        isJoined: true,
-        hostName: prev.user.name,
+        paceOrLevel: paceBase,
+        participantCount: 0,
+        maxParticipants: payload.maxParticipants && payload.maxParticipants > 0 ? payload.maxParticipants : 20,
+        isJoined: false,
+        isClosed: false,
+        hostName: prev.user.role === "admin" ? "Admin Yukie" : prev.user.name,
         hostCity: prev.user.city,
+        participants: [],
       };
       void createChallengeInSupabase(newSession);
       return { ...prev, sessions: [newSession, ...prev.sessions] };
@@ -979,7 +1018,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const adminBroadcastMessage = useCallback((text: string) => {
+  const adminBroadcastMessage = useCallback((text: string, isPinned = true) => {
     const trimmed = text.trim();
     if (!trimmed) return;
     setDb((prev) => {
@@ -991,11 +1030,27 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
         senderName: "Admin Yukie 🛡️",
         senderEmoji: "🛡️",
         senderRole: "admin",
+        isPinned,
         text: trimmed,
         timestamp: `${hh}.${mm}`,
       };
       void sendCircleMessageToSupabase(msg);
       return { ...prev, circleMessages: [...prev.circleMessages, msg] };
+    });
+  }, []);
+
+  const adminTogglePinMessage = useCallback((messageId: string) => {
+    setDb((prev) => {
+      let target: CircleChatMessage | undefined;
+      const circleMessages = prev.circleMessages.map((m) => {
+        if (m.id !== messageId) return m;
+        target = { ...m, isPinned: !m.isPinned };
+        return target;
+      });
+      if (target) {
+        void adminTogglePinMessageInSupabase(target.id, target.text, Boolean(target.isPinned));
+      }
+      return { ...prev, circleMessages };
     });
   }, []);
 
@@ -1006,6 +1061,24 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     }));
     void adminDeleteMessageInSupabase(messageId);
   }, []);
+
+  const adminUpdateChallenge = useCallback(
+    (sessionId: string, patch: Partial<DietBarengSession>) => {
+      setDb((prev) => {
+        let updatedTarget: DietBarengSession | undefined;
+        const sessions = prev.sessions.map((s) => {
+          if (s.id !== sessionId) return s;
+          updatedTarget = { ...s, ...patch };
+          return updatedTarget;
+        });
+        if (updatedTarget) {
+          void adminUpdateChallengeInSupabase(updatedTarget);
+        }
+        return { ...prev, sessions };
+      });
+    },
+    [],
+  );
 
   const adminDeleteChallenge = useCallback((challengeId: string) => {
     setDb((prev) => ({
@@ -1322,7 +1395,9 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       expireActiveOrder,
       clearActiveOrder,
       adminBroadcastMessage,
+      adminTogglePinMessage,
       adminDeleteCircleMessage,
+      adminUpdateChallenge,
       adminDeleteChallenge,
       simulateRenewalH2,
       connectStravaAccount,
@@ -1376,7 +1451,9 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       expireActiveOrder,
       clearActiveOrder,
       adminBroadcastMessage,
+      adminTogglePinMessage,
       adminDeleteCircleMessage,
+      adminUpdateChallenge,
       adminDeleteChallenge,
       simulateRenewalH2,
       connectStravaAccount,

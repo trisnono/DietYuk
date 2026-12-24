@@ -51,6 +51,7 @@ describe("DietYuk business rules & Supabase client", () => {
 
   it("auto-unlocks Day 3 and increments streak when 3/3 photo is uploaded", () => {
     const db = createInitialDietYukState({ onboardingCompleted: true });
+    db.streak.lastStreakDate = "2026-11-27";
 
     const res = applyMissionPhoto(db, {
       dayNumber: 2,
@@ -58,10 +59,11 @@ describe("DietYuk business rules & Supabase client", () => {
       caption: "Sup ayam hangat + buah",
       photoEmoji: "🍲",
       moodTag: "happy",
+      nowIso: "2026-11-28T10:00:00+07:00",
     });
 
     expect(res.justCompletedDay).toBe(true);
-    expect(res.unlockedDayNumber).toBe(3);
+    expect(res.unlockedDayNumber).toBeNull();
     expect(res.newStreak).toBe(7);
     expect(res.nextDb.streak.longestStreak).toBe(7);
 
@@ -70,16 +72,18 @@ describe("DietYuk business rules & Supabase client", () => {
     expect(day2?.status).toBe("completed");
     expect(day2?.moodTag).toBe("happy");
     expect(getProgressRatioLabel(day2!)).toBe("3/3");
-    expect(day3?.status).toBe("active");
+    expect(day3?.status).toBe("locked");
   });
 
   it("does not double-increment streak when updating an already completed day", () => {
     const db = createInitialDietYukState({ onboardingCompleted: true });
+    db.streak.lastStreakDate = "2026-11-27";
     const first = applyMissionPhoto(db, {
       dayNumber: 2,
       slot: "malam",
       caption: "Makan malam ringan",
       photoEmoji: "🥗",
+      nowIso: "2026-11-28T19:00:00+07:00",
     });
 
     const second = applyMissionPhoto(first.nextDb, {
@@ -87,10 +91,52 @@ describe("DietYuk business rules & Supabase client", () => {
       slot: "malam",
       caption: "Update foto makan malam",
       photoEmoji: "🍲",
+      nowIso: "2026-11-28T20:00:00+07:00",
     });
 
     expect(second.justCompletedDay).toBe(false);
     expect(second.newStreak).toBe(7);
+  });
+
+  it("blocks future days, does not increment streak on past days or same lastStreakDate, and resets to 1 if yesterday was missed", () => {
+    const db = createInitialDietYukState({ onboardingCompleted: true });
+    // Day 3 is 2026-11-29 (future relative to 2026-11-28)
+    const futureRes = applyMissionPhoto(db, {
+      dayNumber: 3,
+      slot: "pagi",
+      caption: "Future meal",
+      photoEmoji: "🍳",
+      nowIso: "2026-11-28T10:00:00+07:00",
+    });
+    expect(futureRes.justCompletedDay).toBe(false);
+    expect(futureRes.nextDb.days.find((d) => d.dayNumber === 3)?.missions.pagi.completed).toBe(false);
+
+    // Same lastStreakDate -> streak does NOT increment
+    const sameDateDb = createInitialDietYukState({ onboardingCompleted: true });
+    sameDateDb.streak.lastStreakDate = "2026-11-28";
+    const sameDateRes = applyMissionPhoto(sameDateDb, {
+      dayNumber: 2,
+      slot: "malam",
+      caption: "Malam",
+      photoEmoji: "🍲",
+      nowIso: "2026-11-28T19:00:00+07:00",
+    });
+    expect(sameDateRes.justCompletedDay).toBe(true);
+    expect(sameDateRes.newStreak).toBe(6);
+
+    // Missed yesterday -> streak resets to 1
+    const missedDb = createInitialDietYukState({ onboardingCompleted: true });
+    missedDb.streak.lastStreakDate = "2026-11-25";
+    const missedRes = applyMissionPhoto(missedDb, {
+      dayNumber: 2,
+      slot: "malam",
+      caption: "Malam",
+      photoEmoji: "🍲",
+      nowIso: "2026-11-28T19:00:00+07:00",
+    });
+    expect(missedRes.justCompletedDay).toBe(true);
+    expect(missedRes.newStreak).toBe(1);
+    expect(missedRes.nextDb.streak.lastStreakDate).toBe("2026-11-28");
   });
 
   it("enforces Quiet Hours between 22:00 and 06:30", () => {
@@ -176,18 +222,25 @@ describe("DietYuk business rules & Supabase client", () => {
       ),
     };
 
-    const res = syncStravaWorkout(vipDb, {
-      title: "Evening Run",
-      type: "Run",
-      distanceKm: 4.5,
-      durationMinutes: 30,
-      paceLabel: "6:40 /km",
-      steps: 5800,
-    });
+    const res = syncStravaWorkout(
+      {
+        ...vipDb,
+        streak: { ...vipDb.streak, lastStreakDate: "2026-11-27" },
+      },
+      {
+        title: "Evening Run",
+        type: "Run",
+        distanceKm: 4.5,
+        durationMinutes: 30,
+        paceLabel: "6:40 /km",
+        steps: 5800,
+      },
+      new Date("2026-11-28T10:00:00+07:00"),
+    );
 
     expect(res.activity.syncedToMission).toBe(true);
     expect(res.missionResult?.justCompletedDay).toBe(true);
-    expect(res.missionResult?.unlockedDayNumber).toBe(3);
+    expect(res.missionResult?.unlockedDayNumber).toBeNull();
     expect(res.nextDb.streak.currentStreak).toBe(7);
   });
 

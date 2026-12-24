@@ -9,8 +9,12 @@ import {
   Filter,
   Flame,
   HelpCircle,
+  Lock,
   Megaphone,
   MessageCircle,
+  Pencil,
+  Pin,
+  Plus,
   QrCode,
   RefreshCw,
   Search,
@@ -18,6 +22,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Unlock,
   UserCheck,
   UserCog,
   Users,
@@ -34,9 +39,11 @@ import {
   adminSetOrderStatusInSupabase,
   adminUpdateMemberInSupabase,
   fetchAdminOverviewFromSupabase,
+  fetchChallengeParticipantsForAdmin,
   type AdminMemberRecord,
   type AdminQrisOrderRecord,
 } from "@/services/supabase-dietyuk";
+import type { DietBarengSession } from "@/types/dietyuk";
 
 type AdminTab = "members" | "qris" | "activity" | "moderation";
 type MemberFilter = "all" | "bestie_plus" | "starter" | "admin" | "user";
@@ -46,17 +53,34 @@ export function AdminView() {
     db,
     supabaseConfigured,
     authUser,
+    createDietBarengSession,
     adminBroadcastMessage,
+    adminTogglePinMessage,
     adminDeleteCircleMessage,
+    adminUpdateChallenge,
     adminDeleteChallenge,
   } = useDietYuk();
 
   const [tab, setTab] = useState<AdminTab>("members");
   const [members, setMembers] = useState<AdminMemberRecord[]>([]);
   const [orders, setOrders] = useState<AdminQrisOrderRecord[]>([]);
+  const [remoteParticipants, setRemoteParticipants] = useState<
+    Array<{ challengeId: string; userId: string; joinedAt: string }>
+  >([]);
   const [broadcastInput, setBroadcastInput] = useState("");
+  const [pinBroadcast, setPinBroadcast] = useState(true);
   const [loadingRemote, setLoadingRemote] = useState(false);
   const [adminNotice, setAdminNotice] = useState<string | null>(null);
+
+  // Manual Agenda Form State
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [agendaTitle, setAgendaTitle] = useState("");
+  const [agendaType, setAgendaType] = useState<"lari" | "gym" | "cfd" | "virtual">("cfd");
+  const [agendaSchedule, setAgendaSchedule] = useState("Minggu, 06.30 WIB");
+  const [agendaLocation, setAgendaLocation] = useState("");
+  const [agendaMapsUrl, setAgendaMapsUrl] = useState("");
+  const [agendaQuota, setAgendaQuota] = useState("25");
+  const [agendaSubtitle, setAgendaSubtitle] = useState("");
 
   // User management search & filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -70,7 +94,11 @@ export function AdminView() {
   const loadRemoteAdminData = async () => {
     if (!supabaseConfigured || !authUser || !isAdmin) return;
     setLoadingRemote(true);
-    const res = await fetchAdminOverviewFromSupabase();
+    const [res, partRows] = await Promise.all([
+      fetchAdminOverviewFromSupabase(),
+      fetchChallengeParticipantsForAdmin(),
+    ]);
+    setRemoteParticipants(partRows);
     setLoadingRemote(false);
 
     let effectiveMembers = res.members;
@@ -233,9 +261,73 @@ export function AdminView() {
   const handleBroadcast = (e: FormEvent) => {
     e.preventDefault();
     if (!broadcastInput.trim()) return;
-    adminBroadcastMessage(broadcastInput);
+    adminBroadcastMessage(broadcastInput, pinBroadcast);
     setBroadcastInput("");
-    setAdminNotice("Pengumuman resmi Admin berhasil dikirim ke seluruh member.");
+    setAdminNotice(
+      pinBroadcast
+        ? "Pengumuman resmi Admin berhasil dikirim & di-PIN di atas Group Chat."
+        : "Pengumuman resmi Admin berhasil dikirim ke Group Chat.",
+    );
+  };
+
+  const resetAgendaForm = () => {
+    setEditingSessionId(null);
+    setAgendaTitle("");
+    setAgendaType("cfd");
+    setAgendaSchedule("Minggu, 06.30 WIB");
+    setAgendaLocation("");
+    setAgendaMapsUrl("");
+    setAgendaQuota("25");
+    setAgendaSubtitle("");
+  };
+
+  const handlePublishAgenda = (e: FormEvent) => {
+    e.preventDefault();
+    if (!agendaTitle.trim() || !agendaLocation.trim()) return;
+    const category: DietBarengSession["category"] =
+      agendaType === "cfd" ? "lari" : agendaType;
+    const quotaNum = Math.max(1, Number(agendaQuota) || 25);
+
+    if (editingSessionId) {
+      adminUpdateChallenge(editingSessionId, {
+        category,
+        eventType: agendaType,
+        title: agendaTitle.trim(),
+        subtitle: agendaSubtitle.trim() || `${agendaType.toUpperCase()} • Diet Bareng`,
+        location: agendaLocation.trim(),
+        ...(agendaMapsUrl.trim()
+          ? { mapsUrl: agendaMapsUrl.trim() }
+          : { mapsQuery: agendaLocation.trim() }),
+        scheduleLabel: agendaSchedule.trim() || "Minggu, 06.30 WIB",
+        maxParticipants: quotaNum,
+      });
+      setAdminNotice(`Agenda "${agendaTitle.trim()}" berhasil diperbarui.`);
+    } else {
+      createDietBarengSession({
+        category,
+        eventType: agendaType,
+        title: agendaTitle.trim(),
+        subtitle: agendaSubtitle.trim(),
+        location: agendaLocation.trim(),
+        mapsUrl: agendaMapsUrl.trim(),
+        scheduleLabel: agendaSchedule.trim(),
+        paceOrLevel: agendaType === "cfd" ? "CFD • Pemula Friendly" : "Pemula Friendly",
+        maxParticipants: quotaNum,
+      });
+      setAdminNotice(`Agenda "${agendaTitle.trim()}" berhasil dipublish ke Diet Bareng!`);
+    }
+    resetAgendaForm();
+  };
+
+  const startEditAgenda = (ses: DietBarengSession) => {
+    setEditingSessionId(ses.id);
+    setAgendaTitle(ses.title);
+    setAgendaType(ses.eventType ?? ses.category);
+    setAgendaSchedule(ses.scheduleLabel);
+    setAgendaLocation(ses.location);
+    setAgendaMapsUrl(ses.mapsUrl ?? "");
+    setAgendaQuota(String(ses.maxParticipants));
+    setAgendaSubtitle(ses.subtitle);
   };
 
   // Metrics computation
@@ -832,25 +924,35 @@ export function AdminView() {
       {/* TAB 4: MODERASI KOMUNITAS & BROADCAST */}
       {tab === "moderation" && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <section className="lg:col-span-6 space-y-4">
+          <section className="lg:col-span-5 space-y-4">
             <form
               onSubmit={handleBroadcast}
               className="rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-3"
             >
               <h2 className="font-display font-bold text-sm text-[#1A1A1A] flex items-center gap-1.5">
                 <Megaphone className="w-4 h-4 text-[#5A8F6E] stroke-[1.75]" />
-                Kirim Pengumuman Admin ke Komunitas
+                Kirim Pengumuman Admin ke Group Chat
               </h2>
               <p className="text-xs text-[#8A8A8A]">
-                Pesan ini akan disematkan sebagai pengumuman resmi bertanda centang admin.
+                Pesan Admin yang di-PIN akan selalu tampil di paling atas Group Chat dan tidak
+                ketumpuk obrolan member.
               </p>
               <textarea
                 rows={3}
                 value={broadcastInput}
                 onChange={(e) => setBroadcastInput(e.target.value)}
-                placeholder="Tulis pesan pengumuman resmi dari admin..."
+                placeholder="Contoh: CFD besok jam 06.15 WIB di Bundaran HI, siapa yang mau ikut?"
                 className="w-full px-3 py-2.5 rounded-xl border border-[#EDEDED] text-xs focus:outline-none focus:border-[#5A8F6E]"
               />
+              <label className="flex items-center gap-2 text-xs text-[#1A1A1A] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pinBroadcast}
+                  onChange={(e) => setPinBroadcast(e.target.checked)}
+                  className="rounded border-[#EDEDED] accent-[#5A8F6E]"
+                />
+                <span>PIN pengumuman ini di atas Group Chat</span>
+              </label>
               <Button
                 type="submit"
                 className="w-full h-10 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs cursor-pointer"
@@ -863,58 +965,299 @@ export function AdminView() {
               <h3 className="font-display font-bold text-sm text-[#1A1A1A]">
                 Pesan Group Chat Komunitas ({db.circleMessages.length})
               </h3>
-              <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
                 {db.circleMessages.map((msg) => (
                   <div
                     key={msg.id}
-                    className="rounded-xl border border-[#EDEDED] p-3 flex items-start justify-between gap-2 text-xs"
+                    className={cn(
+                      "rounded-xl border p-3 flex items-start justify-between gap-2 text-xs",
+                      msg.isPinned
+                        ? "border-amber-200 bg-amber-50/50"
+                        : "border-[#EDEDED] bg-white",
+                    )}
                   >
-                    <div>
-                      <p className="font-semibold text-[#1A1A1A]">
-                        {msg.senderName} • {msg.timestamp}
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#1A1A1A] flex items-center gap-1.5 flex-wrap">
+                        <span>{msg.senderName}</span>
+                        <span className="text-[10px] font-normal text-[#8A8A8A]">
+                          • {msg.timestamp}
+                        </span>
+                        {msg.isPinned && (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                            PINNED
+                          </span>
+                        )}
                       </p>
-                      <p className="text-[#8A8A8A] mt-0.5">{msg.text}</p>
+                      <p className="text-[#8A8A8A] mt-0.5 break-words">{msg.text}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => adminDeleteCircleMessage(msg.id)}
-                      title="Hapus pesan dari chat"
-                      className="p-1 rounded-md text-[#8A8A8A] hover:text-[#DC2626] transition cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {msg.senderRole === "admin" && (
+                        <button
+                          type="button"
+                          onClick={() => adminTogglePinMessage(msg.id)}
+                          title={msg.isPinned ? "Lepas PIN" : "PIN di atas Group Chat"}
+                          className={cn(
+                            "p-1 rounded-md transition cursor-pointer",
+                            msg.isPinned
+                              ? "text-amber-600 hover:text-amber-800"
+                              : "text-[#8A8A8A] hover:text-[#5A8F6E]",
+                          )}
+                        >
+                          <Pin className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => adminDeleteCircleMessage(msg.id)}
+                        title="Hapus pesan dari chat"
+                        className="p-1 rounded-md text-[#8A8A8A] hover:text-[#DC2626] transition cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           </section>
 
-          <section className="lg:col-span-6 rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-3">
-            <h2 className="font-display font-bold text-sm text-[#1A1A1A]">
-              Agenda Diet Bareng ({db.sessions.length})
-            </h2>
-            <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1">
-              {db.sessions.map((ses) => (
-                <div
-                  key={ses.id}
-                  className="rounded-xl border border-[#EDEDED] p-3 flex items-start justify-between gap-3 text-xs"
-                >
-                  <div>
-                    <p className="font-bold text-[#1A1A1A]">{ses.title}</p>
-                    <p className="text-[#8A8A8A] mt-0.5">
-                      {ses.location} • {ses.participantCount} peserta
-                    </p>
-                  </div>
+          <section className="lg:col-span-7 space-y-4">
+            {/* Manual Form Buat / Edit Agenda */}
+            <form
+              onSubmit={handlePublishAgenda}
+              className="rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display font-bold text-sm text-[#1A1A1A] flex items-center gap-1.5">
+                  <Plus className="w-4 h-4 text-[#5A8F6E] stroke-[2]" />
+                  {editingSessionId ? "Edit Agenda Diet Bareng" : "Buat Agenda Manual (Admin)"}
+                </h2>
+                {editingSessionId && (
                   <button
                     type="button"
-                    onClick={() => adminDeleteChallenge(ses.id)}
-                    title="Hapus agenda ini"
-                    className="p-1 rounded-md text-[#8A8A8A] hover:text-[#DC2626] transition cursor-pointer"
+                    onClick={resetAgendaForm}
+                    className="text-xs font-semibold text-[#8A8A8A] hover:text-[#1A1A1A]"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    Batal Edit
                   </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                    Judul
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={agendaTitle}
+                    onChange={(e) => setAgendaTitle(e.target.value)}
+                    placeholder="Contoh: CFD Minggu Pagi Bundaran HI"
+                    className="w-full px-3 py-2 rounded-xl border border-[#EDEDED] text-xs focus:outline-none focus:border-[#5A8F6E]"
+                  />
                 </div>
-              ))}
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                    Jenis
+                  </label>
+                  <select
+                    value={agendaType}
+                    onChange={(e) =>
+                      setAgendaType(e.target.value as "lari" | "gym" | "cfd" | "virtual")
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-[#EDEDED] text-xs bg-white focus:outline-none focus:border-[#5A8F6E]"
+                  >
+                    <option value="lari">Lari Bareng</option>
+                    <option value="gym">Gym Bareng</option>
+                    <option value="cfd">CFD</option>
+                    <option value="virtual">Virtual Challenge</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                    Tanggal & Jam
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={agendaSchedule}
+                    onChange={(e) => setAgendaSchedule(e.target.value)}
+                    placeholder="Minggu, 29 Nov • 06.15 WIB"
+                    className="w-full px-3 py-2 rounded-xl border border-[#EDEDED] text-xs focus:outline-none focus:border-[#5A8F6E]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                    Kuota Member
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={500}
+                    required
+                    value={agendaQuota}
+                    onChange={(e) => setAgendaQuota(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-[#EDEDED] text-xs focus:outline-none focus:border-[#5A8F6E]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                    Lokasi
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={agendaLocation}
+                    onChange={(e) => setAgendaLocation(e.target.value)}
+                    placeholder="Bundaran HI / Taman Kota"
+                    className="w-full px-3 py-2 rounded-xl border border-[#EDEDED] text-xs focus:outline-none focus:border-[#5A8F6E]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                    Link GMaps
+                  </label>
+                  <input
+                    type="url"
+                    value={agendaMapsUrl}
+                    onChange={(e) => setAgendaMapsUrl(e.target.value)}
+                    placeholder="https://maps.google.com/..."
+                    className="w-full px-3 py-2 rounded-xl border border-[#EDEDED] text-xs focus:outline-none focus:border-[#5A8F6E]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                  Deskripsi Singkat
+                </label>
+                <textarea
+                  rows={2}
+                  value={agendaSubtitle}
+                  onChange={(e) => setAgendaSubtitle(e.target.value)}
+                  placeholder="Pace santai pemula, titik kumpul di depan pos polisi..."
+                  className="w-full px-3 py-2 rounded-xl border border-[#EDEDED] text-xs focus:outline-none focus:border-[#5A8F6E]"
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full h-10 rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white font-semibold text-xs cursor-pointer"
+              >
+                {editingSessionId ? "Simpan Perubahan Agenda" : "Publish Agenda"}
+              </Button>
+            </form>
+
+            {/* Daftar Agenda & Peserta */}
+            <div className="rounded-2xl bg-white border border-[#EDEDED] p-6 space-y-3">
+              <h2 className="font-display font-bold text-sm text-[#1A1A1A]">
+                Agenda Diet Bareng ({db.sessions.length})
+              </h2>
+              <div className="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+                {db.sessions.map((ses) => {
+                  const remoteForSession = remoteParticipants
+                    .filter((p) => p.challengeId === ses.id)
+                    .map((p) => {
+                      const matched = members.find((m) => m.id === p.userId);
+                      return {
+                        id: p.userId,
+                        name: matched?.name ?? `Member (${p.userId.slice(0, 6)})`,
+                        avatarEmoji: matched?.avatarEmoji ?? "🥑",
+                      };
+                    });
+
+                  const localList = ses.participants ?? [];
+                  const combinedParticipants =
+                    remoteForSession.length > 0 ? remoteForSession : localList;
+
+                  return (
+                    <div
+                      key={ses.id}
+                      className="rounded-xl border border-[#EDEDED] p-3.5 space-y-2 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="font-bold text-[#1A1A1A]">{ses.title}</p>
+                            {ses.eventType === "cfd" && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#5A8F6E]/10 text-[#5A8F6E]">
+                                CFD
+                              </span>
+                            )}
+                            {ses.isClosed && (
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 text-[#8A8A8A]">
+                                TUTUP
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[#8A8A8A] mt-0.5">
+                            {ses.scheduleLabel} • {ses.location} • {ses.participantCount}/
+                            {ses.maxParticipants} peserta
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => startEditAgenda(ses)}
+                            title="Edit agenda"
+                            className="p-1.5 rounded-lg border border-[#EDEDED] text-[#8A8A8A] hover:text-[#1A1A1A] cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              adminUpdateChallenge(ses.id, { isClosed: !ses.isClosed })
+                            }
+                            title={ses.isClosed ? "Buka pendaftaran" : "Tutup pendaftaran"}
+                            className="p-1.5 rounded-lg border border-[#EDEDED] text-[#8A8A8A] hover:text-[#5A8F6E] cursor-pointer"
+                          >
+                            {ses.isClosed ? (
+                              <Unlock className="w-3.5 h-3.5" />
+                            ) : (
+                              <Lock className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => adminDeleteChallenge(ses.id)}
+                            title="Hapus agenda ini"
+                            className="p-1.5 rounded-lg border border-[#EDEDED] text-[#8A8A8A] hover:text-[#DC2626] cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* List Member yang Klik Gabung Sesi */}
+                      <div className="rounded-lg bg-[#F7F7F7] border border-[#EDEDED] p-2.5">
+                        <p className="text-[11px] font-semibold text-[#1A1A1A] mb-1">
+                          Daftar Member Gabung Sesi ({combinedParticipants.length}):
+                        </p>
+                        {combinedParticipants.length === 0 ? (
+                          <p className="text-[11px] text-[#8A8A8A]">
+                            Belum ada member yang klik Gabung Sesi.
+                          </p>
+                        ) : (
+                          <div className="flex flex-wrap gap-1.5">
+                            {combinedParticipants.map((p) => (
+                              <span
+                                key={p.id}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-[#EDEDED] text-[11px] text-[#1A1A1A]"
+                              >
+                                <span>{p.avatarEmoji ?? "🥑"}</span>
+                                <span>{p.name}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </section>
         </div>

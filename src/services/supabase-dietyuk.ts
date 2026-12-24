@@ -518,38 +518,74 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
     (challengesRes.data ?? []).length > 0
       ? (challengesRes.data ?? []).map((ch) => {
           const joinedList = participantRows.filter((p) => p.challenge_id === ch.id);
+          const rawPace = ch.pace_or_level ?? "";
+          const isClosed = rawPace.includes("[TUTUP]");
+          const cleanPace = rawPace.replace("[TUTUP]", "").trim();
+          const isCfd =
+            ch.category === "lari" &&
+            (cleanPace.toUpperCase().includes("CFD") || ch.title.toUpperCase().includes("CFD"));
+          const mapsUrl =
+            ch.maps_query && /^https?:\/\//i.test(ch.maps_query) ? ch.maps_query : undefined;
+
           return {
             id: ch.id,
             category: ch.category,
+            eventType: isCfd ? "cfd" : ch.category,
             title: ch.title,
             subtitle: ch.subtitle,
             location: ch.location,
-            ...(ch.maps_query ? { mapsQuery: ch.maps_query } : {}),
+            ...(ch.maps_query && !mapsUrl ? { mapsQuery: ch.maps_query } : {}),
+            ...(mapsUrl ? { mapsUrl } : {}),
             scheduleLabel: ch.schedule_label,
-            paceOrLevel: ch.pace_or_level,
+            paceOrLevel: cleanPace,
             participantCount: joinedList.length,
             maxParticipants: ch.max_participants,
             isJoined: joinedList.some((p) => p.user_id === userId),
+            isClosed,
             hostName: ch.host_name,
             hostCity: ch.host_city,
+            participants: joinedList.map((p) => ({
+              id: p.user_id,
+              name: p.user_id === userId ? user.name : `Member (${p.user_id.slice(0, 6)})`,
+              ...(p.user_id === userId ? { avatarEmoji: user.avatarEmoji } : {}),
+            })),
           };
         })
       : seed.sessions;
 
-  const circleMessages: CircleChatMessage[] =
-    (messagesRes.data ?? []).length > 0
-      ? (messagesRes.data ?? []).map((msg) => ({
-          id: msg.id,
-          senderName: msg.sender_name,
-          senderEmoji: msg.sender_emoji,
-          senderRole: msg.user_id === userId ? "me" : msg.sender_role,
-          ...(msg.streak_badge !== null ? { streakBadge: msg.streak_badge } : {}),
-          text: msg.text,
-          ...(msg.photo_emoji ? { photoEmoji: msg.photo_emoji } : {}),
-          ...(msg.photo_caption ? { photoCaption: msg.photo_caption } : {}),
-          timestamp: msg.timestamp_label,
-        }))
-      : seed.circleMessages;
+  const LEGACY_TEST_TEXTS = new Set(["besok", "halo", "124"]);
+  const LEGACY_SEED_IDS = new Set(["msg_1", "msg_2", "msg_3", "msg_4"]);
+
+  const loadedMessages: CircleChatMessage[] = (messagesRes.data ?? [])
+    .filter((msg) => {
+      if (LEGACY_SEED_IDS.has(msg.id)) return false;
+      if (LEGACY_TEST_TEXTS.has(msg.text.trim().toLowerCase())) return false;
+      return true;
+    })
+    .map((msg) => {
+      const hasPinPrefix = msg.text.startsWith("[PIN] ");
+      const cleanText = hasPinPrefix ? msg.text.slice(6) : msg.text;
+      const isPinned = hasPinPrefix || msg.id.startsWith("pin_");
+      return {
+        id: msg.id,
+        senderName: msg.sender_name,
+        senderEmoji: msg.sender_emoji,
+        senderRole: msg.user_id === userId ? "me" : msg.sender_role,
+        ...(msg.streak_badge !== null ? { streakBadge: msg.streak_badge } : {}),
+        ...(isPinned ? { isPinned: true } : {}),
+        text: cleanText,
+        ...(msg.photo_emoji ? { photoEmoji: msg.photo_emoji } : {}),
+        ...(msg.photo_caption ? { photoCaption: msg.photo_caption } : {}),
+        timestamp: msg.timestamp_label,
+      };
+    });
+
+  const hasPinnedAdminMsg = loadedMessages.some(
+    (m) => m.senderRole === "admin" && m.isPinned,
+  );
+  const circleMessages: CircleChatMessage[] = hasPinnedAdminMsg
+    ? loadedMessages
+    : [...seed.circleMessages, ...loadedMessages];
 
   const latestOrder = ordersRes.data?.[0];
   const hydratedOrder = latestOrder ? hydratePaymentOrderFromRow(latestOrder) : null;
@@ -952,25 +988,55 @@ export async function createChallengeInSupabase(session: DietBarengSession): Pro
   const uid = sessionData.session?.user.id;
   if (!uid) return;
 
+  const paceWithFlags = [
+    session.paceOrLevel,
+    session.isClosed ? "[TUTUP]" : "",
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
   await supabase.from("challenges").insert({
     id: session.id,
     category: session.category,
     title: session.title,
     subtitle: session.subtitle,
     location: session.location,
-    maps_query: session.mapsQuery ?? null,
+    maps_query: session.mapsUrl || session.mapsQuery || null,
     schedule_label: session.scheduleLabel,
-    pace_or_level: session.paceOrLevel,
+    pace_or_level: paceWithFlags || "Pemula Friendly",
     max_participants: session.maxParticipants,
     host_name: session.hostName,
     host_city: session.hostCity,
     created_by: uid,
   });
+}
 
-  await supabase.from("challenge_participants").upsert({
-    challenge_id: session.id,
-    user_id: uid,
-  });
+export async function adminUpdateChallengeInSupabase(session: DietBarengSession): Promise<void> {
+  if (!supabase) return;
+  const paceWithFlags = [
+    session.paceOrLevel,
+    session.isClosed ? "[TUTUP]" : "",
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  await supabase
+    .from("challenges")
+    .update({
+      category: session.category,
+      title: session.title,
+      subtitle: session.subtitle,
+      location: session.location,
+      maps_query: session.mapsUrl || session.mapsQuery || null,
+      schedule_label: session.scheduleLabel,
+      pace_or_level: paceWithFlags || "Pemula Friendly",
+      max_participants: session.maxParticipants,
+      host_name: session.hostName,
+      host_city: session.hostCity,
+    })
+    .eq("id", session.id);
 }
 
 export async function sendCircleMessageToSupabase(msg: CircleChatMessage): Promise<void> {
@@ -979,6 +1045,9 @@ export async function sendCircleMessageToSupabase(msg: CircleChatMessage): Promi
   const uid = sessionData.session?.user.id;
   if (!uid) return;
 
+  const persistedText =
+    msg.isPinned && !msg.text.startsWith("[PIN] ") ? `[PIN] ${msg.text}` : msg.text;
+
   await supabase.from("circle_messages").insert({
     id: msg.id,
     user_id: uid,
@@ -986,11 +1055,25 @@ export async function sendCircleMessageToSupabase(msg: CircleChatMessage): Promi
     sender_emoji: msg.senderEmoji,
     sender_role: msg.senderRole,
     streak_badge: msg.streakBadge ?? null,
-    text: msg.text,
+    text: persistedText,
     photo_emoji: msg.photoEmoji ?? null,
     photo_caption: msg.photoCaption ?? null,
     timestamp_label: msg.timestamp,
   });
+}
+
+export async function adminTogglePinMessageInSupabase(
+  messageId: string,
+  text: string,
+  isPinned: boolean,
+): Promise<void> {
+  if (!supabase) return;
+  const cleanText = text.startsWith("[PIN] ") ? text.slice(6) : text;
+  const persistedText = isPinned ? `[PIN] ${cleanText}` : cleanText;
+  await supabase
+    .from("circle_messages")
+    .update({ text: persistedText })
+    .eq("id", messageId);
 }
 
 export async function syncOrderToSupabase(order: PaymentOrder, user?: UserProfile): Promise<void> {
@@ -1346,4 +1429,20 @@ export async function adminDeleteMessageInSupabase(messageId: string): Promise<v
 export async function adminDeleteChallengeInSupabase(challengeId: string): Promise<void> {
   if (!supabase) return;
   await supabase.from("challenges").delete().eq("id", challengeId);
+}
+
+export async function fetchChallengeParticipantsForAdmin(): Promise<
+  Array<{ challengeId: string; userId: string; joinedAt: string }>
+> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("challenge_participants")
+    .select("challenge_id, user_id, joined_at")
+    .order("joined_at", { ascending: false });
+  if (error || !data) return [];
+  return data.map((row) => ({
+    challengeId: row.challenge_id,
+    userId: row.user_id,
+    joinedAt: row.joined_at,
+  }));
 }

@@ -19,7 +19,9 @@ import { MOOD_OPTIONS } from "@/config/dietyuk-constants";
 import { cn } from "@/lib/utils";
 import {
   getCompletedMissionCount,
+  getDayDateString,
   getDayTotalCalories,
+  getJakartaDateString,
   getNextIncompleteSlot,
 } from "@/services/dietyuk-db";
 import { estimateIndonesianFoodCalories } from "@/services/food-calories";
@@ -123,13 +125,20 @@ export function TodayMealTracker({
     }
   }, [initialSlot]);
 
+  const todayJakarta = getJakartaDateString();
   const currentDay = db.days.find((d) => d.dayNumber === selectedDayNum) ?? activeDay;
+  const currentDayDate = getDayDateString(db, currentDay.dayNumber, todayJakarta);
+  const isCurrentDayLocked = currentDay.status === "locked" || currentDayDate > todayJakarta;
+  const isCurrentDayReadOnly = currentDay.status === "completed" || currentDayDate < todayJakarta;
+  const displayDayDate =
+    currentDay.status === "active" ? todayJakarta : currentDay.date || currentDayDate;
   const currentCount = getCompletedMissionCount(currentDay);
   const currentPercent = Math.round((currentCount / 3) * 100);
   const totalDayCalories = getDayTotalCalories(currentDay);
   const dailyCalorieTarget = db.user.dailyCalorieTarget ?? 1600;
 
   const openCameraForSlot = (slot: MissionSlot) => {
+    if (isCurrentDayLocked || isCurrentDayReadOnly) return;
     const existing = currentDay.missions[slot];
     const defaultPreset = SLOT_META[slot].presets[0]!;
     setActiveSlot(slot);
@@ -137,7 +146,7 @@ export function TodayMealTracker({
       existing.completed ? (existing.caption ?? defaultPreset.caption) : defaultPreset.caption
     );
     setCaloriesInput(
-      existing.completed && existing.calories
+      existing.completed && typeof existing.calories === "number"
         ? String(existing.calories)
         : String(defaultPreset.calories)
     );
@@ -193,16 +202,21 @@ export function TodayMealTracker({
   };
 
   const handleSubmitSnap = (customPreset?: { caption: string; calories?: number }) => {
-    if (currentDay.status === "locked") return;
+    if (isCurrentDayLocked || isCurrentDayReadOnly) return;
+    if (!photoUrl) {
+      toast.error("Silakan pilih atau ambil foto piringmu terlebih dahulu!");
+      return;
+    }
 
     const finalCaption = customPreset?.caption ?? caption;
     const parsedCal = Number(caloriesInput);
-    const resolvedCalories =
-      typeof customPreset?.calories === "number"
-        ? customPreset.calories
-        : Number.isFinite(parsedCal) && parsedCal > 0
-          ? Math.round(parsedCal)
-          : estimateIndonesianFoodCalories(finalCaption, activeSlot).calories;
+    const resolvedCalories = customPreset
+      ? typeof customPreset.calories === "number"
+        ? Math.max(0, Math.round(customPreset.calories))
+        : 0
+      : caloriesInput.trim() !== "" && Number.isFinite(parsedCal) && parsedCal >= 0
+        ? Math.round(parsedCal)
+        : estimateIndonesianFoodCalories(finalCaption, activeSlot).calories;
 
     const result = submitMissionPhoto({
       dayNumber: currentDay.dayNumber,
@@ -243,12 +257,14 @@ export function TodayMealTracker({
           {db.days.map((day) => {
             const isCurrent = day.dayNumber === currentDay.dayNumber;
             const isCompleted = day.status === "completed";
+            const dayDate = getDayDateString(db, day.dayNumber, todayJakarta);
+            const isLocked = day.status === "locked" || dayDate > todayJakarta;
 
             return (
               <button
                 key={day.dayNumber}
                 type="button"
-                disabled={day.status === "locked"}
+                disabled={isLocked}
                 onClick={() => setSelectedDayNum(day.dayNumber)}
                 className={cn(
                   "shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition inline-flex items-center gap-1.5",
@@ -256,13 +272,13 @@ export function TodayMealTracker({
                     ? "bg-[#18181B] text-white border-[#18181B] shadow-xs"
                     : isCompleted
                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : day.status === "active"
+                    : !isLocked && day.status === "active"
                     ? "bg-white text-[#1A1A1A] border-[#EDEDED] hover:border-neutral-400"
                     : "bg-neutral-100 text-neutral-400 border-transparent opacity-60 cursor-not-allowed"
                 )}
               >
                 {isCompleted && <Check className="w-3 h-3 stroke-[2.5]" />}
-                {day.status === "locked" && <Lock className="w-3 h-3" />}
+                {isLocked && <Lock className="w-3 h-3" />}
                 <span>Hari {day.dayNumber}</span>
               </button>
             );
@@ -279,7 +295,7 @@ export function TodayMealTracker({
               <span className="text-[10px] font-black uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
                 Hari {currentDay.dayNumber}
               </span>
-              <span className="text-xs text-neutral-400 font-medium">{currentDay.date}</span>
+              <span className="text-xs text-neutral-400 font-medium">{displayDayDate}</span>
             </div>
             <h3 className="mt-1 font-display font-extrabold text-lg text-[#1A1A1A]">
               Piring Nutrisi Harian
@@ -325,9 +341,10 @@ export function TodayMealTracker({
                 key={slot}
                 onClick={() => openCameraForSlot(slot)}
                 className={cn(
-                  "group rounded-2xl p-3.5 border transition cursor-pointer flex items-center justify-between gap-3",
+                  "group rounded-2xl p-3.5 border transition flex items-center justify-between gap-3",
+                  isCurrentDayReadOnly ? "cursor-default" : "cursor-pointer",
                   mission.completed
-                    ? "bg-emerald-50/40 border-emerald-200/70 hover:bg-emerald-50/70"
+                    ? "bg-emerald-50/40 border-emerald-200/70"
                     : "bg-white border-neutral-200/80 hover:border-neutral-300 hover:shadow-xs"
                 )}
               >
@@ -383,22 +400,31 @@ export function TodayMealTracker({
                   </div>
                 </div>
 
-                {/* Right: Single Action Button */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openCameraForSlot(slot);
-                  }}
-                  className={cn(
-                    "px-3.5 py-1.5 rounded-xl text-xs font-bold transition shrink-0",
-                    mission.completed
-                      ? "bg-white border border-neutral-200 text-neutral-700 hover:bg-neutral-100"
-                      : "bg-[#18181B] hover:bg-black text-white shadow-xs"
-                  )}
-                >
-                  {mission.completed ? "Ganti" : "Jepret Foto"}
-                </button>
+                {/* Right: Single Action Button or Read-Only Checkmark */}
+                {isCurrentDayReadOnly ? (
+                  <span
+                    className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 grid place-items-center shrink-0"
+                    title="Sudah selesai"
+                  >
+                    <Check className="w-4 h-4 stroke-[2.5]" />
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openCameraForSlot(slot);
+                    }}
+                    className={cn(
+                      "px-3.5 py-1.5 rounded-xl text-xs font-bold transition shrink-0",
+                      mission.completed
+                        ? "bg-white border border-neutral-200 text-neutral-700 hover:bg-neutral-100"
+                        : "bg-[#18181B] hover:bg-black text-white shadow-xs"
+                    )}
+                  >
+                    {mission.completed ? "Ganti" : "Jepret Foto"}
+                  </button>
+                )}
               </div>
             );
           })}
@@ -415,13 +441,19 @@ export function TodayMealTracker({
           <div className="grid grid-cols-3 gap-2">
             {MOOD_OPTIONS.map((mood) => {
               const active = currentDay.moodTag === mood.id;
+              const moodLocked = isCurrentDayReadOnly || isCurrentDayLocked;
               return (
                 <button
                   key={mood.id}
                   type="button"
-                  onClick={() => setDayMoodTag(currentDay.dayNumber, mood.id)}
+                  disabled={moodLocked}
+                  onClick={() => {
+                    if (moodLocked) return;
+                    setDayMoodTag(currentDay.dayNumber, mood.id);
+                  }}
                   className={cn(
                     "py-2 px-2 rounded-xl border text-center transition flex items-center justify-center gap-1.5",
+                    moodLocked && "opacity-75 cursor-not-allowed",
                     active
                       ? "border-emerald-500 bg-emerald-50/60 text-emerald-900 font-bold shadow-xs"
                       : "border-neutral-200/80 bg-white text-neutral-600 hover:border-neutral-300"
@@ -581,8 +613,9 @@ export function TodayMealTracker({
             {/* Submit Button */}
             <Button
               type="button"
+              disabled={!photoUrl}
               onClick={() => handleSubmitSnap()}
-              className="mt-5 w-full h-11 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition"
+              className="mt-5 w-full h-11 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs shadow-md transition"
             >
               Simpan Piring ({activeSlot.toUpperCase()})
             </Button>
