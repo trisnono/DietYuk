@@ -8,10 +8,13 @@ import {
   isAllowedMayarCheckoutUrl,
   isValidAppOrigin,
   MAYAR_PLAN_SPECS,
+  MAYAR_UNPAID_TIMEOUT_MS,
   normalizeMayarPaymentStatus,
   parseMayarOrderMeta,
   sanitizeMayarMobile,
   serializeMayarOrderMeta,
+  validateVoucherRecord,
+  type VoucherRecord,
 } from "@/services/mayar-helpers";
 import type { BillingCycle, PaymentOrder } from "@/types/dietyuk";
 
@@ -247,6 +250,65 @@ function unwrapMayarData<T>(data: T | T[] | undefined): T | null {
   return data;
 }
 
+async function getPublicSupabaseClient(): Promise<SupabaseClient | null> {
+  const { supabaseUrl, anonKey, serviceRoleKey } = await getSupabaseEnv();
+  const key = serviceRoleKey || anonKey;
+  if (!supabaseUrl || !key) return null;
+  return createClient(supabaseUrl, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+async function fetchAndValidateVoucher(
+  dbClient: SupabaseClient,
+  rawCode: string,
+  planCycle: BillingCycle,
+) {
+  const normalizedCode = rawCode.trim().toUpperCase();
+  if (!normalizedCode) {
+    return { ok: false as const, message: "Masukkan kode voucher terlebih dahulu." };
+  }
+
+  const { data: row, error } = await dbClient
+    .from("vouchers")
+    .select("*")
+    .ilike("code", normalizedCode)
+    .maybeSingle();
+
+  if (error || !row) {
+    return { ok: false as const, message: "Voucher sudah tidak berlaku" };
+  }
+
+  const voucher: VoucherRecord = {
+    id: String(row["id"]),
+    code: String(row["code"]),
+    discountType: String(row["discount_type"] ?? "fixed_price"),
+    finalPrice: Number(row["final_price"]),
+    targetProduct: String(row["target_product"] ?? ""),
+    maxUses: Number(row["max_uses"] ?? 0),
+    usedCount: Number(row["used_count"] ?? 0),
+    isActive: Boolean(row["is_active"]),
+    expiresAt: String(row["expires_at"]),
+  };
+
+  return validateVoucherRecord(voucher, planCycle);
+}
+
+const ValidateVoucherSchema = z.object({
+  code: z.string().min(1).max(60),
+  planCycle: z.enum(["monthly", "quarterly"]),
+});
+
+export const validateVoucherServer = createServerFn({ method: "POST" })
+  .validator((data: z.infer<typeof ValidateVoucherSchema>) => ValidateVoucherSchema.parse(data))
+  .handler(async ({ data }) => {
+    const dbClient = await getPublicSupabaseClient();
+    if (!dbClient) {
+      return { ok: false as const, message: "Layanan voucher belum tersedia." };
+    }
+    return await fetchAndValidateVoucher(dbClient, data.code, data.planCycle);
+  });
+
 async function persistPendingOrder(
   dbClient: SupabaseClient,
   userId: string,
@@ -266,6 +328,7 @@ async function persistPendingOrder(
     mayar_invoice_id: order.mayarInvoiceId ?? null,
     mayar_transaction_id: order.mayarTransactionId ?? null,
     payment_url: order.paymentUrl ?? null,
+    voucher_code: order.voucherCode ?? null,
   };
 
   const { error: fullErr } = await dbClient.from("payment_orders").upsert(fullRow);
@@ -315,12 +378,27 @@ async function markOrderPaidInDatabase(
     ? serializeMayarOrderMeta({ ...meta, gatewayStatus: "paid" })
     : order.qrisPayload;
 
+  const { data: currentOrderRow } = await dbClient
+    .from("payment_orders")
+    .select("status, voucher_code")
+    .eq("id", order.id)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  const wasAlreadyPaid = currentOrderRow?.["status"] === "paid";
+  const effectiveVoucherCode =
+    order.voucherCode ||
+    (typeof currentOrderRow?.["voucher_code"] === "string"
+      ? currentOrderRow["voucher_code"]
+      : undefined);
+
   await dbClient
     .from("payment_orders")
     .update({
       status: "paid",
       paid_at: nowIso,
       qris_payload: updatedPayload,
+      ...(effectiveVoucherCode ? { voucher_code: effectiveVoucherCode } : {}),
     })
     .eq("id", order.id)
     .eq("user_id", userId);
@@ -363,9 +441,33 @@ async function markOrderPaidInDatabase(
       status: "active",
       started_at: nowIso,
       expires_at: subscriptionExpiresAt,
+      voucher_code: effectiveVoucherCode ?? null,
     });
   } catch {
     // Non-fatal if bestie_subscriptions table isn't provisioned yet
+  }
+
+  if (effectiveVoucherCode && !wasAlreadyPaid) {
+    try {
+      const { error: rpcErr } = await dbClient.rpc("increment_voucher_usage", {
+        p_code: effectiveVoucherCode,
+      });
+      if (rpcErr) {
+        const { data: vRow } = await dbClient
+          .from("vouchers")
+          .select("id, used_count")
+          .ilike("code", effectiveVoucherCode)
+          .maybeSingle();
+        if (vRow) {
+          await dbClient
+            .from("vouchers")
+            .update({ used_count: Number(vRow["used_count"] ?? 0) + 1 })
+            .eq("id", vRow["id"]);
+        }
+      }
+    } catch {
+      // Non-fatal if voucher RPC isn't provisioned yet
+    }
   }
 
   const updatedOrder: PaymentOrder = {
@@ -374,6 +476,7 @@ async function markOrderPaidInDatabase(
     paidAt: nowIso,
     qrisPayload: updatedPayload,
     gatewayStatus: "paid",
+    ...(effectiveVoucherCode ? { voucherCode: effectiveVoucherCode } : {}),
   };
 
   return { updatedOrder, subscriptionExpiresAt };
@@ -467,6 +570,7 @@ const CreateMayarCheckoutSchema = z.object({
   origin: z.string().min(8).max(300),
   customerName: z.string().max(120).optional(),
   customerMobile: z.string().max(30).optional(),
+  voucherCode: z.string().max(60).optional(),
   forceNew: z.boolean().optional(),
 });
 
@@ -500,6 +604,25 @@ export const createMayarCheckoutServer = createServerFn({ method: "POST" })
 
     const { user, dbClient } = auth;
     const planSpec = MAYAR_PLAN_SPECS[data.planCycle as BillingCycle];
+
+    let effectiveAmountIdr = planSpec.priceIdr;
+    let appliedVoucherCode: string | undefined;
+
+    if (data.voucherCode?.trim()) {
+      const voucherCheck = await fetchAndValidateVoucher(
+        dbClient,
+        data.voucherCode,
+        data.planCycle,
+      );
+      if (!voucherCheck.ok) {
+        return {
+          ok: false as const,
+          message: voucherCheck.message,
+        };
+      }
+      effectiveAmountIdr = voucherCheck.finalPriceIdr;
+      appliedVoucherCode = voucherCheck.code;
+    }
 
     // Fetch profile for fallback name & WhatsApp number
     const { data: profile } = await dbClient
@@ -536,7 +659,9 @@ export const createMayarCheckoutServer = createServerFn({ method: "POST" })
         if (
           existingOrder.mayarInvoiceId &&
           existingOrder.paymentUrl &&
-          new Date(existingOrder.expiresAt).getTime() > Date.now() + 2 * 60 * 1000
+          existingOrder.amountIdr === effectiveAmountIdr &&
+          (existingOrder.voucherCode ?? null) === (appliedVoucherCode ?? null) &&
+          new Date(existingOrder.expiresAt).getTime() > Date.now() + 60 * 1000
         ) {
           // Verify with Mayar first in case the user already paid it
           const check = await fetchMayarInvoiceStatus(
@@ -580,7 +705,7 @@ export const createMayarCheckoutServer = createServerFn({ method: "POST" })
     }
 
     const now = new Date();
-    const expiredAtDate = new Date(now.getTime() + 30 * 60 * 1000);
+    const expiredAtDate = new Date(now.getTime() + MAYAR_UNPAID_TIMEOUT_MS);
     const randomSuffix = Math.random().toString(36).slice(2, 6).toUpperCase();
     const orderId = `ORD-${now.getTime().toString(36).toUpperCase()}-${randomSuffix}`;
     const cleanOrigin = data.origin.replace(/\/+$/, "");
@@ -598,19 +723,24 @@ export const createMayarCheckoutServer = createServerFn({ method: "POST" })
           email: customerEmail,
           mobile: customerMobile,
           redirectUrl,
-          description: `Langganan ${planSpec.name} (${orderId})`,
+          description: appliedVoucherCode
+            ? `Langganan ${planSpec.name} • Voucher ${appliedVoucherCode} (${orderId})`
+            : `Langganan ${planSpec.name} (${orderId})`,
           expiredAt: expiredAtDate.toISOString(),
           items: [
             {
               quantity: 1,
-              rate: planSpec.priceIdr,
-              description: planSpec.name,
+              rate: effectiveAmountIdr,
+              description: appliedVoucherCode
+                ? `${planSpec.name} (Voucher ${appliedVoucherCode})`
+                : planSpec.name,
             },
           ],
           extraData: {
             orderId,
             userId: user.id,
             planCycle: data.planCycle,
+            ...(appliedVoucherCode ? { voucherCode: appliedVoucherCode } : {}),
           },
         }),
       },
@@ -641,12 +771,13 @@ export const createMayarCheckoutServer = createServerFn({ method: "POST" })
       ...(mayarTransactionId ? { mayarTransactionId } : {}),
       paymentUrl,
       gatewayStatus: "unpaid",
+      ...(appliedVoucherCode ? { voucherCode: appliedVoucherCode } : {}),
     });
 
     const newOrder: PaymentOrder = {
       id: orderId,
       planCycle: data.planCycle,
-      amountIdr: planSpec.priceIdr,
+      amountIdr: effectiveAmountIdr,
       method: "mayar",
       status: "pending",
       createdAt: now.toISOString(),
@@ -657,6 +788,7 @@ export const createMayarCheckoutServer = createServerFn({ method: "POST" })
       ...(mayarTransactionId ? { mayarTransactionId } : {}),
       paymentUrl,
       gatewayStatus: "unpaid",
+      ...(appliedVoucherCode ? { voucherCode: appliedVoucherCode } : {}),
     };
 
     try {

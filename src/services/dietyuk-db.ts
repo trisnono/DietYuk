@@ -256,7 +256,7 @@ export function shouldShowRenewalReminder(
 
 export function createPaymentOrder(planCycle: BillingCycle, now = new Date()): PaymentOrder {
   const amountIdr = planCycle === "monthly" ? 29000 : 59000;
-  const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
+  const expiresAt = new Date(now.getTime() + 15 * 60 * 1000);
   const id = `ORD-${now.getTime().toString(36).toUpperCase()}`;
 
   return {

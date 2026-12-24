@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import {
   computeSubscriptionExpiry,
+  formatCountdownMmSs,
+  getRemainingSeconds,
   hydratePaymentOrderFromRow,
   isAllowedMayarCheckoutUrl,
   isValidAppOrigin,
   MAYAR_PLAN_SPECS,
+  MAYAR_UNPAID_TIMEOUT_MINUTES,
   normalizeMayarPaymentStatus,
   parseMayarOrderMeta,
   sanitizeMayarMobile,
   serializeMayarOrderMeta,
+  validateVoucherRecord,
 } from "@/services/mayar-helpers";
 
 describe("Mayar.id Payment Gateway Helpers", () => {
@@ -64,7 +68,7 @@ describe("Mayar.id Payment Gateway Helpers", () => {
       method: "qris",
       status: "pending",
       created_at: "2026-12-24T01:00:00.000Z",
-      expires_at: "2026-12-24T01:30:00.000Z",
+      expires_at: "2026-12-24T01:15:00.000Z",
       qris_payload: serialized,
     });
 
@@ -159,5 +163,58 @@ describe("Mayar.id Payment Gateway Helpers", () => {
     const activeExpiry = "2026-12-10T00:00:00.000Z";
     const renewedExpiry = computeSubscriptionExpiry("monthly", activeExpiry, now);
     expect(renewedExpiry.slice(0, 10)).toBe("2027-01-09");
+  });
+
+  it("enforces 15-minute unpaid timeout and formats countdown MM:SS", () => {
+    expect(MAYAR_UNPAID_TIMEOUT_MINUTES).toBe(15);
+    const nowMs = new Date("2026-12-24T10:00:00.000Z").getTime();
+    const expiresAt = new Date(nowMs + 15 * 60 * 1000).toISOString();
+
+    expect(getRemainingSeconds(expiresAt, nowMs)).toBe(900);
+    expect(formatCountdownMmSs(900)).toBe("15:00");
+    expect(formatCountdownMmSs(65)).toBe("01:05");
+    expect(getRemainingSeconds(expiresAt, nowMs + 15 * 60 * 1000 + 1000)).toBe(0);
+    expect(formatCountdownMmSs(0)).toBe("00:00");
+  });
+
+  it("validates beta tester voucher TEMAN1K strictly for 1-month 29k plan", () => {
+    const now = new Date("2026-12-24T10:00:00.000Z");
+    const validVoucher = {
+      code: "TEMAN1K",
+      discountType: "fixed_price",
+      finalPrice: 1000,
+      targetProduct: "monthly",
+      maxUses: 10,
+      usedCount: 0,
+      isActive: true,
+      expiresAt: "2026-12-31T23:59:59+07:00",
+    };
+
+    const okRes = validateVoucherRecord(validVoucher, "monthly", now);
+    expect(okRes).toEqual({
+      ok: true,
+      code: "TEMAN1K",
+      finalPriceIdr: 1000,
+      message: "Voucher TEMAN1K dipakai - Harga Beta Tester Rp1.000",
+    });
+
+    const wrongPlan = validateVoucherRecord(validVoucher, "quarterly", now);
+    expect(wrongPlan).toEqual({
+      ok: false,
+      message: "Voucher hanya berlaku untuk paket 1 Bulan 29k",
+    });
+
+    const inactive = validateVoucherRecord({ ...validVoucher, isActive: false }, "monthly", now);
+    expect(inactive).toEqual({ ok: false, message: "Voucher sudah tidak berlaku" });
+
+    const exhausted = validateVoucherRecord({ ...validVoucher, usedCount: 10 }, "monthly", now);
+    expect(exhausted).toEqual({ ok: false, message: "Voucher sudah tidak berlaku" });
+
+    const expired = validateVoucherRecord(
+      { ...validVoucher, expiresAt: "2026-12-01T00:00:00.000Z" },
+      "monthly",
+      now,
+    );
+    expect(expired).toEqual({ ok: false, message: "Voucher sudah tidak berlaku" });
   });
 });

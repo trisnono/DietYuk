@@ -4,6 +4,7 @@ import {
   BellRing,
   Check,
   ChevronDown,
+  Clock,
   Crown,
   Loader2,
   ShieldCheck,
@@ -18,6 +19,7 @@ import { SUBSCRIPTION_PLANS } from "@/config/dietyuk-constants";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { cn } from "@/lib/utils";
 import { formatIdr, shouldShowRenewalReminder } from "@/services/dietyuk-db";
+import { formatCountdownMmSs, getRemainingSeconds } from "@/services/mayar-helpers";
 import type { BillingCycle } from "@/types/dietyuk";
 
 const FAQS = [
@@ -42,13 +44,30 @@ interface BestieOfferViewProps {
 
 export function BestieOfferView({ paymentReturn = false, returnOrderId }: BestieOfferViewProps) {
   const navigate = useNavigate();
-  const { db, hydrated, authUser, activateStreakFreeze, verifyMayarOrder } = useDietYuk();
+  const {
+    db,
+    hydrated,
+    authUser,
+    activateStreakFreeze,
+    validateVoucher,
+    verifyMayarOrder,
+    expireActiveOrder,
+  } = useDietYuk();
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("quarterly");
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [freezeFeedback, setFreezeFeedback] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [validatingPayment, setValidatingPayment] = useState(false);
   const [paymentRetryNotice, setPaymentRetryNotice] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number>(0);
+  const [voucherInput, setVoucherInput] = useState("");
+  const [voucherLoading, setVoucherLoading] = useState(false);
+  const [appliedVoucher, setAppliedVoucher] = useState<{
+    code: string;
+    finalPriceIdr: number;
+    message: string;
+  } | null>(null);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
 
   const autoValidatedRef = useRef<string | null>(null);
 
@@ -81,8 +100,8 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
         }
         const msg =
           res.status === "expired"
-            ? "Waktu pembayaran Mayar sebelumnya sudah habis (Status: Belum Dibayar). Klik Bayar Ulang untuk masuk ke halaman pembayaran Mayar."
-            : "Transaksi gagal atau belum diselesaikan (Status: Belum Dibayar). Klik tombol di bawah untuk masuk lagi ke halaman pembayaran Mayar.";
+            ? "Batas waktu pembayaran 15 menit sudah habis, sehingga transaksi otomatis dibatalkan (Status: Belum Dibayar). Klik Bayar Ulang untuk membuat link pembayaran baru."
+            : "Transaksi gagal atau belum diselesaikan (Status: Belum Dibayar). Selesaikan dalam batas waktu 15 menit sebelum dibatalkan otomatis.";
         setPaymentRetryNotice(msg);
         if (forceRetryModalOnUnpaid) {
           setCheckoutOpen(true);
@@ -136,6 +155,71 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
       window.removeEventListener("focus", handleReturnCheck);
     };
   }, [hydrated, authUser, db.activeOrder, runAutomaticValidation]);
+
+  // Live 15-minute countdown timer; auto-cancels unpaid order when time runs out
+  useEffect(() => {
+    const active = db.activeOrder;
+    if (
+      !hydrated ||
+      !authUser ||
+      !active ||
+      active.provider !== "mayar" ||
+      (active.status !== "pending" && active.status !== "unpaid")
+    ) {
+      setSecondsLeft(0);
+      return;
+    }
+
+    const tick = () => {
+      const rem = getRemainingSeconds(active.expiresAt);
+      setSecondsLeft(rem);
+      if (rem <= 0) {
+        expireActiveOrder();
+        setPaymentRetryNotice(
+          "Batas waktu pembayaran 15 menit telah habis, sehingga pembayaran otomatis dibatalkan.",
+        );
+      }
+    };
+
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, [hydrated, authUser, db.activeOrder, expireActiveOrder]);
+
+  const handleApplyVoucher = async (codeOverride?: string, cycleOverride?: BillingCycle) => {
+    const code = (codeOverride ?? voucherInput).trim().toUpperCase();
+    const cycle = cycleOverride ?? billingCycle;
+    if (!code) {
+      setAppliedVoucher(null);
+      setVoucherError("Masukkan kode voucher terlebih dahulu.");
+      return;
+    }
+
+    setVoucherLoading(true);
+    setVoucherError(null);
+    const res = await validateVoucher(code, cycle);
+    setVoucherLoading(false);
+
+    if (!res.ok) {
+      setAppliedVoucher(null);
+      setVoucherError(res.message);
+      return;
+    }
+
+    setVoucherInput(res.code);
+    setAppliedVoucher({
+      code: res.code,
+      finalPriceIdr: res.finalPriceIdr,
+      message: res.message,
+    });
+  };
+
+  const handleSelectBillingCycle = (nextCycle: BillingCycle) => {
+    setBillingCycle(nextCycle);
+    if (appliedVoucher || voucherInput.trim()) {
+      void handleApplyVoucher(appliedVoucher?.code || voucherInput, nextCycle);
+    }
+  };
 
   const handleOpenCheckout = () => {
     if (!authUser) {
@@ -192,21 +276,35 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
         </section>
       )}
 
-      {/* Retry Payment Banner when failed / unpaid */}
+      {/* Retry Payment Banner when failed / unpaid / auto-cancelled */}
       {!validatingPayment && (paymentRetryNotice || hasUnpaidRetryOrder) && (
         <section className="rounded-2xl bg-amber-50 border border-amber-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 mb-1">
-                Status: Belum Dibayar
-              </span>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">
+                  {db.activeOrder?.status === "expired"
+                    ? "Status: Dibatalkan Otomatis (15 Menit Habis)"
+                    : "Status: Belum Dibayar"}
+                </span>
+                {db.activeOrder?.status !== "expired" && secondsLeft > 0 && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white border border-amber-200 text-amber-900">
+                    <Clock className="w-3 h-3 text-amber-600" />
+                    Batas waktu: {formatCountdownMmSs(secondsLeft)}
+                  </span>
+                )}
+              </div>
               <p className="font-display font-bold text-sm text-[#1A1A1A]">
-                Pembayaran Mayar Belum Selesai
+                {db.activeOrder?.status === "expired"
+                  ? "Pembayaran Dibatalkan Otomatis"
+                  : "Pembayaran Mayar Belum Selesai"}
               </p>
               <p className="text-xs text-amber-900 mt-0.5">
                 {paymentRetryNotice ||
-                  "Transaksi sebelumnya belum dibayar. Kamu bisa klik lagi untuk masuk ke halaman pembayaran Mayar atau bayar ulang."}
+                  (db.activeOrder?.status === "expired"
+                    ? "Batas waktu 15 menit telah terlewati, sehingga tagihan dibatalkan otomatis. Kamu bisa klik Bayar Ulang untuk membuat pembayaran baru."
+                    : "Transaksi belum dibayar. Selesaikan dalam 15 menit sebelum dibatalkan otomatis, atau klik tombol di samping untuk masuk ke halaman pembayaran Mayar.")}
               </p>
             </div>
           </div>
@@ -264,7 +362,7 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
         <div className="mt-5 inline-flex p-1 rounded-xl bg-[#F7F7F7] border border-[#EDEDED]">
           <button
             type="button"
-            onClick={() => setBillingCycle("monthly")}
+            onClick={() => handleSelectBillingCycle("monthly")}
             className={cn(
               "px-4 py-2 rounded-lg text-xs font-semibold transition",
               billingCycle === "monthly" ? "bg-[#1A1A1A] text-white" : "text-[#8A8A8A]",
@@ -274,7 +372,7 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
           </button>
           <button
             type="button"
-            onClick={() => setBillingCycle("quarterly")}
+            onClick={() => handleSelectBillingCycle("quarterly")}
             className={cn(
               "px-4 py-2 rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5",
               billingCycle === "quarterly" ? "bg-[#1A1A1A] text-white" : "text-[#8A8A8A]",
@@ -346,21 +444,81 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
             </div>
 
             <div className="mt-3">
-              {bestiePlan.originalPriceIdr && (
-                <span className="text-[#8A8A8A] line-through text-sm mr-2">
-                  {formatIdr(bestiePlan.originalPriceIdr)}
-                </span>
-              )}
-              <span className="font-display font-bold text-3xl text-[#1A1A1A]">
-                {formatIdr(bestiePlan.priceIdr)}
-              </span>{" "}
+              {appliedVoucher ? (
+                <>
+                  <span className="text-[#8A8A8A] line-through text-sm mr-2">
+                    {formatIdr(bestiePlan.priceIdr)}
+                  </span>
+                  <span className="font-display font-bold text-3xl text-[#5A8F6E]">
+                    {formatIdr(appliedVoucher.finalPriceIdr)}
+                  </span>
+                </>
+              ) : (
+                <>
+                  {bestiePlan.originalPriceIdr && (
+                    <span className="text-[#8A8A8A] line-through text-sm mr-2">
+                      {formatIdr(bestiePlan.originalPriceIdr)}
+                    </span>
+                  )}
+                  <span className="font-display font-bold text-3xl text-[#1A1A1A]">
+                    {formatIdr(bestiePlan.priceIdr)}
+                  </span>
+                </>
+              )}{" "}
               <span className="text-xs text-[#8A8A8A]">
                 {billingCycle === "monthly" ? "/ bulan" : "/ 3 bulan"}
               </span>
             </div>
             <p className="mt-1 text-xs font-medium text-[#5A8F6E]">
-              {bestiePlan.dailyEquivalentLabel}
+              {appliedVoucher ? appliedVoucher.message : bestiePlan.dailyEquivalentLabel}
             </p>
+
+            {/* Kode Voucher Input */}
+            <div className="mt-4 rounded-xl bg-[#F7F7F7] border border-[#EDEDED] p-3 space-y-2">
+              <label className="block text-[11px] font-semibold text-[#1A1A1A]">
+                Kode Voucher (Opsional)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={voucherInput}
+                  onChange={(e) => {
+                    setVoucherInput(e.target.value.toUpperCase());
+                    if (voucherError) setVoucherError(null);
+                  }}
+                  placeholder="Contoh: TEMAN1K"
+                  className="flex-1 px-3 py-2 rounded-lg border border-[#EDEDED] bg-white text-xs font-mono uppercase text-[#1A1A1A] focus:outline-none focus:border-[#5A8F6E]"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={voucherLoading || !voucherInput.trim()}
+                  onClick={() => void handleApplyVoucher()}
+                  className="h-9 px-3.5 rounded-lg border-[#EDEDED] bg-white text-[#1A1A1A] hover:bg-[#EDEDED]/40 font-semibold text-xs shrink-0"
+                >
+                  {voucherLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Pakai"}
+                </Button>
+              </div>
+              {appliedVoucher && (
+                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#5A8F6E]">
+                  <span>{appliedVoucher.message}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedVoucher(null);
+                      setVoucherInput("");
+                      setVoucherError(null);
+                    }}
+                    className="text-[#8A8A8A] hover:text-[#1A1A1A] underline shrink-0"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              )}
+              {voucherError && (
+                <p className="text-[11px] font-medium text-red-600">{voucherError}</p>
+              )}
+            </div>
 
             <ul className="mt-4 space-y-2 text-xs text-[#4A4A4A]">
               {bestiePlan.features.map((feat) => (
@@ -456,6 +614,7 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
         open={checkoutOpen}
         billingCycle={billingCycle}
         initialFailureNotice={paymentRetryNotice}
+        {...(appliedVoucher?.code ? { initialVoucherCode: appliedVoucher.code } : {})}
         onPaymentVerifiedSuccess={redirectToBenefits}
         onClose={() => setCheckoutOpen(false)}
       />

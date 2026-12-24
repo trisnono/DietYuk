@@ -26,7 +26,11 @@ import {
   type SubmitMissionPhotoResult,
   type SyncStravaInput,
 } from "@/services/dietyuk-db";
-import { createMayarCheckoutServer, verifyMayarOrderServer } from "@/services/mayar-server";
+import {
+  createMayarCheckoutServer,
+  validateVoucherServer,
+  verifyMayarOrderServer,
+} from "@/services/mayar-server";
 import {
   adminDeleteChallengeInSupabase,
   adminDeleteMessageInSupabase,
@@ -157,8 +161,17 @@ interface DietYukContextValue {
   activateStreakFreeze: () => boolean;
   createMayarCheckout: (
     cycle: BillingCycle,
-    options?: { customerName?: string; customerMobile?: string; forceNew?: boolean },
+    options?: {
+      customerName?: string;
+      customerMobile?: string;
+      voucherCode?: string;
+      forceNew?: boolean;
+    },
   ) => Promise<CreateMayarCheckoutResult>;
+  validateVoucher: (
+    code: string,
+    cycle: BillingCycle,
+  ) => Promise<{ ok: true; code: string; finalPriceIdr: number; message: string } | { ok: false; message: string }>;
   verifyMayarOrder: (orderId?: string) => Promise<VerifyMayarOrderResult>;
   expireActiveOrder: () => void;
   clearActiveOrder: () => void;
@@ -776,7 +789,12 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
   const createMayarCheckout = useCallback(
     async (
       cycle: BillingCycle,
-      options?: { customerName?: string; customerMobile?: string; forceNew?: boolean },
+      options?: {
+        customerName?: string;
+        customerMobile?: string;
+        voucherCode?: string;
+        forceNew?: boolean;
+      },
     ): Promise<CreateMayarCheckoutResult> => {
       if (!supabase) {
         return {
@@ -802,6 +820,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
           origin,
           ...(options?.customerName ? { customerName: options.customerName } : {}),
           ...(options?.customerMobile ? { customerMobile: options.customerMobile } : {}),
+          ...(options?.voucherCode ? { voucherCode: options.voucherCode } : {}),
           ...(options?.forceNew ? { forceNew: true } : {}),
         },
       });
@@ -863,6 +882,15 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  const validateVoucher = useCallback(async (code: string, cycle: BillingCycle) => {
+    return await validateVoucherServer({
+      data: {
+        code: code.trim().toUpperCase(),
+        planCycle: cycle,
+      },
+    });
+  }, []);
 
   const verifyMayarOrder = useCallback(async (orderId?: string): Promise<VerifyMayarOrderResult> => {
     if (!supabase) {
@@ -1289,6 +1317,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       sendCircleMessage,
       activateStreakFreeze,
       createMayarCheckout,
+      validateVoucher,
       verifyMayarOrder,
       expireActiveOrder,
       clearActiveOrder,
@@ -1342,6 +1371,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       sendCircleMessage,
       activateStreakFreeze,
       createMayarCheckout,
+      validateVoucher,
       verifyMayarOrder,
       expireActiveOrder,
       clearActiveOrder,

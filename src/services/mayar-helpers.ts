@@ -1,5 +1,22 @@
 import type { BillingCycle, PaymentOrder } from "@/types/dietyuk";
 
+export const MAYAR_UNPAID_TIMEOUT_MINUTES = 15;
+export const MAYAR_UNPAID_TIMEOUT_MS = MAYAR_UNPAID_TIMEOUT_MINUTES * 60 * 1000;
+
+export function getRemainingSeconds(expiresAtIso?: string | null, nowMs = Date.now()): number {
+  if (!expiresAtIso) return 0;
+  const expMs = new Date(expiresAtIso).getTime();
+  if (!Number.isFinite(expMs)) return 0;
+  return Math.max(0, Math.floor((expMs - nowMs) / 1000));
+}
+
+export function formatCountdownMmSs(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
 export interface MayarPlanSpec {
   cycle: BillingCycle;
   name: string;
@@ -28,6 +45,7 @@ export interface MayarOrderMetadata {
   mayarTransactionId?: string;
   paymentUrl: string;
   gatewayStatus?: string;
+  voucherCode?: string;
 }
 
 export function serializeMayarOrderMeta(meta: MayarOrderMetadata): string {
@@ -53,6 +71,7 @@ export function parseMayarOrderMeta(raw: string | null | undefined): MayarOrderM
         ...(typeof parsed.gatewayStatus === "string"
           ? { gatewayStatus: parsed.gatewayStatus }
           : {}),
+        ...(typeof parsed.voucherCode === "string" ? { voucherCode: parsed.voucherCode } : {}),
       };
     }
     return null;
@@ -74,11 +93,13 @@ export function hydratePaymentOrderFromRow(row: {
   mayar_invoice_id?: string | null;
   mayar_transaction_id?: string | null;
   payment_url?: string | null;
+  voucher_code?: string | null;
 }): PaymentOrder {
   const meta = parseMayarOrderMeta(row.qris_payload);
   const mayarInvoiceId = row.mayar_invoice_id || meta?.mayarInvoiceId;
   const mayarTransactionId = row.mayar_transaction_id || meta?.mayarTransactionId;
   const paymentUrl = row.payment_url || meta?.paymentUrl;
+  const voucherCode = row.voucher_code || meta?.voucherCode;
   const isMayar = row.method === "mayar" || Boolean(meta || mayarInvoiceId || paymentUrl);
 
   return {
@@ -96,6 +117,7 @@ export function hydratePaymentOrderFromRow(row: {
     ...(mayarTransactionId ? { mayarTransactionId } : {}),
     ...(paymentUrl ? { paymentUrl } : {}),
     ...(meta?.gatewayStatus ? { gatewayStatus: meta.gatewayStatus } : {}),
+    ...(voucherCode ? { voucherCode } : {}),
   };
 }
 
@@ -221,4 +243,59 @@ export function normalizeMayarPaymentStatus(input: MayarStatusCheckInput): Norma
   }
 
   return "unpaid";
+}
+
+export interface VoucherRecord {
+  id?: string;
+  code: string;
+  discountType: string;
+  finalPrice: number;
+  targetProduct: string;
+  maxUses: number;
+  usedCount: number;
+  isActive: boolean;
+  expiresAt: string;
+}
+
+export type VoucherValidationResult =
+  | {
+      ok: true;
+      code: string;
+      finalPriceIdr: number;
+      message: string;
+    }
+  | {
+      ok: false;
+      message: string;
+    };
+
+export function validateVoucherRecord(
+  voucher: VoucherRecord | null | undefined,
+  planCycle: BillingCycle,
+  now = new Date(),
+): VoucherValidationResult {
+  if (!voucher || !voucher.isActive) {
+    return { ok: false, message: "Voucher sudah tidak berlaku" };
+  }
+
+  const expiresMs = new Date(voucher.expiresAt).getTime();
+  if (!Number.isFinite(expiresMs) || expiresMs <= now.getTime()) {
+    return { ok: false, message: "Voucher sudah tidak berlaku" };
+  }
+
+  if (voucher.usedCount >= voucher.maxUses) {
+    return { ok: false, message: "Voucher sudah tidak berlaku" };
+  }
+
+  if (voucher.targetProduct !== planCycle) {
+    return { ok: false, message: "Voucher hanya berlaku untuk paket 1 Bulan 29k" };
+  }
+
+  const formattedPrice = `Rp${voucher.finalPrice.toLocaleString("id-ID")}`;
+  return {
+    ok: true,
+    code: voucher.code.toUpperCase(),
+    finalPriceIdr: voucher.finalPrice,
+    message: `Voucher ${voucher.code.toUpperCase()} dipakai - Harga Beta Tester ${formattedPrice}`,
+  };
 }

@@ -553,10 +553,23 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
 
   const latestOrder = ordersRes.data?.[0];
   const hydratedOrder = latestOrder ? hydratePaymentOrderFromRow(latestOrder) : null;
-  const activeOrder: PaymentOrder | null =
+  let activeOrder: PaymentOrder | null =
     hydratedOrder && hydratedOrder.provider === "mayar" && hydratedOrder.status !== "paid"
       ? hydratedOrder
       : null;
+
+  if (
+    activeOrder &&
+    (activeOrder.status === "pending" || activeOrder.status === "unpaid") &&
+    new Date(activeOrder.expiresAt).getTime() <= Date.now()
+  ) {
+    activeOrder = { ...activeOrder, status: "expired", gatewayStatus: "expired" };
+    void supabase
+      .from("payment_orders")
+      .update({ status: "expired" })
+      .eq("id", activeOrder.id)
+      .eq("user_id", userId);
+  }
 
   const streak = streakRes.data;
   const yukie = yukieRes.data;

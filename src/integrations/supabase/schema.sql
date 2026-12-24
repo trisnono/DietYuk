@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS public.yukie_settings (
   last_reminder_sent_at TIMESTAMPTZ
 );
 
--- 7. Bestie+ Subscriptions & Payment Orders (Mayar.id Payment Gateway)
+-- 7. Bestie+ Subscriptions, Vouchers & Payment Orders (Mayar.id Payment Gateway)
 CREATE TABLE IF NOT EXISTS public.bestie_subscriptions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -129,8 +129,81 @@ CREATE TABLE IF NOT EXISTS public.bestie_subscriptions (
   billing_cycle TEXT NOT NULL CHECK (billing_cycle IN ('monthly', 'quarterly')),
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'expired', 'cancelled')),
   started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  expires_at TIMESTAMPTZ NOT NULL
+  expires_at TIMESTAMPTZ NOT NULL,
+  voucher_code TEXT
 );
+
+CREATE TABLE IF NOT EXISTS public.vouchers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code TEXT NOT NULL UNIQUE,
+  discount_type TEXT NOT NULL DEFAULT 'fixed_price' CHECK (discount_type IN ('fixed_price')),
+  final_price INTEGER NOT NULL CHECK (final_price > 0),
+  target_product TEXT NOT NULL DEFAULT 'monthly',
+  max_uses INTEGER NOT NULL DEFAULT 10 CHECK (max_uses > 0),
+  used_count INTEGER NOT NULL DEFAULT 0 CHECK (used_count >= 0),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.vouchers ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public read active vouchers" ON public.vouchers;
+CREATE POLICY "Public read active vouchers" ON public.vouchers
+  FOR SELECT TO anon, authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "Admins manage vouchers" ON public.vouchers;
+CREATE POLICY "Admins manage vouchers" ON public.vouchers
+  FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+-- Voucher awal Beta Tester: TEMAN1K (hanya untuk paket 1 Bulan Rp29.000 -> Rp1.000)
+INSERT INTO public.vouchers (
+  code,
+  discount_type,
+  final_price,
+  target_product,
+  max_uses,
+  used_count,
+  is_active,
+  expires_at
+)
+VALUES (
+  'TEMAN1K',
+  'fixed_price',
+  1000,
+  'monthly',
+  10,
+  0,
+  TRUE,
+  '2026-12-31T23:59:59+07:00'
+)
+ON CONFLICT (code) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION public.increment_voucher_usage(p_code TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public'
+AS $$
+DECLARE
+  v_updated INTEGER;
+BEGIN
+  UPDATE public.vouchers
+  SET used_count = used_count + 1
+  WHERE UPPER(code) = UPPER(TRIM(p_code))
+    AND is_active = TRUE
+    AND expires_at > NOW()
+    AND used_count < max_uses;
+
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  RETURN v_updated > 0;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.increment_voucher_usage(TEXT) TO authenticated, anon, service_role;
 
 CREATE TABLE IF NOT EXISTS public.payment_orders (
   id TEXT PRIMARY KEY,
@@ -145,13 +218,16 @@ CREATE TABLE IF NOT EXISTS public.payment_orders (
   qris_payload TEXT NOT NULL,
   mayar_invoice_id TEXT,
   mayar_transaction_id TEXT,
-  payment_url TEXT
+  payment_url TEXT,
+  voucher_code TEXT
 );
 
--- Migrasi aman payment_orders untuk integrasi Mayar.id
+-- Migrasi aman payment_orders & bestie_subscriptions untuk integrasi Mayar.id & Voucher
+ALTER TABLE public.bestie_subscriptions ADD COLUMN IF NOT EXISTS voucher_code TEXT;
 ALTER TABLE public.payment_orders ADD COLUMN IF NOT EXISTS mayar_invoice_id TEXT;
 ALTER TABLE public.payment_orders ADD COLUMN IF NOT EXISTS mayar_transaction_id TEXT;
 ALTER TABLE public.payment_orders ADD COLUMN IF NOT EXISTS payment_url TEXT;
+ALTER TABLE public.payment_orders ADD COLUMN IF NOT EXISTS voucher_code TEXT;
 ALTER TABLE public.payment_orders DROP CONSTRAINT IF EXISTS payment_orders_method_check;
 ALTER TABLE public.payment_orders ADD CONSTRAINT payment_orders_method_check CHECK (method IN ('mayar', 'qris'));
 ALTER TABLE public.payment_orders DROP CONSTRAINT IF EXISTS payment_orders_status_check;

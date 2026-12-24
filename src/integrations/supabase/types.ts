@@ -309,6 +309,7 @@ export type Database = {
           status: "active" | "expired" | "cancelled";
           started_at: string;
           expires_at: string;
+          voucher_code?: string | null;
         };
         Insert: {
           id?: string;
@@ -318,6 +319,7 @@ export type Database = {
           status?: "active" | "expired" | "cancelled";
           started_at?: string;
           expires_at: string;
+          voucher_code?: string | null;
         };
         Update: {
           id?: string;
@@ -327,6 +329,46 @@ export type Database = {
           status?: "active" | "expired" | "cancelled";
           started_at?: string;
           expires_at?: string;
+          voucher_code?: string | null;
+        };
+        Relationships: [];
+      };
+      vouchers: {
+        Row: {
+          id: string;
+          code: string;
+          discount_type: string;
+          final_price: number;
+          target_product: string;
+          max_uses: number;
+          used_count: number;
+          is_active: boolean;
+          expires_at: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          discount_type?: string;
+          final_price: number;
+          target_product?: string;
+          max_uses?: number;
+          used_count?: number;
+          is_active?: boolean;
+          expires_at: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          discount_type?: string;
+          final_price?: number;
+          target_product?: string;
+          max_uses?: number;
+          used_count?: number;
+          is_active?: boolean;
+          expires_at?: string;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -345,6 +387,7 @@ export type Database = {
           mayar_invoice_id?: string | null;
           mayar_transaction_id?: string | null;
           payment_url?: string | null;
+          voucher_code?: string | null;
         };
         Insert: {
           id: string;
@@ -360,6 +403,7 @@ export type Database = {
           mayar_invoice_id?: string | null;
           mayar_transaction_id?: string | null;
           payment_url?: string | null;
+          voucher_code?: string | null;
         };
         Update: {
           id?: string;
@@ -375,6 +419,7 @@ export type Database = {
           mayar_invoice_id?: string | null;
           mayar_transaction_id?: string | null;
           payment_url?: string | null;
+          voucher_code?: string | null;
         };
         Relationships: [];
       };

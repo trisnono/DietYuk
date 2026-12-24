@@ -156,7 +156,7 @@ export interface PaymentOrder {
   method: PaymentMethodType;
   status: PaymentStatus;
   createdAt: string;
-  expiresAt: string; // +30 minutes for Mayar invoice
+  expiresAt: string; // +15 minutes for Mayar invoice
   paidAt?: string;
   qrisPayload: string;
   provider?: "mayar" | "qris";
@@ -164,6 +164,7 @@ export interface PaymentOrder {
   mayarTransactionId?: string;
   paymentUrl?: string;
   gatewayStatus?: string;
+  voucherCode?: string;
 }
 
 export interface StravaActivity {

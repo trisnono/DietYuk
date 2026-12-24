@@ -2,6 +2,7 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  Clock,
   ExternalLink,
   Loader2,
   RefreshCw,
@@ -14,7 +15,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { formatIdr } from "@/services/dietyuk-db";
-import { MAYAR_PLAN_SPECS } from "@/services/mayar-helpers";
+import {
+  formatCountdownMmSs,
+  getRemainingSeconds,
+  MAYAR_PLAN_SPECS,
+} from "@/services/mayar-helpers";
 import type { BillingCycle } from "@/types/dietyuk";
 
 interface CheckoutModalProps {
@@ -22,6 +27,7 @@ interface CheckoutModalProps {
   billingCycle: BillingCycle;
   onClose: () => void;
   initialFailureNotice?: string | null;
+  initialVoucherCode?: string;
   onPaymentVerifiedSuccess?: () => void;
 }
 
@@ -30,9 +36,18 @@ export function CheckoutModal({
   billingCycle,
   onClose,
   initialFailureNotice = null,
+  initialVoucherCode,
   onPaymentVerifiedSuccess,
 }: CheckoutModalProps) {
-  const { db, authUser, createMayarCheckout, verifyMayarOrder, clearActiveOrder } = useDietYuk();
+  const {
+    db,
+    authUser,
+    createMayarCheckout,
+    validateVoucher,
+    verifyMayarOrder,
+    expireActiveOrder,
+    clearActiveOrder,
+  } = useDietYuk();
 
   const [customerName, setCustomerName] = useState(db.user.fullName || db.user.name || "");
   const [customerMobile, setCustomerMobile] = useState(db.user.whatsappNumber || "");
@@ -40,6 +55,15 @@ export function CheckoutModal({
   const [verifying, setVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(initialFailureNotice);
+  const [secondsLeft, setSecondsLeft] = useState<number>(0);
+  const [voucherInput, setVoucherInput] = useState(initialVoucherCode || "");
+  const [voucherLoading, setVoucherLoading] = useState(false);
+  const [appliedVoucher, setAppliedVoucher] = useState<{
+    code: string;
+    finalPriceIdr: number;
+    message: string;
+  } | null>(null);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
 
   const planSpec = MAYAR_PLAN_SPECS[billingCycle];
   const order = db.activeOrder?.provider === "mayar" ? db.activeOrder : null;
@@ -52,7 +76,38 @@ export function CheckoutModal({
     setErrorMessage(null);
     setStatusNotice(initialFailureNotice);
     setVerifiedInSession(false);
-  }, [open, initialFailureNotice, db.user.fullName, db.user.name, db.user.whatsappNumber]);
+    setVoucherError(null);
+
+    const seedCode = (initialVoucherCode || "").trim().toUpperCase();
+    setVoucherInput(seedCode);
+    if (seedCode) {
+      setVoucherLoading(true);
+      void validateVoucher(seedCode, billingCycle).then((res) => {
+        setVoucherLoading(false);
+        if (res.ok) {
+          setAppliedVoucher({
+            code: res.code,
+            finalPriceIdr: res.finalPriceIdr,
+            message: res.message,
+          });
+        } else {
+          setAppliedVoucher(null);
+          setVoucherError(res.message);
+        }
+      });
+    } else {
+      setAppliedVoucher(null);
+    }
+  }, [
+    open,
+    initialFailureNotice,
+    initialVoucherCode,
+    billingCycle,
+    validateVoucher,
+    db.user.fullName,
+    db.user.name,
+    db.user.whatsappNumber,
+  ]);
 
   const handleVerifyStatus = useCallback(
     async (silent = false) => {
@@ -80,11 +135,11 @@ export function CheckoutModal({
 
       if (res.status === "expired") {
         setStatusNotice(
-          "Tagihan Mayar sebelumnya sudah kedaluwarsa (status: Belum Dibayar). Klik Bayar Ulang untuk membuat link pembayaran baru.",
+          "Batas waktu pembayaran 15 menit sudah habis, sehingga transaksi otomatis dibatalkan. Klik Bayar Ulang untuk membuat pembayaran baru.",
         );
       } else if (!silent) {
         setStatusNotice(
-          "Pembayaran belum diselesaikan di Mayar (status: Belum Dibayar). Silakan klik tombol di bawah untuk masuk ke halaman pembayaran Mayar.",
+          "Pembayaran belum diselesaikan di Mayar (status: Belum Dibayar). Selesaikan dalam 15 menit sebelum dibatalkan otomatis.",
         );
       }
     },
@@ -112,12 +167,39 @@ export function CheckoutModal({
     };
   }, [open, order, handleVerifyStatus]);
 
+  // Live 15-minute countdown inside checkout modal; auto-cancels when expired
+  useEffect(() => {
+    if (!open || !order || (order.status !== "pending" && order.status !== "unpaid")) {
+      setSecondsLeft(0);
+      return;
+    }
+
+    const tick = () => {
+      const rem = getRemainingSeconds(order.expiresAt);
+      setSecondsLeft(rem);
+      if (rem <= 0) {
+        expireActiveOrder();
+        setStatusNotice(
+          "Batas waktu pembayaran 15 menit telah habis, sehingga pembayaran otomatis dibatalkan.",
+        );
+      }
+    };
+
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, [open, order, expireActiveOrder]);
+
   if (!open) return null;
+
+  const effectivePriceIdr = appliedVoucher ? appliedVoucher.finalPriceIdr : planSpec.priceIdr;
 
   const hasReusableUnpaidOrder = Boolean(
     order &&
     order.status === "pending" &&
     order.planCycle === billingCycle &&
+    order.amountIdr === effectivePriceIdr &&
+    (order.voucherCode ?? null) === (appliedVoucher?.code ?? null) &&
     order.paymentUrl &&
     new Date(order.expiresAt).getTime() > Date.now(),
   );
@@ -125,6 +207,33 @@ export function CheckoutModal({
   const isExpiredOrder = Boolean(
     order && (order.status === "expired" || new Date(order.expiresAt).getTime() <= Date.now()),
   );
+
+  const handleApplyVoucher = async () => {
+    const code = voucherInput.trim().toUpperCase();
+    if (!code) {
+      setAppliedVoucher(null);
+      setVoucherError("Masukkan kode voucher terlebih dahulu.");
+      return;
+    }
+
+    setVoucherLoading(true);
+    setVoucherError(null);
+    const res = await validateVoucher(code, billingCycle);
+    setVoucherLoading(false);
+
+    if (!res.ok) {
+      setAppliedVoucher(null);
+      setVoucherError(res.message);
+      return;
+    }
+
+    setVoucherInput(res.code);
+    setAppliedVoucher({
+      code: res.code,
+      finalPriceIdr: res.finalPriceIdr,
+      message: res.message,
+    });
+  };
 
   const handleStartMayarCheckout = async (forceNew = false) => {
     if (!authUser) {
@@ -141,6 +250,7 @@ export function CheckoutModal({
     const res = await createMayarCheckout(billingCycle, {
       ...(cleanName ? { customerName: cleanName } : {}),
       ...(cleanMobile ? { customerMobile: cleanMobile } : {}),
+      ...(appliedVoucher?.code ? { voucherCode: appliedVoucher.code } : {}),
       forceNew,
     });
 
@@ -196,7 +306,12 @@ export function CheckoutModal({
               {planSpec.name}
             </h3>
             <p className="mt-1 font-display font-extrabold text-2xl">
-              {formatIdr(planSpec.priceIdr)}
+              {appliedVoucher && (
+                <span className="text-sm line-through text-indigo-200 mr-2">
+                  {formatIdr(planSpec.priceIdr)}
+                </span>
+              )}
+              {formatIdr(effectivePriceIdr)}
             </p>
           </div>
           <button
@@ -242,25 +357,34 @@ export function CheckoutModal({
             </div>
           ) : (
             <>
-              {/* Status Warning if Unpaid / Failed / Returned */}
+              {/* Status Warning if Unpaid / Failed / Returned / Auto-Cancelled */}
               {(statusNotice || hasReusableUnpaidOrder || isExpiredOrder) && (
                 <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
                       <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                      Status: {isExpiredOrder ? "Kedaluwarsa (Belum Dibayar)" : "Belum Dibayar"}
+                      Status:{" "}
+                      {isExpiredOrder ? "Dibatalkan Otomatis (15 Menit Habis)" : "Belum Dibayar"}
                     </span>
-                    {order && (
-                      <span className="text-[10px] font-mono text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
-                        {order.id}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {!isExpiredOrder && secondsLeft > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-amber-900 bg-white border border-amber-200 px-2 py-0.5 rounded">
+                          <Clock className="w-3 h-3 text-amber-600" />
+                          {formatCountdownMmSs(secondsLeft)}
+                        </span>
+                      )}
+                      {order && (
+                        <span className="text-[10px] font-mono text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+                          {order.id}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <p className="text-xs text-amber-900 leading-relaxed">
                     {statusNotice ||
                       (isExpiredOrder
-                        ? "Batas waktu tagihan sebelumnya sudah habis. Status masih Belum Dibayar — silakan klik Bayar Ulang untuk masuk ke halaman pembayaran Mayar."
-                        : "Pembayaran kamu belum selesai. Status transaksi saat ini masih Belum Dibayar, silakan klik lagi untuk masuk ke halaman pembayaran Mayar atau buat link baru.")}
+                        ? "Batas waktu 15 menit sudah habis sehingga pembayaran dibatalkan otomatis. Silakan klik Bayar Ulang via Mayar untuk membuat pembayaran baru."
+                        : "Pembayaran kamu belum selesai (batas waktu 15 menit sebelum dibatalkan otomatis). Klik lagi untuk masuk ke halaman pembayaran Mayar.")}
                   </p>
                 </div>
               )}
@@ -290,9 +414,61 @@ export function CheckoutModal({
                 <div className="pt-1.5 border-t border-[#EDEDED] flex items-center justify-between">
                   <span className="font-semibold text-[#1A1A1A]">Total Tagihan</span>
                   <span className="font-display font-bold text-sm text-[#5A8F6E]">
-                    {formatIdr(planSpec.priceIdr)}
+                    {appliedVoucher && (
+                      <span className="text-xs line-through text-[#8A8A8A] mr-1.5 font-normal">
+                        {formatIdr(planSpec.priceIdr)}
+                      </span>
+                    )}
+                    {formatIdr(effectivePriceIdr)}
                   </span>
                 </div>
+              </div>
+
+              {/* Kode Voucher Input */}
+              <div className="rounded-xl bg-[#F7F7F7] border border-[#EDEDED] p-3 space-y-2">
+                <label className="block text-[11px] font-semibold text-[#1A1A1A]">
+                  Kode Voucher
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={voucherInput}
+                    onChange={(e) => {
+                      setVoucherInput(e.target.value.toUpperCase());
+                      if (voucherError) setVoucherError(null);
+                    }}
+                    placeholder="Masukkan kode voucher (misal: TEMAN1K)"
+                    className="flex-1 px-3 py-2 rounded-lg border border-[#EDEDED] bg-white text-xs font-mono uppercase text-[#1A1A1A] focus:outline-none focus:border-[#5A8F6E]"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={voucherLoading || !voucherInput.trim()}
+                    onClick={() => void handleApplyVoucher()}
+                    className="h-9 px-3.5 rounded-lg border-[#EDEDED] bg-white text-[#1A1A1A] hover:bg-[#EDEDED]/40 font-semibold text-xs shrink-0"
+                  >
+                    {voucherLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Pakai"}
+                  </Button>
+                </div>
+                {appliedVoucher && (
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#5A8F6E]">
+                    <span>{appliedVoucher.message}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedVoucher(null);
+                        setVoucherInput("");
+                        setVoucherError(null);
+                      }}
+                      className="text-[#8A8A8A] hover:text-[#1A1A1A] underline shrink-0"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                )}
+                {voucherError && (
+                  <p className="text-[11px] font-medium text-red-600">{voucherError}</p>
+                )}
               </div>
 
               {/* Customer Info for Mayar Invoice */}
