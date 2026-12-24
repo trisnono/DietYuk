@@ -420,12 +420,24 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
             </span>
           </button>
         </div>
+
+        <div className="pt-1">
+          <a
+            href={WHATSAPP_SUPPORT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A8F6E] hover:underline"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            <span>Mau tanya-tanya dulu? Hubungi Admin via WhatsApp</span>
+          </a>
+        </div>
       </section>
 
       {/* 2 Plans */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
         {/* Starter */}
-        <div className="rounded-2xl bg-white border border-[#EDEDED] p-6 flex flex-col justify-between">
+        <div className="order-2 md:order-1 rounded-2xl bg-white border border-[#EDEDED] p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
               <p className="font-bold text-[#1A1A1A] text-sm">{starterPlan.name}</p>
@@ -461,7 +473,7 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
         </div>
 
         {/* Bestie+ VIP */}
-        <div className="rounded-2xl bg-white border border-[#5A8F6E] p-6 flex flex-col justify-between">
+        <div className="order-1 md:order-2 rounded-2xl bg-white border border-[#5A8F6E] p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
               <p className="font-bold text-sm text-[#5A8F6E]">DietYuk Bestie+ VIP</p>
