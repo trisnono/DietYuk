@@ -287,7 +287,15 @@ export function validateVoucherRecord(
     return { ok: false, message: "Voucher sudah tidak berlaku" };
   }
 
-  if (voucher.targetProduct !== planCycle) {
+  const targetNorm = voucher.targetProduct.trim().toLowerCase();
+  const matchesMonthly =
+    planCycle === "monthly" &&
+    (targetNorm === "monthly" ||
+      targetNorm === "1 bulan 29k" ||
+      targetNorm === "1_bulan_29k" ||
+      targetNorm === "bestie_monthly");
+
+  if (!matchesMonthly && targetNorm !== planCycle) {
     return { ok: false, message: "Voucher hanya berlaku untuk paket 1 Bulan 29k" };
   }
 
