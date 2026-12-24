@@ -66,8 +66,12 @@ export function CheckoutModal({
   const [voucherError, setVoucherError] = useState<string | null>(null);
 
   const planSpec = MAYAR_PLAN_SPECS[billingCycle];
-  const order = db.activeOrder?.provider === "mayar" ? db.activeOrder : null;
+  const order =
+    db.activeOrder?.provider === "mayar" && db.activeOrder.planCycle === billingCycle
+      ? db.activeOrder
+      : null;
   const [verifiedInSession, setVerifiedInSession] = useState(false);
+  const [waitingInNewTab, setWaitingInNewTab] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -76,6 +80,7 @@ export function CheckoutModal({
     setErrorMessage(null);
     setStatusNotice(initialFailureNotice);
     setVerifiedInSession(false);
+    setWaitingInNewTab(false);
     setVoucherError(null);
 
     const seedCode = (initialVoucherCode || "").trim().toUpperCase();
@@ -161,11 +166,19 @@ export function CheckoutModal({
 
     window.addEventListener("focus", onWindowFocus);
     document.addEventListener("visibilitychange", onVisibility);
+
+    const pollInterval = waitingInNewTab
+      ? window.setInterval(() => {
+          void handleVerifyStatus(true);
+        }, 3000)
+      : null;
+
     return () => {
       window.removeEventListener("focus", onWindowFocus);
       document.removeEventListener("visibilitychange", onVisibility);
+      if (pollInterval !== null) window.clearInterval(pollInterval);
     };
-  }, [open, order, handleVerifyStatus]);
+  }, [open, order, waitingInNewTab, handleVerifyStatus]);
 
   // Live 15-minute countdown inside checkout modal; auto-cancels when expired
   useEffect(() => {
@@ -270,7 +283,15 @@ export function CheckoutModal({
     }
 
     if (res.paymentUrl) {
-      window.location.assign(res.paymentUrl);
+      const popup = window.open(res.paymentUrl, "_blank", "noopener,noreferrer");
+      if (popup) {
+        setWaitingInNewTab(true);
+        setStatusNotice(
+          "Halaman pembayaran Mayar telah dibuka di tab baru. Selesaikan pembayaran di tab tersebut—halaman ini akan otomatis memvalidasi dan mengarahkan ke benefit.",
+        );
+      } else {
+        window.location.assign(res.paymentUrl);
+      }
     } else {
       setErrorMessage("Link pembayaran Mayar tidak tersedia. Silakan coba lagi.");
     }
@@ -278,7 +299,15 @@ export function CheckoutModal({
 
   const handleEnterExistingMayarPage = () => {
     if (order?.paymentUrl) {
-      window.location.assign(order.paymentUrl);
+      const popup = window.open(order.paymentUrl, "_blank", "noopener,noreferrer");
+      if (popup) {
+        setWaitingInNewTab(true);
+        setStatusNotice(
+          "Halaman pembayaran Mayar telah dibuka di tab baru. Selesaikan pembayaran di tab tersebut—halaman ini akan otomatis memvalidasi dan mengarahkan ke benefit.",
+        );
+      } else {
+        window.location.assign(order.paymentUrl);
+      }
       return;
     }
     void handleStartMayarCheckout(true);

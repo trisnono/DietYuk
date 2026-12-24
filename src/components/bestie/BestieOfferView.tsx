@@ -95,7 +95,7 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
       }
 
       if (res.ok && (res.status === "unpaid" || res.status === "expired")) {
-        if (res.order?.planCycle) {
+        if (forceRetryModalOnUnpaid && res.order?.planCycle) {
           setBillingCycle(res.order.planCycle);
         }
         const msg =
