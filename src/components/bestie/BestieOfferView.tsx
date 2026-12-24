@@ -236,6 +236,7 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
   );
   const renewalAlert = shouldShowRenewalReminder(db.user);
   const hasActiveWaitingOrder = Boolean(
+    !isBestiePlus &&
     authUser &&
     db.activeOrder &&
     (db.activeOrder.status === "pending" || db.activeOrder.status === "unpaid") &&
