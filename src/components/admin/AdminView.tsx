@@ -33,8 +33,10 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ADMIN_EMAIL, isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import { Button } from "@/components/ui/button";
 import { useDietYuk } from "@/context/dietyuk-context";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { formatIdr } from "@/services/dietyuk-db";
+import { syncPendingMayarOrdersAdminServer } from "@/services/mayar-server";
 import {
   adminSetOrderStatusInSupabase,
   adminUpdateMemberInSupabase,
@@ -70,6 +72,7 @@ export function AdminView() {
   const [broadcastInput, setBroadcastInput] = useState("");
   const [pinBroadcast, setPinBroadcast] = useState(true);
   const [loadingRemote, setLoadingRemote] = useState(false);
+  const [syncingMayar, setSyncingMayar] = useState(false);
   const [adminNotice, setAdminNotice] = useState<string | null>(null);
 
   // Manual Agenda Form State
@@ -285,6 +288,43 @@ export function AdminView() {
       </div>
     );
   }
+
+  const handleSyncMayarOrders = async () => {
+    if (!supabaseConfigured || !supabase || !authUser) return;
+    setSyncingMayar(true);
+    setAdminNotice(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        setAdminNotice("Sesi login admin tidak ditemukan. Silakan login ulang.");
+        return;
+      }
+
+      const result = await syncPendingMayarOrdersAdminServer({
+        data: { accessToken },
+      });
+
+      if (!result.ok) {
+        setAdminNotice(result.message);
+      } else {
+        const extra =
+          result.errors.length > 0
+            ? ` (${result.errors.length} gagal dicek: ${result.errors[0]})`
+            : "";
+        setAdminNotice(`${result.message}${extra}`);
+      }
+      await loadRemoteAdminData();
+    } catch (err) {
+      setAdminNotice(
+        err instanceof Error
+          ? `Gagal sinkronisasi Mayar: ${err.message}`
+          : "Gagal sinkronisasi Mayar.",
+      );
+    } finally {
+      setSyncingMayar(false);
+    }
+  };
 
   const handleOrderStatus = async (order: AdminQrisOrderRecord, status: "paid" | "expired") => {
     setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status } : o)));
@@ -766,7 +806,7 @@ export function AdminView() {
       {tab === "qris" && (
         <section className="space-y-4">
           <div className="rounded-2xl bg-white border border-[#EDEDED] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="font-display font-bold text-base text-[#1A1A1A] flex items-center gap-2">
                   <QrCode className="w-4 h-4 text-[#5A8F6E]" />
@@ -777,9 +817,22 @@ export function AdminView() {
                   Bestie+ VIP.
                 </p>
               </div>
-              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F7F7F7] border border-[#EDEDED]">
-                Total Order: {orders.length}
-              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={syncingMayar || !supabaseConfigured}
+                  onClick={() => void handleSyncMayarOrders()}
+                  className="h-8 px-3 rounded-lg border-[#5A8F6E]/40 text-[#5A8F6E] hover:bg-[#5A8F6E]/10 text-xs font-semibold gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={cn("w-3.5 h-3.5", syncingMayar && "animate-spin")} />
+                  {syncingMayar ? "Menyinkronkan..." : "Sync Status Mayar"}
+                </Button>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F7F7F7] border border-[#EDEDED]">
+                  Total Order: {orders.length}
+                </span>
+              </div>
             </div>
 
             {orders.length === 0 ? (

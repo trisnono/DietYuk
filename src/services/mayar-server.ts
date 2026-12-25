@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import {
   computeSubscriptionExpiry,
   hydratePaymentOrderFromRow,
@@ -1097,3 +1098,136 @@ export async function processMayarWebhookRequest(
   await markOrderPaidInDatabase(adminClient, userId, order);
   return { ok: true, statusCode: 200, message: "Payment verified and Bestie+ activated." };
 }
+
+const SyncPendingMayarOrdersAdminSchema = z.object({
+  accessToken: z.string().min(10),
+});
+
+export const syncPendingMayarOrdersAdminServer = createServerFn({ method: "POST" })
+  .validator((data: z.infer<typeof SyncPendingMayarOrdersAdminSchema>) =>
+    SyncPendingMayarOrdersAdminSchema.parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { apiKey, baseUrl } = await getMayarConfig();
+    if (!apiKey) {
+      return {
+        ok: false as const,
+        message: "MAYAR_API_KEY belum dikonfigurasi di server.",
+        checked: 0,
+        updatedPaid: 0,
+        updatedExpired: 0,
+        stillPending: 0,
+        errors: [] as string[],
+      };
+    }
+
+    const auth = await getAuthenticatedSupabase(data.accessToken);
+    if (!auth) {
+      return {
+        ok: false as const,
+        message: "Sesi login admin tidak valid.",
+        checked: 0,
+        updatedPaid: 0,
+        updatedExpired: 0,
+        stillPending: 0,
+        errors: [] as string[],
+      };
+    }
+
+    const { user, dbClient } = auth;
+    const { data: callerProfile } = await dbClient
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const isAdmin =
+      callerProfile?.["role"] === "admin" || isAuthorizedAdminEmail(user.email ?? undefined);
+
+    if (!isAdmin) {
+      return {
+        ok: false as const,
+        message: "Akses ditolak. Hanya admin yang dapat menyinkronkan transaksi.",
+        checked: 0,
+        updatedPaid: 0,
+        updatedExpired: 0,
+        stillPending: 0,
+        errors: [] as string[],
+      };
+    }
+
+    const { data: pendingRows, error: fetchErr } = await dbClient
+      .from("payment_orders")
+      .select("*")
+      .in("status", ["pending", "unpaid"])
+      .order("created_at", { ascending: false })
+      .limit(50);
+
+    if (fetchErr) {
+      return {
+        ok: false as const,
+        message: `Gagal mengambil daftar order pending: ${fetchErr.message}`,
+        checked: 0,
+        updatedPaid: 0,
+        updatedExpired: 0,
+        stillPending: 0,
+        errors: [] as string[],
+      };
+    }
+
+    const rows = (pendingRows ?? []) as Array<Record<string, unknown>>;
+    let checked = 0;
+    let updatedPaid = 0;
+    let updatedExpired = 0;
+    let stillPending = 0;
+    const errors: string[] = [];
+
+    for (const rawRow of rows) {
+      const order = hydratePaymentOrderFromRow(rawRow as unknown as PaymentOrderRowInput);
+      const targetUserId = String(rawRow["user_id"] ?? "");
+      if (!targetUserId || !order.mayarInvoiceId) {
+        stillPending += 1;
+        continue;
+      }
+
+      checked += 1;
+      try {
+        const mayarStatus = await fetchMayarInvoiceStatus(
+          apiKey,
+          baseUrl,
+          order.mayarInvoiceId,
+          order.amountIdr,
+          order.expiresAt,
+        );
+
+        if (!mayarStatus.ok) {
+          stillPending += 1;
+          errors.push(`#${order.id}: ${mayarStatus.errorMessage}`);
+          continue;
+        }
+
+        if (mayarStatus.status === "paid") {
+          await markOrderPaidInDatabase(dbClient, targetUserId, order);
+          updatedPaid += 1;
+        } else if (mayarStatus.status === "expired") {
+          await markOrderExpiredInDatabase(dbClient, targetUserId, order);
+          updatedExpired += 1;
+        } else {
+          stillPending += 1;
+        }
+      } catch (err: unknown) {
+        stillPending += 1;
+        errors.push(`#${order.id}: ${err instanceof Error ? err.message : "Error sync Mayar"}`);
+      }
+    }
+
+    return {
+      ok: true as const,
+      message: `Sinkronisasi selesai: ${updatedPaid} lunas, ${updatedExpired} expired, ${stillPending} masih menunggu.`,
+      checked,
+      updatedPaid,
+      updatedExpired,
+      stillPending,
+      errors,
+    };
+  });
