@@ -189,7 +189,11 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
               ?.map((p) => p.text || "")
               .join("");
             if (nativeReply?.trim()) {
-              return { ok: true as const, fallback: false as const, reply: cleanReplyText(nativeReply) };
+              return {
+                ok: true as const,
+                fallback: false as const,
+                reply: cleanReplyText(nativeReply),
+              };
             }
           }
         }
@@ -216,8 +220,7 @@ export const estimateFoodCaloriesServer = createServerFn({ method: "POST" })
     }
 
     const userParts: Array<
-      | { type: "text"; text: string }
-      | { type: "image_url"; image_url: { url: string } }
+      { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }
     > = [
       {
         type: "text",

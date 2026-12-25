@@ -133,7 +133,7 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
       } else if (forceRetryModalOnUnpaid && res.status === "error") {
         setPaymentRetryNotice(
           res.message ||
-          "Status pembayaran belum dapat dikonfirmasi (Status: Belum Dibayar). Silakan coba klik pembayaran ulang via Mayar.",
+            "Status pembayaran belum dapat dikonfirmasi (Status: Belum Dibayar). Silakan coba klik pembayaran ulang via Mayar.",
         );
         setCheckoutOpen(true);
         void navigate({ to: "/bestie", replace: true });

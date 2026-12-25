@@ -7,6 +7,7 @@ paths:
   - "**/__tests__/**/*.ts"
   - "**/__tests__/**/*.tsx"
 ---
+
 # React Testing
 
 > This file extends [typescript/testing.md](typescript-testing.md) and [common/testing.md](common-testing.md) with React specific content.
@@ -74,7 +75,7 @@ test("submits the form", async () => {
 
 ```tsx
 // WRONG: synchronous query for async-rendered content
-expect(screen.getByText("Loaded")).toBeInTheDocument();   // throws — not in DOM yet
+expect(screen.getByText("Loaded")).toBeInTheDocument(); // throws — not in DOM yet
 
 // CORRECT: findBy* (returns a promise, retries)
 expect(await screen.findByText("Loaded")).toBeInTheDocument();
@@ -97,9 +98,7 @@ import { setupServer } from "msw/node";
 import { http, HttpResponse } from "msw";
 
 const server = setupServer(
-  http.get("/api/users/:id", ({ params }) =>
-    HttpResponse.json({ id: params.id, name: "Alice" }),
-  ),
+  http.get("/api/users/:id", ({ params }) => HttpResponse.json({ id: params.id, name: "Alice" })),
 );
 
 beforeAll(() => server.listen());
@@ -164,7 +163,7 @@ test("useCounter increments", () => {
 ## Accessibility Assertions
 
 ```tsx
-import { axe } from "vitest-axe";   // or jest-axe
+import { axe } from "vitest-axe"; // or jest-axe
 
 test("UserCard has no a11y violations", async () => {
   const { container } = render(<UserCard user={mockUser} />);
@@ -187,13 +186,13 @@ For those, use Playwright Component Testing or end-to-end Playwright/Cypress run
 
 ## Coverage Targets
 
-| Layer | Target |
-|---|---|
-| Pure utility functions | ≥90% |
-| Custom hooks | ≥85% |
-| Components (presentational) | ≥80% — behavior, not lines |
-| Container components | ≥70% — golden paths + error states |
-| Pages (E2E covered separately) | Smoke test per route minimum |
+| Layer                          | Target                             |
+| ------------------------------ | ---------------------------------- |
+| Pure utility functions         | ≥90%                               |
+| Custom hooks                   | ≥85%                               |
+| Components (presentational)    | ≥80% — behavior, not lines         |
+| Container components           | ≥70% — golden paths + error states |
+| Pages (E2E covered separately) | Smoke test per route minimum       |
 
 ## Anti-Patterns
 

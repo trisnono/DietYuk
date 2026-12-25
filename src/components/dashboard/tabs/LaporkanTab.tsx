@@ -1,5 +1,17 @@
 import { useState } from "react";
-import { Plus, X, ChevronLeft, ChevronRight, Scale, Check, Flame, TrendingDown, Target, Activity, Utensils } from "lucide-react";
+import {
+  Plus,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Scale,
+  Check,
+  Flame,
+  TrendingDown,
+  Target,
+  Activity,
+  Utensils,
+} from "lucide-react";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { getDayTotalCalories } from "@/services/dietyuk-db";
 import { toast } from "sonner";
@@ -32,7 +44,7 @@ export function LaporkanTab() {
   // Synchronized Real Workout Metrics
   const workoutCount = completedWorkoutDays.length;
   const caloriesBurned = completedWorkoutDays.length * 185; // Rata-rata 185 kcal per sesi
-  const activeMinutes = completedWorkoutDays.length * 16;   // Rata-rata 16 menit per sesi
+  const activeMinutes = completedWorkoutDays.length * 16; // Rata-rata 16 menit per sesi
 
   // Weight stats
   const currentWeight = db.user.weightKg ?? 60;
@@ -50,7 +62,9 @@ export function LaporkanTab() {
   const weightDelta =
     weightHistory.length > 1 && firstLog && lastLog
       ? (lastLog.weightKg - firstLog.weightKg).toFixed(1)
-      : (currentWeight - targetWeight > 0 ? `-${(currentWeight - targetWeight).toFixed(1)} target` : "0.0");
+      : currentWeight - targetWeight > 0
+        ? `-${(currentWeight - targetWeight).toFixed(1)} target`
+        : "0.0";
 
   // Calorie Deficit Calculation (Dinamis dari makanan yang dicatat hari ini)
   const isTodayWorkoutDone = completedWorkoutDays.includes(activeDay.dayNumber);
@@ -183,13 +197,15 @@ export function LaporkanTab() {
               </p>
             </div>
           </div>
-          <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${
-            loggedCaloriesToday === 0
-              ? "bg-neutral-100 text-neutral-600"
-              : isDeficitAchieved
-                ? "bg-emerald-100 text-emerald-800"
-                : "bg-amber-100 text-amber-800"
-          }`}>
+          <span
+            className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full ${
+              loggedCaloriesToday === 0
+                ? "bg-neutral-100 text-neutral-600"
+                : isDeficitAchieved
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-amber-100 text-amber-800"
+            }`}
+          >
             {loggedCaloriesToday === 0
               ? "Belum Catat Makan"
               : isDeficitAchieved
@@ -260,8 +276,8 @@ export function LaporkanTab() {
                       isToday
                         ? "bg-[#1A1A1A] text-white font-bold shadow-md"
                         : isWorkoutDone
-                        ? "bg-emerald-100 text-emerald-800 font-bold"
-                        : "text-neutral-700 hover:bg-neutral-100"
+                          ? "bg-emerald-100 text-emerald-800 font-bold"
+                          : "text-neutral-700 hover:bg-neutral-100"
                     }`}
                   >
                     {dayNum}
@@ -286,7 +302,8 @@ export function LaporkanTab() {
               <span className="text-xs text-neutral-400 font-normal">({weightUnit})</span>
             </h3>
             <p className="text-xs text-neutral-400">
-              Target Ideal: <strong>{targetWeight} kg</strong> (Sisa {(currentWeight - targetWeight).toFixed(1)} kg lagi)
+              Target Ideal: <strong>{targetWeight} kg</strong> (Sisa{" "}
+              {(currentWeight - targetWeight).toFixed(1)} kg lagi)
             </p>
           </div>
           <button
@@ -302,8 +319,12 @@ export function LaporkanTab() {
         {/* Target Progress Bar */}
         <div className="space-y-1.5 bg-neutral-50 p-3 rounded-2xl border border-neutral-100">
           <div className="flex items-center justify-between text-xs text-neutral-600">
-            <span>Saat Ini: <strong>{currentWeight.toFixed(1)} kg</strong></span>
-            <span>Target: <strong>{targetWeight} kg</strong></span>
+            <span>
+              Saat Ini: <strong>{currentWeight.toFixed(1)} kg</strong>
+            </span>
+            <span>
+              Target: <strong>{targetWeight} kg</strong>
+            </span>
           </div>
           <div className="w-full h-2.5 rounded-full bg-neutral-200 overflow-hidden">
             <div
@@ -325,15 +346,11 @@ export function LaporkanTab() {
           </div>
           <div className="px-1">
             <p className="text-[11px] text-neutral-400">Perubahan</p>
-            <p className="text-lg sm:text-xl font-black text-emerald-600 mt-0.5">
-              {weightDelta}
-            </p>
+            <p className="text-lg sm:text-xl font-black text-emerald-600 mt-0.5">{weightDelta}</p>
           </div>
           <div className="px-1">
             <p className="text-[11px] text-neutral-400">Rata-rata</p>
-            <p className="text-lg sm:text-xl font-black text-[#1A1A1A] mt-0.5">
-              {avgWeight}
-            </p>
+            <p className="text-lg sm:text-xl font-black text-[#1A1A1A] mt-0.5">{avgWeight}</p>
           </div>
         </div>
       </div>

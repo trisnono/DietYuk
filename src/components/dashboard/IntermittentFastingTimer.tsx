@@ -31,7 +31,8 @@ function loadIfState(): IfTimerState {
       protocol: parsed.protocol && parsed.protocol in PROTOCOL_HOURS ? parsed.protocol : "16:8",
       isFasting: Boolean(parsed.isFasting),
       startedAt: typeof parsed.startedAt === "string" ? parsed.startedAt : null,
-      completedSessions: typeof parsed.completedSessions === "number" ? parsed.completedSessions : 0,
+      completedSessions:
+        typeof parsed.completedSessions === "number" ? parsed.completedSessions : 0,
     };
   } catch {
     return { protocol: "16:8", isFasting: false, startedAt: null, completedSessions: 0 };
@@ -76,9 +77,7 @@ export function IntermittentFastingTimer({ highlighted = false }: IntermittentFa
   const startMs = state.startedAt ? new Date(state.startedAt).getTime() : nowMs;
   const elapsedMs = state.isFasting ? Math.max(0, nowMs - startMs) : 0;
   const remainingMs = Math.max(0, targetMs - elapsedMs);
-  const progressPct = state.isFasting
-    ? Math.min(100, Math.round((elapsedMs / targetMs) * 100))
-    : 0;
+  const progressPct = state.isFasting ? Math.min(100, Math.round((elapsedMs / targetMs) * 100)) : 0;
   const targetEndTime = state.startedAt
     ? new Date(startMs + targetMs).toLocaleTimeString("id-ID", {
         hour: "2-digit",
@@ -118,9 +117,7 @@ export function IntermittentFastingTimer({ highlighted = false }: IntermittentFa
         <div className="flex items-center gap-2.5">
           <div
             className={`w-9 h-9 rounded-xl grid place-items-center shrink-0 ${
-              state.isFasting
-                ? "bg-indigo-600 text-white"
-                : "bg-neutral-100 text-neutral-700"
+              state.isFasting ? "bg-indigo-600 text-white" : "bg-neutral-100 text-neutral-700"
             }`}
           >
             {state.isFasting ? <Flame className="w-4 h-4" /> : <Utensils className="w-4 h-4" />}

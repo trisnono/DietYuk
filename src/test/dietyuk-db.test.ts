@@ -109,7 +109,9 @@ describe("DietYuk business rules & Supabase client", () => {
       nowIso: "2026-11-28T10:00:00+07:00",
     });
     expect(futureRes.justCompletedDay).toBe(false);
-    expect(futureRes.nextDb.days.find((d) => d.dayNumber === 3)?.missions.pagi.completed).toBe(false);
+    expect(futureRes.nextDb.days.find((d) => d.dayNumber === 3)?.missions.pagi.completed).toBe(
+      false,
+    );
 
     // Same lastStreakDate -> streak does NOT increment
     const sameDateDb = createInitialDietYukState({ onboardingCompleted: true });

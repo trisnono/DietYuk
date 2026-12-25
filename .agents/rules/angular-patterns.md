@@ -6,6 +6,7 @@ paths:
   - "**/*.store.ts"
   - "**/*.routes.ts"
 ---
+
 # Angular Patterns
 
 > This file extends [common/patterns.md](common-patterns.md) with Angular specific content.
@@ -33,12 +34,12 @@ export class UserPageComponent {
 Services own all data access and business logic. Components delegate — no `HttpClient` in components.
 
 ```typescript
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class UserService {
   private http = inject(HttpClient);
 
   getUsers(): Observable<User[]> {
-    return this.http.get<User[]>('/api/users');
+    return this.http.get<User[]>("/api/users");
   }
 }
 ```
@@ -53,8 +54,7 @@ export class UserDetailComponent {
 
   userResource = resource({
     request: () => ({ id: this.userId() }),
-    loader: ({ request }) =>
-      firstValueFrom(inject(UserService).getUser(request.id)),
+    loader: ({ request }) => firstValueFrom(inject(UserService).getUser(request.id)),
   });
 }
 ```
@@ -90,7 +90,7 @@ export class UserComponent {
   ngOnInit() {
     this.userService.updates$
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(update => this.handleUpdate(update));
+      .subscribe((update) => this.handleUpdate(update));
   }
 }
 ```
@@ -102,14 +102,14 @@ export class UserComponent {
 ```typescript
 // app.routes.ts
 export const routes: Routes = [
-  { path: '', component: HomeComponent },
+  { path: "", component: HomeComponent },
   {
-    path: 'admin',
-    canMatch: [authGuard],           // CanMatch prevents loading the chunk at all
-    loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES),
+    path: "admin",
+    canMatch: [authGuard], // CanMatch prevents loading the chunk at all
+    loadChildren: () => import("./admin/admin.routes").then((m) => m.ADMIN_ROUTES),
   },
   {
-    path: 'users/:id',
+    path: "users/:id",
     resolve: { user: userResolver },
     component: UserDetailComponent,
   },
@@ -125,9 +125,7 @@ export const routes: Routes = [
 ```typescript
 export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.isAuthenticated()
-    ? true
-    : inject(Router).createUrlTree(['/login']);
+  return auth.isAuthenticated() ? true : inject(Router).createUrlTree(["/login"]);
 };
 ```
 
@@ -135,7 +133,7 @@ export const authGuard: CanActivateFn = () => {
 
 ```typescript
 export const userResolver: ResolveFn<User> = (route) => {
-  return inject(UserService).getUser(route.paramMap.get('id')!);
+  return inject(UserService).getUser(route.paramMap.get("id")!);
 };
 ```
 
@@ -145,7 +143,7 @@ Enable smooth route transitions with the View Transitions API:
 
 ```typescript
 // app.config.ts
-provideRouter(routes, withViewTransitions())
+provideRouter(routes, withViewTransitions());
 ```
 
 ## Dependency Injection Patterns
@@ -156,7 +154,7 @@ Provide services at component or route level when they should not be singletons:
 
 ```typescript
 @Component({
-  providers: [UserEditService],   // scoped to this component subtree
+  providers: [UserEditService], // scoped to this component subtree
 })
 export class UserEditComponent {}
 ```
@@ -194,7 +192,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 Register in `app.config.ts`:
 
 ```typescript
-provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))
+provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]));
 ```
 
 ## RxJS Operators
@@ -208,7 +206,7 @@ provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))
 search$ = this.query$.pipe(
   debounceTime(300),
   distinctUntilChanged(),
-  switchMap(q => this.service.search(q).pipe(catchError(() => of([])))),
+  switchMap((q) => this.service.search(q).pipe(catchError(() => of([])))),
 );
 ```
 
@@ -222,8 +220,8 @@ export class UserFormComponent {
   private fb = inject(FormBuilder);
 
   form = this.fb.group({
-    name: ['', Validators.required],
-    email: ['', [Validators.required, Validators.email]],
+    name: ["", Validators.required],
+    email: ["", [Validators.required, Validators.email]],
   });
 }
 ```
@@ -241,7 +239,9 @@ When using SSR, avoid `window`, `document`, `localStorage` directly — use `isP
 Use Angular CDK for headless, accessible components (Accordion, Listbox, Combobox, Menu, Tabs, Toolbar, Tree, Grid). Style ARIA attributes rather than managing them manually:
 
 ```css
-[aria-selected="true"] { background: var(--color-selected); }
+[aria-selected="true"] {
+  background: var(--color-selected);
+}
 ```
 
 ## Skill Reference

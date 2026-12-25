@@ -177,7 +177,10 @@ interface DietYukContextValue {
   validateVoucher: (
     code: string,
     cycle: BillingCycle,
-  ) => Promise<{ ok: true; code: string; finalPriceIdr: number; message: string } | { ok: false; message: string }>;
+  ) => Promise<
+    | { ok: true; code: string; finalPriceIdr: number; message: string }
+    | { ok: false; message: string }
+  >;
   verifyMayarOrder: (orderId?: string) => Promise<VerifyMayarOrderResult>;
   expireActiveOrder: () => void;
   clearActiveOrder: () => void;
@@ -302,7 +305,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
         const effectiveName = isSeedName ? fallbackName : remote.user.name;
         const effectiveFullName = isSeedName
           ? fallbackName
-          : (remote.user.fullName || remote.user.name);
+          : remote.user.fullName || remote.user.name;
 
         setDb({
           ...remote,
@@ -328,7 +331,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
               ...prev.user,
               id: userId,
               name: finalName,
-              fullName: isSeedName ? finalName : (prev.user.fullName || finalName),
+              fullName: isSeedName ? finalName : prev.user.fullName || finalName,
               role: effectiveRole,
               onboardingCompleted: true,
             },
@@ -711,15 +714,15 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       const eventType = payload.eventType ?? payload.category;
       const effectiveCategory: DietBarengSession["category"] =
         eventType === "cfd" ? "lari" : payload.category;
-      const paceBase = payload.paceOrLevel.trim() || (eventType === "cfd" ? "CFD • Pace Santai" : "Pemula Friendly");
+      const paceBase =
+        payload.paceOrLevel.trim() ||
+        (eventType === "cfd" ? "CFD • Pace Santai" : "Pemula Friendly");
       const newSession: DietBarengSession = {
         id: `ses_${Date.now()}`,
         category: effectiveCategory,
         eventType,
         title: payload.title.trim(),
-        subtitle:
-          payload.subtitle?.trim() ||
-          `${paceBase} • Bareng Member ${prev.user.city}`,
+        subtitle: payload.subtitle?.trim() || `${paceBase} • Bareng Member ${prev.user.city}`,
         location: payload.location.trim() || `Sekitar ${prev.user.city}`,
         ...(payload.mapsUrl?.trim() ? { mapsUrl: payload.mapsUrl.trim() } : {}),
         ...(effectiveCategory !== "virtual"
@@ -728,7 +731,8 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
         scheduleLabel: payload.scheduleLabel.trim() || "Minggu, 06.30 WIB",
         paceOrLevel: paceBase,
         participantCount: 0,
-        maxParticipants: payload.maxParticipants && payload.maxParticipants > 0 ? payload.maxParticipants : 20,
+        maxParticipants:
+          payload.maxParticipants && payload.maxParticipants > 0 ? payload.maxParticipants : 20,
         isJoined: false,
         isClosed: false,
         hostName: prev.user.role === "admin" ? "Admin Yukie" : prev.user.name,
@@ -846,7 +850,8 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       if (!supabase) {
         return {
           ok: false,
-          message: "Supabase belum dikonfigurasi. Silakan masuk akun untuk melanjutkan pembayaran Mayar.",
+          message:
+            "Supabase belum dikonfigurasi. Silakan masuk akun untuk melanjutkan pembayaran Mayar.",
         };
       }
 
@@ -939,92 +944,95 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const verifyMayarOrder = useCallback(async (orderId?: string): Promise<VerifyMayarOrderResult> => {
-    if (!supabase) {
-      return {
-        ok: false,
-        status: "error",
-        message: "Supabase belum dikonfigurasi.",
-      };
-    }
-
-    const { data: sessionData } = await supabase.auth.getSession();
-    const accessToken = sessionData.session?.access_token;
-    const uid = sessionData.session?.user.id;
-    if (!accessToken || !uid) {
-      return {
-        ok: false,
-        status: "error",
-        message: "Silakan masuk akun untuk memverifikasi status pembayaran.",
-      };
-    }
-
-    let resolvedOrderId = orderId?.trim();
-    if (!resolvedOrderId && typeof window !== "undefined") {
-      try {
-        resolvedOrderId =
-          window.localStorage?.getItem(`dietyuk_pending_mayar_order_${uid}`) || undefined;
-      } catch {
-        // ignore
+  const verifyMayarOrder = useCallback(
+    async (orderId?: string): Promise<VerifyMayarOrderResult> => {
+      if (!supabase) {
+        return {
+          ok: false,
+          status: "error",
+          message: "Supabase belum dikonfigurasi.",
+        };
       }
-    }
 
-    const res = await verifyMayarOrderServer({
-      data: {
-        accessToken,
-        ...(resolvedOrderId ? { orderId: resolvedOrderId } : {}),
-      },
-    });
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      const uid = sessionData.session?.user.id;
+      if (!accessToken || !uid) {
+        return {
+          ok: false,
+          status: "error",
+          message: "Silakan masuk akun untuk memverifikasi status pembayaran.",
+        };
+      }
 
-    if (!res.ok) {
-      return {
-        ok: false,
-        status: res.status,
-        ...("order" in res && res.order ? { order: res.order } : {}),
-        ...("paymentUrl" in res && res.paymentUrl ? { paymentUrl: res.paymentUrl } : {}),
-        message: res.message,
-      };
-    }
-
-    if (res.status === "paid") {
-      if (typeof window !== "undefined") {
+      let resolvedOrderId = orderId?.trim();
+      if (!resolvedOrderId && typeof window !== "undefined") {
         try {
-          window.localStorage?.removeItem(`dietyuk_pending_mayar_order_${uid}`);
+          resolvedOrderId =
+            window.localStorage?.getItem(`dietyuk_pending_mayar_order_${uid}`) || undefined;
         } catch {
           // ignore
         }
       }
-      setDb((prev) => {
-        const nextUser: UserProfile = {
-          ...prev.user,
-          planTier: "bestie_plus",
-          billingCycle: res.order.planCycle,
-          subscriptionExpiresAt: res.subscriptionExpiresAt ?? prev.user.subscriptionExpiresAt,
-        };
-        void syncProfileToSupabase(nextUser);
+
+      const res = await verifyMayarOrderServer({
+        data: {
+          accessToken,
+          ...(resolvedOrderId ? { orderId: resolvedOrderId } : {}),
+        },
+      });
+
+      if (!res.ok) {
         return {
+          ok: false,
+          status: res.status,
+          ...("order" in res && res.order ? { order: res.order } : {}),
+          ...("paymentUrl" in res && res.paymentUrl ? { paymentUrl: res.paymentUrl } : {}),
+          message: res.message,
+        };
+      }
+
+      if (res.status === "paid") {
+        if (typeof window !== "undefined") {
+          try {
+            window.localStorage?.removeItem(`dietyuk_pending_mayar_order_${uid}`);
+          } catch {
+            // ignore
+          }
+        }
+        setDb((prev) => {
+          const nextUser: UserProfile = {
+            ...prev.user,
+            planTier: "bestie_plus",
+            billingCycle: res.order.planCycle,
+            subscriptionExpiresAt: res.subscriptionExpiresAt ?? prev.user.subscriptionExpiresAt,
+          };
+          void syncProfileToSupabase(nextUser);
+          return {
+            ...prev,
+            activeOrder: res.order,
+            user: nextUser,
+          };
+        });
+      } else if (res.order) {
+        setDb((prev) => ({
           ...prev,
           activeOrder: res.order,
-          user: nextUser,
-        };
-      });
-    } else if (res.order) {
-      setDb((prev) => ({
-        ...prev,
-        activeOrder: res.order,
-      }));
-    }
+        }));
+      }
 
-    return {
-      ok: true,
-      status: res.status,
-      order: res.order,
-      ...("paymentUrl" in res && res.paymentUrl ? { paymentUrl: res.paymentUrl } : {}),
-      ...("subscriptionExpiresAt" in res
-        ? { subscriptionExpiresAt: res.subscriptionExpiresAt }
-        : {}),
-    };
-  }, []);
+      return {
+        ok: true,
+        status: res.status,
+        order: res.order,
+        ...("paymentUrl" in res && res.paymentUrl ? { paymentUrl: res.paymentUrl } : {}),
+        ...("subscriptionExpiresAt" in res
+          ? { subscriptionExpiresAt: res.subscriptionExpiresAt }
+          : {}),
+      };
+    },
+    [],
+  );
 
   const adminBroadcastMessage = useCallback((text: string, isPinned = true) => {
     const trimmed = text.trim();
@@ -1314,9 +1322,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
 
   const markWorkoutDayCompleted = useCallback((day: number) => {
     setDb((prev) => {
-      const current = Array.isArray(prev.completedWorkoutDays)
-        ? prev.completedWorkoutDays
-        : [1];
+      const current = Array.isArray(prev.completedWorkoutDays) ? prev.completedWorkoutDays : [1];
       if (current.includes(day)) return prev;
       const next = [...current, day].sort((a, b) => a - b);
       if (typeof window !== "undefined") {

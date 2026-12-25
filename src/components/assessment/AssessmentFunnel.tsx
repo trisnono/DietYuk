@@ -111,7 +111,9 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
 
   // Calculation screen percentage
   const [calcProgress, setCalcProgress] = useState<number>(0);
-  const [calcStatusText, setCalcStatusText] = useState<string>("Menganalisis profil metabolisme...");
+  const [calcStatusText, setCalcStatusText] = useState<string>(
+    "Menganalisis profil metabolisme...",
+  );
 
   // Calculations
   const calculatedBmi = useMemo(() => {
@@ -128,7 +130,11 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
 
   const dailyCalories = useMemo(() => {
     const goal: HealthGoal =
-      targetWeightKg < weightKg ? "turun_berat" : targetWeightKg > weightKg ? "naik_berat" : "jaga_berat";
+      targetWeightKg < weightKg
+        ? "turun_berat"
+        : targetWeightKg > weightKg
+          ? "naik_berat"
+          : "jaga_berat";
     const bmr = calculateBmr(weightKg, heightCm, age, gender);
     return calculateDailyCalorieTarget(bmr, "cukup_aktif", goal);
   }, [weightKg, targetWeightKg, heightCm, age, gender]);
@@ -189,7 +195,11 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
 
   const handleFinish = async () => {
     const goal: HealthGoal =
-      targetWeightKg < weightKg ? "turun_berat" : targetWeightKg > weightKg ? "naik_berat" : "jaga_berat";
+      targetWeightKg < weightKg
+        ? "turun_berat"
+        : targetWeightKg > weightKg
+          ? "naik_berat"
+          : "jaga_berat";
 
     const trimmedName = fullName.trim();
     await completeOnboarding({
@@ -221,9 +231,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
     weightUnit === "kg" ? `${weightKg} kg` : `${(weightKg * 2.20462).toFixed(1)} lbs`;
 
   const displayTargetWeight =
-    weightUnit === "kg"
-      ? `${targetWeightKg} kg`
-      : `${(targetWeightKg * 2.20462).toFixed(1)} lbs`;
+    weightUnit === "kg" ? `${targetWeightKg} kg` : `${(targetWeightKg * 2.20462).toFixed(1)} lbs`;
 
   return (
     <div className="min-h-screen bg-[#FDFDFD] flex flex-col justify-between items-center text-[#1A1A1A] select-none">
@@ -361,7 +369,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                     "flex flex-col items-center justify-between p-5 rounded-3xl border-2 transition-all active:scale-95 min-h-[220px]",
                     gender === "laki-laki"
                       ? "border-emerald-500 bg-emerald-50/50 shadow-md ring-2 ring-emerald-500/20"
-                      : "border-neutral-200 bg-white hover:border-neutral-300"
+                      : "border-neutral-200 bg-white hover:border-neutral-300",
                   )}
                 >
                   <div className="w-20 h-28 rounded-2xl bg-neutral-100 flex flex-col items-center justify-center text-neutral-400">
@@ -381,7 +389,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                     "flex flex-col items-center justify-between p-5 rounded-3xl border-2 transition-all active:scale-95 min-h-[220px]",
                     gender === "perempuan"
                       ? "border-emerald-500 bg-emerald-50/50 shadow-md ring-2 ring-emerald-500/20"
-                      : "border-neutral-200 bg-white hover:border-neutral-300"
+                      : "border-neutral-200 bg-white hover:border-neutral-300",
                   )}
                 >
                   <div className="w-20 h-28 rounded-2xl bg-neutral-100 flex flex-col items-center justify-center text-neutral-400">
@@ -438,7 +446,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                           "w-full flex items-center justify-between px-5 py-4 rounded-2xl border-2 transition-all font-bold text-sm",
                           isSelected
                             ? "border-emerald-500 bg-emerald-50/40 text-emerald-900"
-                            : "border-neutral-200 bg-white text-neutral-800 hover:border-neutral-300"
+                            : "border-neutral-200 bg-white text-neutral-800 hover:border-neutral-300",
                         )}
                       >
                         <span className="text-base">{item.label}</span>
@@ -447,14 +455,14 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                             "w-6 h-6 rounded-full flex items-center justify-center transition",
                             isSelected
                               ? "bg-emerald-500 text-white"
-                              : "border-2 border-neutral-300 text-transparent"
+                              : "border-2 border-neutral-300 text-transparent",
                           )}
                         >
                           <Check className="w-4 h-4 stroke-[3]" />
                         </div>
                       </button>
                     );
-                  }
+                  },
                 )}
               </div>
             </div>
@@ -482,7 +490,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                         "w-full flex items-center justify-between px-5 py-4 rounded-2xl border-2 transition-all font-bold text-left",
                         isSelected
                           ? "border-emerald-500 bg-emerald-50/40 text-emerald-950"
-                          : "border-neutral-200 bg-white text-neutral-800 hover:border-neutral-300"
+                          : "border-neutral-200 bg-white text-neutral-800 hover:border-neutral-300",
                       )}
                     >
                       <div className="flex items-center gap-3">
@@ -494,7 +502,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                           "w-5 h-5 rounded-full border-2 transition",
                           isSelected
                             ? "border-emerald-500 bg-emerald-500 ring-4 ring-emerald-100"
-                            : "border-neutral-300 bg-white"
+                            : "border-neutral-300 bg-white",
                         )}
                       />
                     </button>
@@ -532,7 +540,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                     "flex flex-col items-center justify-center p-6 rounded-3xl border-2 transition active:scale-95",
                     hasReachedBefore === false
                       ? "border-emerald-500 bg-emerald-50"
-                      : "border-neutral-200 bg-white hover:border-neutral-300"
+                      : "border-neutral-200 bg-white hover:border-neutral-300",
                   )}
                 >
                   <span className="text-2xl mb-2">❌</span>
@@ -549,7 +557,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                     "flex flex-col items-center justify-center p-6 rounded-3xl border-2 transition active:scale-95",
                     hasReachedBefore === true
                       ? "border-emerald-500 bg-emerald-50"
-                      : "border-neutral-200 bg-white hover:border-neutral-300"
+                      : "border-neutral-200 bg-white hover:border-neutral-300",
                   )}
                 >
                   <span className="text-2xl mb-2">✅</span>
@@ -563,9 +571,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
           {step === 5 && (
             <div className="flex flex-col items-center space-y-6 animate-in fade-in duration-300">
               <div className="text-center">
-                <h2 className="text-2xl font-black text-[#111827]">
-                  Seperti apa tipe menu Anda?
-                </h2>
+                <h2 className="text-2xl font-black text-[#111827]">Seperti apa tipe menu Anda?</h2>
                 <p className="text-xs text-neutral-500 mt-1">Kami sesuaikan resep harian Anda</p>
               </div>
 
@@ -578,7 +584,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                     "w-full flex items-center justify-between p-4 rounded-3xl border-2 transition-all text-left",
                     dietType === "standar"
                       ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/20"
-                      : "border-neutral-200 bg-white hover:border-neutral-300"
+                      : "border-neutral-200 bg-white hover:border-neutral-300",
                   )}
                 >
                   <div>
@@ -598,14 +604,12 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                     "w-full flex items-center justify-between p-4 rounded-3xl border-2 transition-all text-left",
                     dietType === "vegetarian"
                       ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/20"
-                      : "border-neutral-200 bg-white hover:border-neutral-300"
+                      : "border-neutral-200 bg-white hover:border-neutral-300",
                   )}
                 >
                   <div>
                     <span className="font-bold text-base text-[#111827] block">Vegetarian</span>
-                    <span className="text-xs text-neutral-500">
-                      Makanan tanpa daging atau ikan
-                    </span>
+                    <span className="text-xs text-neutral-500">Makanan tanpa daging atau ikan</span>
                   </div>
                   <div className="w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center text-3xl">
                     🥦
@@ -639,7 +643,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                     "flex flex-col items-center justify-center p-6 rounded-3xl border-2 transition active:scale-95",
                     eatsRegularHours === false
                       ? "border-emerald-500 bg-emerald-50"
-                      : "border-neutral-200 bg-white hover:border-neutral-300"
+                      : "border-neutral-200 bg-white hover:border-neutral-300",
                   )}
                 >
                   <span className="text-2xl mb-2">❌</span>
@@ -656,7 +660,7 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                     "flex flex-col items-center justify-center p-6 rounded-3xl border-2 transition active:scale-95",
                     eatsRegularHours === true
                       ? "border-emerald-500 bg-emerald-50"
-                      : "border-neutral-200 bg-white hover:border-neutral-300"
+                      : "border-neutral-200 bg-white hover:border-neutral-300",
                   )}
                 >
                   <span className="text-2xl mb-2">✅</span>
@@ -710,7 +714,8 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
             <div className="flex flex-col items-center space-y-6 animate-in fade-in duration-300 text-center">
               <div>
                 <h2 className="text-2xl font-black text-[#111827]">
-                  Bagaimana bentuk tubuh yang Anda <span className="text-emerald-600">inginkan</span>?
+                  Bagaimana bentuk tubuh yang Anda{" "}
+                  <span className="text-emerald-600">inginkan</span>?
                 </h2>
               </div>
 
@@ -819,7 +824,9 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                   onClick={() => setHeightUnit("cm")}
                   className={cn(
                     "px-5 py-1.5 rounded-full text-xs font-bold transition",
-                    heightUnit === "cm" ? "bg-emerald-500 text-white shadow-sm" : "text-neutral-500"
+                    heightUnit === "cm"
+                      ? "bg-emerald-500 text-white shadow-sm"
+                      : "text-neutral-500",
                   )}
                 >
                   cm
@@ -829,7 +836,9 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                   onClick={() => setHeightUnit("ft")}
                   className={cn(
                     "px-5 py-1.5 rounded-full text-xs font-bold transition",
-                    heightUnit === "ft" ? "bg-emerald-500 text-white shadow-sm" : "text-neutral-500"
+                    heightUnit === "ft"
+                      ? "bg-emerald-500 text-white shadow-sm"
+                      : "text-neutral-500",
                   )}
                 >
                   ft.
@@ -877,7 +886,9 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                   onClick={() => setWeightUnit("kg")}
                   className={cn(
                     "px-5 py-1.5 rounded-full text-xs font-bold transition",
-                    weightUnit === "kg" ? "bg-emerald-500 text-white shadow-sm" : "text-neutral-500"
+                    weightUnit === "kg"
+                      ? "bg-emerald-500 text-white shadow-sm"
+                      : "text-neutral-500",
                   )}
                 >
                   kg
@@ -887,7 +898,9 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                   onClick={() => setWeightUnit("lbs")}
                   className={cn(
                     "px-5 py-1.5 rounded-full text-xs font-bold transition",
-                    weightUnit === "lbs" ? "bg-emerald-500 text-white shadow-sm" : "text-neutral-500"
+                    weightUnit === "lbs"
+                      ? "bg-emerald-500 text-white shadow-sm"
+                      : "text-neutral-500",
                   )}
                 >
                   lbs
@@ -923,7 +936,9 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                 <div className="w-full h-2.5 rounded-full bg-gradient-to-r from-sky-400 via-emerald-400 via-amber-400 to-rose-400 relative mb-3">
                   <div
                     className="absolute -top-1 w-2 h-4.5 bg-black rounded-full shadow transition-all duration-200"
-                    style={{ left: `${Math.min(95, Math.max(5, (calculatedBmi.bmi / 35) * 100))}%` }}
+                    style={{
+                      left: `${Math.min(95, Math.max(5, (calculatedBmi.bmi / 35) * 100))}%`,
+                    }}
                   />
                 </div>
 
@@ -950,7 +965,9 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                   onClick={() => setWeightUnit("kg")}
                   className={cn(
                     "px-5 py-1.5 rounded-full text-xs font-bold transition",
-                    weightUnit === "kg" ? "bg-emerald-500 text-white shadow-sm" : "text-neutral-500"
+                    weightUnit === "kg"
+                      ? "bg-emerald-500 text-white shadow-sm"
+                      : "text-neutral-500",
                   )}
                 >
                   kg
@@ -960,7 +977,9 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                   onClick={() => setWeightUnit("lbs")}
                   className={cn(
                     "px-5 py-1.5 rounded-full text-xs font-bold transition",
-                    weightUnit === "lbs" ? "bg-emerald-500 text-white shadow-sm" : "text-neutral-500"
+                    weightUnit === "lbs"
+                      ? "bg-emerald-500 text-white shadow-sm"
+                      : "text-neutral-500",
                   )}
                 >
                   lbs
@@ -1017,7 +1036,9 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                 </div>
                 <div className="text-emerald-500 text-xl font-black">➔</div>
                 <div className="text-center">
-                  <span className="text-xs text-neutral-400 block font-bold">Berat yang dituju</span>
+                  <span className="text-xs text-neutral-400 block font-bold">
+                    Berat yang dituju
+                  </span>
                   <span className="text-xl font-black text-emerald-600">{targetWeightKg} kg</span>
                 </div>
               </div>
@@ -1065,14 +1086,10 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                     fill="transparent"
                   />
                 </svg>
-                <div className="absolute text-4xl font-black text-[#111827]">
-                  {calcProgress}%
-                </div>
+                <div className="absolute text-4xl font-black text-[#111827]">{calcProgress}%</div>
               </div>
 
-              <p className="text-sm font-medium text-neutral-500 animate-pulse">
-                {calcStatusText}
-              </p>
+              <p className="text-sm font-medium text-neutral-500 animate-pulse">{calcStatusText}</p>
             </div>
           )}
 
@@ -1100,7 +1117,9 @@ export function AssessmentFunnel({ onComplete }: AssessmentFunnelProps) {
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-neutral-200 text-center shadow-sm">
                   <span className="text-xs font-bold text-neutral-400 block">Estimasi Target</span>
-                  <span className="text-xl font-black text-[#111827]">~{estimatedWeeks} Minggu</span>
+                  <span className="text-xl font-black text-[#111827]">
+                    ~{estimatedWeeks} Minggu
+                  </span>
                   <span className="text-[10px] text-neutral-400 block">konsisten</span>
                 </div>
               </div>

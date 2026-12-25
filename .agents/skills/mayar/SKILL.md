@@ -79,10 +79,10 @@ should install, authenticate, select environments, search docs, and execute comm
 
 AI agents MUST distinguish between **coding application integrations** vs **direct shell administration & testing**:
 
-| User Intent / Task | Correct Action | Recommended Tool / Command |
-| --- | --- | --- |
-| **A. Implementing Mayar API in Application Code** (e.g. Node.js, Express, Next.js, FastAPI, Laravel) | 1. Read API specs & schemas via `mayar docs`<br>2. Write native HTTP requests (`fetch`, `axios`) in app source code.<br>*(Do NOT wrap CLI commands in backend handlers)* | `npx -y mayar@latest docs <topic> [--json]` |
-| **B. Direct Shell Operations & Administrative Tasks** (e.g. check balance, list invoices, create test product, register webhook) | Execute Mayar CLI commands directly in terminal for fast, convenient administration & testing | `npx -y mayar@latest balance`<br>`npx -y mayar@latest invoice list`<br>`npx -y mayar@latest product create`<br>`npx -y mayar@latest status` |
+| User Intent / Task                                                                                                               | Correct Action                                                                                                                                                           | Recommended Tool / Command                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Implementing Mayar API in Application Code** (e.g. Node.js, Express, Next.js, FastAPI, Laravel)                             | 1. Read API specs & schemas via `mayar docs`<br>2. Write native HTTP requests (`fetch`, `axios`) in app source code.<br>_(Do NOT wrap CLI commands in backend handlers)_ | `npx -y mayar@latest docs <topic> [--json]`                                                                                                 |
+| **B. Direct Shell Operations & Administrative Tasks** (e.g. check balance, list invoices, create test product, register webhook) | Execute Mayar CLI commands directly in terminal for fast, convenient administration & testing                                                                            | `npx -y mayar@latest balance`<br>`npx -y mayar@latest invoice list`<br>`npx -y mayar@latest product create`<br>`npx -y mayar@latest status` |
 
 ## Quick start for agents
 
@@ -125,26 +125,31 @@ npx -y mayar@latest --env sandbox whoami
 If `whoami` exits non-zero or returns `"valid": false`, authentication is needed:
 
 > **Option A — Non-interactive API key command (recommended for agents):**
+>
 > ```bash
 > npx -y mayar@latest api-key <your_api_key>
 > ```
 >
 > **Option B — Environment variable:**
+>
 > ```bash
 > export MAYAR_API_KEY=<your_api_key>
 > ```
 >
 > **Option C — Pass key per invocation:**
+>
 > ```bash
 > npx -y mayar@latest --api-key <your_api_key> whoami
 > ```
 >
 > **Option D — Browser OAuth login (interactive sessions):**
+>
 > ```bash
 > npx -y mayar@latest login [--no-browser]
 > ```
 >
 > **Option E — Interactive wizard:**
+>
 > ```bash
 > npx -y mayar@latest init
 > ```
@@ -334,19 +339,19 @@ credit fields only apply when it is `CREDIT`:
 {
   "name": "Kelas Premium",
   "description": "Akses penuh",
-  "redirectUrl": "https://example.com/thanks",   // optional
+  "redirectUrl": "https://example.com/thanks", // optional
   "coverImage": "https://example.com/cover.png", // optional
-  "hidePortalAccessInEmails": false,             // optional
+  "hidePortalAccessInEmails": false, // optional
   "membershipInfo": {
     "showMembers": true,
     "type": "MEMBERSHIP",
-    "creditValue": 100,              // optional, CREDIT type
-    "enableCreditTopup": true,       // optional, CREDIT type
-    "isAccumulateCredit": false,     // optional, CREDIT type
-    "isAccumulateTopupCredit": false,// optional, CREDIT type
-    "minCreditTopup": 10,            // optional, CREDIT type
-    "maxCreditTopup": 1000           // optional, CREDIT type
-  }
+    "creditValue": 100, // optional, CREDIT type
+    "enableCreditTopup": true, // optional, CREDIT type
+    "isAccumulateCredit": false, // optional, CREDIT type
+    "isAccumulateTopupCredit": false, // optional, CREDIT type
+    "minCreditTopup": 10, // optional, CREDIT type
+    "maxCreditTopup": 1000, // optional, CREDIT type
+  },
 }
 ```
 
@@ -359,20 +364,20 @@ three periods), so do not create a separate tier per billing cycle:
   "productId": "prd-42",
   "name": "Pro",
   "description": "Semua materi",
-  "notes": "internal",              // optional
-  "limit": 100,                     // optional, max members
-  "upfrontFee": 50000,              // optional, one-off joining fee
+  "notes": "internal", // optional
+  "limit": 100, // optional, max members
+  "upfrontFee": 50000, // optional, one-off joining fee
   "finishMembershipAt": "2027-01-01T00:00:00.000Z", // optional
-  "gracePeriodInDays": 3,           // optional
-  "trialPeriodInDays": 7,           // optional
-  "trialCredit": 10,                // optional, CREDIT type
-  "isTrialAvailable": true,         // optional, must be true to enable the trial
+  "gracePeriodInDays": 3, // optional
+  "trialPeriodInDays": 7, // optional
+  "trialCredit": 10, // optional, CREDIT type
+  "isTrialAvailable": true, // optional, must be true to enable the trial
   "redirectUrl": "https://example.com/thanks", // optional
   "periods": [
-    { "monthPeriod": 1,  "amount": 99000,   "status": "ACTIVE" },
-    { "monthPeriod": 12, "amount": 990000,  "status": "ACTIVE" },
-    { "isLifetime": true, "amount": 2500000, "status": "ACTIVE" }
-  ]
+    { "monthPeriod": 1, "amount": 99000, "status": "ACTIVE" },
+    { "monthPeriod": 12, "amount": 990000, "status": "ACTIVE" },
+    { "isLifetime": true, "amount": 2500000, "status": "ACTIVE" },
+  ],
 }
 ```
 
@@ -391,20 +396,20 @@ npx -y mayar@latest software verify <licenseCode> <productId>
 
 ## Global Flags
 
-| Flag | Description |
-| --- | --- |
-| `--json` | Output raw JSON (machine-readable) |
-| `--compact` | Compact JSON output (slug, title, section only for docs) |
-| `--limit N` | Page size / result limit (v2 pagination, default 10, max 50) |
-| `--after CURSOR` | Cursor for pagination (`nextStartingAfter` from previous response) |
-| `--api-key <key>` | Override API key for invocation |
-| `--sandbox` | Target sandbox environment (`api.mayar.club`) |
-| `--production` | Target production environment (`api.mayar.id`) |
-| `--env <value>` | Set environment: `sandbox` or `production` |
-| `--data <json|@file>` | Inline JSON string or path to JSON file (`@file.json`) |
-| `--refresh` | Force re-fetch cached data (for `docs`) |
-| `-v, --version` | Print version |
-| `-h, --help` | Print help |
+| Flag              | Description                                                        |
+| ----------------- | ------------------------------------------------------------------ |
+| `--json`          | Output raw JSON (machine-readable)                                 |
+| `--compact`       | Compact JSON output (slug, title, section only for docs)           |
+| `--limit N`       | Page size / result limit (v2 pagination, default 10, max 50)       |
+| `--after CURSOR`  | Cursor for pagination (`nextStartingAfter` from previous response) |
+| `--api-key <key>` | Override API key for invocation                                    |
+| `--sandbox`       | Target sandbox environment (`api.mayar.club`)                      |
+| `--production`    | Target production environment (`api.mayar.id`)                     |
+| `--env <value>`   | Set environment: `sandbox` or `production`                         |
+| `--data <json     | @file>`                                                            | Inline JSON string or path to JSON file (`@file.json`) |
+| `--refresh`       | Force re-fetch cached data (for `docs`)                            |
+| `-v, --version`   | Print version                                                      |
+| `-h, --help`      | Print help                                                         |
 
 ---
 

@@ -52,9 +52,7 @@ export function YukieView() {
   const isBestiePlus = db.user.planTier === "bestie_plus";
   const selectedPersonaMeta = YUKIE_PERSONAS[db.yukie.selectedPersona];
   const effectiveSelectedId: YukiePersonaId =
-    !isBestiePlus && selectedPersonaMeta?.isVipOnly
-      ? "bestie_suportif"
-      : db.yukie.selectedPersona;
+    !isBestiePlus && selectedPersonaMeta?.isVipOnly ? "bestie_suportif" : db.yukie.selectedPersona;
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -163,7 +161,8 @@ export function YukieView() {
                 <Sparkles className="w-3.5 h-3.5 text-[#5A8F6E]" />
               </h2>
               <p className="text-[11px] text-[#8A8A8A]">
-                Terhubung dengan target {db.user.dailyCalorieTarget ?? 1600} kkal/hari • Asupan hari ini: {todayCalories} kkal
+                Terhubung dengan target {db.user.dailyCalorieTarget ?? 1600} kkal/hari • Asupan hari
+                ini: {todayCalories} kkal
               </p>
             </div>
           </div>

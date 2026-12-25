@@ -118,8 +118,7 @@ export function CircleView({ showUpgradedBanner = false }: CircleViewProps) {
       return;
     }
     if (!newTitle.trim()) return;
-    const category: DietBarengSession["category"] =
-      newEventType === "cfd" ? "lari" : newEventType;
+    const category: DietBarengSession["category"] = newEventType === "cfd" ? "lari" : newEventType;
     createDietBarengSession({
       category,
       eventType: newEventType,

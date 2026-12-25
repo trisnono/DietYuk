@@ -4,6 +4,7 @@ paths:
   - "**/*.ts"
   - "**/ohosTest/**"
 ---
+
 # HarmonyOS / ArkTS Testing
 
 > This file extends [common/testing.md](common-testing.md) with HarmonyOS-specific testing practices.
@@ -43,26 +44,26 @@ hdc shell aa test -b com.example.app -m entry_test -s unittest /ets/TestRunner/O
 ## Unit Test Example
 
 ```typescript
-import { describe, it, expect } from '@ohos/hypium';
+import { describe, it, expect } from "@ohos/hypium";
 
 export default function UserViewModelTest() {
-  describe('UserViewModel', () => {
-    it('should_initialize_with_empty_state', 0, () => {
+  describe("UserViewModel", () => {
+    it("should_initialize_with_empty_state", 0, () => {
       const vm = new UserViewModel();
-      expect(vm.userName).assertEqual('');
+      expect(vm.userName).assertEqual("");
       expect(vm.isLoading).assertFalse();
     });
 
-    it('should_update_user_name', 0, () => {
+    it("should_update_user_name", 0, () => {
       const vm = new UserViewModel();
-      vm.updateUserName('Alice');
-      expect(vm.userName).assertEqual('Alice');
+      vm.updateUserName("Alice");
+      expect(vm.userName).assertEqual("Alice");
     });
 
-    it('should_handle_empty_input', 0, () => {
+    it("should_handle_empty_input", 0, () => {
       const vm = new UserViewModel();
-      vm.updateUserName('');
-      expect(vm.userName).assertEqual('');
+      vm.updateUserName("");
+      expect(vm.userName).assertEqual("");
       expect(vm.hasError).assertFalse();
     });
   });
@@ -72,26 +73,26 @@ export default function UserViewModelTest() {
 ## UI Test Example
 
 ```typescript
-import { describe, it, expect } from '@ohos/hypium';
-import { Driver, ON } from '@ohos.UiTest';
+import { describe, it, expect } from "@ohos/hypium";
+import { Driver, ON } from "@ohos.UiTest";
 
 export default function HomePageUITest() {
-  describe('HomePage_UI', () => {
-    it('should_display_title', 0, async () => {
+  describe("HomePage_UI", () => {
+    it("should_display_title", 0, async () => {
       const driver = Driver.create();
       await driver.delayMs(1000);
 
-      const title = await driver.findComponent(ON.text('Home'));
+      const title = await driver.findComponent(ON.text("Home"));
       expect(title !== null).assertTrue();
     });
 
-    it('should_navigate_to_detail_on_click', 0, async () => {
+    it("should_navigate_to_detail_on_click", 0, async () => {
       const driver = Driver.create();
-      const button = await driver.findComponent(ON.id('detailButton'));
+      const button = await driver.findComponent(ON.id("detailButton"));
       await button.click();
       await driver.delayMs(500);
 
-      const detailTitle = await driver.findComponent(ON.text('Detail'));
+      const detailTitle = await driver.findComponent(ON.text("Detail"));
       expect(detailTitle !== null).assertTrue();
     });
   });

@@ -47,11 +47,7 @@ const STRAVA_PRESET_WORKOUTS: SyncStravaInput[] = [
   },
 ];
 
-export function StravaClubCard({
-  onGoToGroupChat,
-}: {
-  onGoToGroupChat?: () => void;
-}) {
+export function StravaClubCard({ onGoToGroupChat }: { onGoToGroupChat?: () => void }) {
   const {
     db,
     connectStravaAccount,

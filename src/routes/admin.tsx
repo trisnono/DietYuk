@@ -18,7 +18,7 @@ function AdminRoutePage() {
   const navigate = useNavigate();
 
   const isAdmin = Boolean(
-    authUser && (db.user.role === "admin" || isAuthorizedAdminEmail(authUser.email))
+    authUser && (db.user.role === "admin" || isAuthorizedAdminEmail(authUser.email)),
   );
 
   useEffect(() => {

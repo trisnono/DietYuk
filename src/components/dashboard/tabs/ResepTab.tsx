@@ -74,7 +74,12 @@ const MEAL_POOL: Record<"breakfast" | "lunch" | "dinner", MealOption[]> = {
       calories: 280,
       time: "5 menit",
       desc: "Ringan, bebas susu sapi, dan kaya mikronutrisi.",
-      ingredients: ["1 buah pisang", "1 genggam bayam", "250ml susu kedelai tanpa gula", "1 sdt chia seed"],
+      ingredients: [
+        "1 buah pisang",
+        "1 genggam bayam",
+        "250ml susu kedelai tanpa gula",
+        "1 sdt chia seed",
+      ],
       dietTags: ["tidak_ada", "vegetarian", "vegan", "intermittent_fasting", "lainnya"],
       allergens: ["kedelai"],
     },
@@ -96,7 +101,12 @@ const MEAL_POOL: Record<"breakfast" | "lunch" | "dinner", MealOption[]> = {
       calories: 520,
       time: "25 menit",
       desc: "Asupan protein tinggi tanpa minyak berlebih.",
-      ingredients: ["150g dada ayam fillet", "1 mangkuk bayam & selada", "1/2 porsi nasi merah", "1 sdm olive oil"],
+      ingredients: [
+        "150g dada ayam fillet",
+        "1 mangkuk bayam & selada",
+        "1/2 porsi nasi merah",
+        "1 sdm olive oil",
+      ],
       dietTags: ["tidak_ada", "intermittent_fasting", "low_carb", "lainnya"],
       allergens: ["ayam"],
     },
@@ -106,7 +116,12 @@ const MEAL_POOL: Record<"breakfast" | "lunch" | "dinner", MealOption[]> = {
       calories: 510,
       time: "25 menit",
       desc: "Kaya omega-3 dan karbohidrat kompleks yang stabil.",
-      ingredients: ["150g ikan dori/salmon", "1 kentang rebus", "1 mangkuk brokoli kukus", "Lemon & lada"],
+      ingredients: [
+        "150g ikan dori/salmon",
+        "1 kentang rebus",
+        "1 mangkuk brokoli kukus",
+        "Lemon & lada",
+      ],
       dietTags: ["tidak_ada", "intermittent_fasting", "low_carb", "lainnya"],
       allergens: ["ikan", "seafood"],
     },
@@ -116,7 +131,11 @@ const MEAL_POOL: Record<"breakfast" | "lunch" | "dinner", MealOption[]> = {
       calories: 460,
       time: "15 menit",
       desc: "Serat lengkap khas Indonesia dengan protein nabati.",
-      ingredients: ["Kangkung, bayam, tauge rebus", "100g tempe & tahu kukus", "2 sdm bumbu kacang encer"],
+      ingredients: [
+        "Kangkung, bayam, tauge rebus",
+        "100g tempe & tahu kukus",
+        "2 sdm bumbu kacang encer",
+      ],
       dietTags: ["tidak_ada", "vegetarian", "vegan", "intermittent_fasting", "lainnya"],
       allergens: ["kacang", "kedelai"],
     },
@@ -136,7 +155,12 @@ const MEAL_POOL: Record<"breakfast" | "lunch" | "dinner", MealOption[]> = {
       calories: 440,
       time: "20 menit",
       desc: "Alternatif nabati bebas daging, bebas kacang tanah, dan tinggi serat.",
-      ingredients: ["150g jamur tiram", "1/2 porsi nasi merah", "80g edamame", "Bawang putih & saus tiram jamur"],
+      ingredients: [
+        "150g jamur tiram",
+        "1/2 porsi nasi merah",
+        "80g edamame",
+        "Bawang putih & saus tiram jamur",
+      ],
       dietTags: ["tidak_ada", "vegetarian", "vegan", "low_carb", "lainnya"],
       allergens: ["kedelai"],
     },
@@ -148,7 +172,12 @@ const MEAL_POOL: Record<"breakfast" | "lunch" | "dinner", MealOption[]> = {
       calories: 360,
       time: "15 menit",
       desc: "Ringan untuk lambung, mencegah penumpukan lemak malam.",
-      ingredients: ["120g ikan dori", "Wortel, buncis, brokoli", "Bawang putih, jahe, merica", "Kaldu bening"],
+      ingredients: [
+        "120g ikan dori",
+        "Wortel, buncis, brokoli",
+        "Bawang putih, jahe, merica",
+        "Kaldu bening",
+      ],
       dietTags: ["tidak_ada", "keto", "low_carb", "intermittent_fasting", "lainnya"],
       allergens: ["ikan", "seafood"],
     },
@@ -158,7 +187,12 @@ const MEAL_POOL: Record<"breakfast" | "lunch" | "dinner", MealOption[]> = {
       calories: 350,
       time: "15 menit",
       desc: "Menu malam nabati yang mengenyangkan dan ramah pencernaan.",
-      ingredients: ["120g tempe", "Wortel, buncis, jagung manis", "1 sdt minyak kelapa", "Bawang putih"],
+      ingredients: [
+        "120g tempe",
+        "Wortel, buncis, jagung manis",
+        "1 sdt minyak kelapa",
+        "Bawang putih",
+      ],
       dietTags: ["tidak_ada", "vegetarian", "vegan", "intermittent_fasting", "lainnya"],
       allergens: ["kedelai"],
     },
@@ -178,14 +212,23 @@ const MEAL_POOL: Record<"breakfast" | "lunch" | "dinner", MealOption[]> = {
       calories: 310,
       time: "10 menit",
       desc: "Bebas kedelai, bebas telur, ringan dan tinggi serat.",
-      ingredients: ["Selada, timun, tomat ceri", "1/2 buah alpukat", "1 sdm biji labu / chia", "Perasan lemon & olive oil"],
+      ingredients: [
+        "Selada, timun, tomat ceri",
+        "1/2 buah alpukat",
+        "1 sdm biji labu / chia",
+        "Perasan lemon & olive oil",
+      ],
       dietTags: ALL_DIET_TAGS,
       allergens: [],
     },
   ],
 };
 
-function isMealCompatible(meal: MealOption, dietType: DietType | undefined, allergies: string[]): boolean {
+function isMealCompatible(
+  meal: MealOption,
+  dietType: DietType | undefined,
+  allergies: string[],
+): boolean {
   const normalizedAllergies = allergies.map((a) => a.toLowerCase().trim()).filter(Boolean);
   const hasAllergyConflict = normalizedAllergies.some(
     (al) =>
@@ -220,16 +263,35 @@ export const GROCERY_CATEGORIES = [
       { id: "g1", name: "Alpukat Mentega (3 buah)", allergens: [] as string[] },
       { id: "g2", name: "Bayam Hijau & Kangkung Segar (2 ikat)", allergens: [] as string[] },
       { id: "g3", name: "Brokoli & Kembang Kol (500g)", allergens: [] as string[] },
-      { id: "g4", name: "Pisang Cavendish & Apel Malang (1 sisir / 1 kg)", allergens: [] as string[] },
+      {
+        id: "g4",
+        name: "Pisang Cavendish & Apel Malang (1 sisir / 1 kg)",
+        allergens: [] as string[],
+      },
       { id: "g5", name: "Wortel & Buncis Muda (500g)", allergens: [] as string[] },
     ],
   },
   {
     category: "Sumber Protein Sehat",
     items: [
-      { id: "g6", name: "Dada Ayam Fillet Tanpa Kulit (1 kg)", allergens: ["ayam"], hideForPlantBased: true },
-      { id: "g7", name: "Telur Ayam Kampung / Omega (1 tray)", allergens: ["telur"], hideForVegan: true },
-      { id: "g8", name: "Ikan Salmon / Tenggiri / Dori (500g)", allergens: ["ikan", "seafood"], hideForPlantBased: true },
+      {
+        id: "g6",
+        name: "Dada Ayam Fillet Tanpa Kulit (1 kg)",
+        allergens: ["ayam"],
+        hideForPlantBased: true,
+      },
+      {
+        id: "g7",
+        name: "Telur Ayam Kampung / Omega (1 tray)",
+        allergens: ["telur"],
+        hideForVegan: true,
+      },
+      {
+        id: "g8",
+        name: "Ikan Salmon / Tenggiri / Dori (500g)",
+        allergens: ["ikan", "seafood"],
+        hideForPlantBased: true,
+      },
       { id: "g9", name: "Tempe Kedelai & Tahu Putih Organik", allergens: ["kedelai"] },
     ],
   },
@@ -475,9 +537,7 @@ export function ResepTab({ onSelectDayAction }: ResepTabProps) {
             <span className="text-base sm:text-lg font-bold text-[#1A1A1A] group-hover:text-amber-700 transition-colors">
               {item.title}
             </span>
-            <span className="text-[10px] text-neutral-400 mt-0.5">
-              ~{item.calories} kcal
-            </span>
+            <span className="text-[10px] text-neutral-400 mt-0.5">~{item.calories} kcal</span>
           </button>
         ))}
       </div>
@@ -570,9 +630,7 @@ export function ResepTab({ onSelectDayAction }: ResepTabProps) {
                     </span>
                   </div>
                 </div>
-                <h4 className="text-sm font-semibold text-[#1A1A1A]">
-                  {activeRecipe.lunch.name}
-                </h4>
+                <h4 className="text-sm font-semibold text-[#1A1A1A]">{activeRecipe.lunch.name}</h4>
                 <p className="text-xs text-neutral-500">{activeRecipe.lunch.desc}</p>
                 <div className="pt-1.5 flex flex-wrap gap-1">
                   {activeRecipe.lunch.ingredients.map((ing, idx) => (
@@ -606,9 +664,7 @@ export function ResepTab({ onSelectDayAction }: ResepTabProps) {
                     </span>
                   </div>
                 </div>
-                <h4 className="text-sm font-semibold text-[#1A1A1A]">
-                  {activeRecipe.dinner.name}
-                </h4>
+                <h4 className="text-sm font-semibold text-[#1A1A1A]">{activeRecipe.dinner.name}</h4>
                 <p className="text-xs text-neutral-500">{activeRecipe.dinner.desc}</p>
                 <div className="pt-1.5 flex flex-wrap gap-1">
                   {activeRecipe.dinner.ingredients.map((ing, idx) => (

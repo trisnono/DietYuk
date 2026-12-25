@@ -20,4 +20,3 @@ function OnboardingPage() {
 
   return <AssessmentFunnel onComplete={() => navigate({ to: "/" })} />;
 }
-

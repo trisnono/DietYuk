@@ -63,11 +63,27 @@ const WORKOUT_PLANS: WorkoutDayPlan[] = Array.from({ length: 30 }, (_, i) => {
       calories: 85,
       isRest: true,
       exercises: [
-        { name: "Peregangan Leher & Bahu", seconds: 35, guide: "Putar bahu perlahan, tarik napas dalam" },
+        {
+          name: "Peregangan Leher & Bahu",
+          seconds: 35,
+          guide: "Putar bahu perlahan, tarik napas dalam",
+        },
         { name: "Cat-Cow Stretch", seconds: 45, guide: "Lengkungkan dan ratakan punggung ritmis" },
-        { name: "Child's Pose", seconds: 50, guide: "Tumpukan pinggul di tumit, rilekskan tulang belakang" },
-        { name: "Hamstring Standing Stretch", seconds: 40, guide: "Luruskan satu kaki ke depan, condongkan dada" },
-        { name: "Pernapasan Diafragma Dalam", seconds: 60, guide: "Tarik napas 4 detik, hembuskan 6 detik" },
+        {
+          name: "Child's Pose",
+          seconds: 50,
+          guide: "Tumpukan pinggul di tumit, rilekskan tulang belakang",
+        },
+        {
+          name: "Hamstring Standing Stretch",
+          seconds: 40,
+          guide: "Luruskan satu kaki ke depan, condongkan dada",
+        },
+        {
+          name: "Pernapasan Diafragma Dalam",
+          seconds: 60,
+          guide: "Tarik napas 4 detik, hembuskan 6 detik",
+        },
       ],
     };
   }
@@ -77,19 +93,50 @@ const WORKOUT_PLANS: WorkoutDayPlan[] = Array.from({ length: 30 }, (_, i) => {
   if (focusCycle === 1) {
     return {
       day,
-      title: day === 1 ? "Full Body Fat Burn Kickoff" : `HIIT Pembakar Lemak Tubuh (Fase ${Math.ceil(day / 3)})`,
+      title:
+        day === 1
+          ? "Full Body Fat Burn Kickoff"
+          : `HIIT Pembakar Lemak Tubuh (Fase ${Math.ceil(day / 3)})`,
       focus: "Kardio pembakar kalori tinggi & percepat metabolisme",
       durationMinutes: 16 + (day % 4),
       calories: 180 + (day % 5) * 15,
       isRest: false,
       exercises: [
-        { name: "Jumping Jacks (Pemanasan)", seconds: 35, guide: "Buka tutup kaki dan tangan dengan ritme stabil" },
-        { name: "High Knees", seconds: 40, guide: "Angkat lutut setinggi pinggang, ayunkan tangan" },
-        { name: "Bodyweight Squats", seconds: 45, guide: "Dorong pinggul ke belakang, dada tetap tegak" },
-        { name: "Mountain Climbers", seconds: 40, guide: "Tarik lutut ke arah dada secepat mungkin" },
-        { name: "Burpees Pemula", seconds: 35, guide: "Turun tangan ke lantai, langkahkan kaki, berdiri tegak" },
-        { name: "Plank Hold", seconds: 45, guide: "Kencangkan perut dan pantat, tubuh lurus satu garis" },
-        { name: "Pendinginan & Tarik Napas", seconds: 35, guide: "Regangkan kedua paha dan atur detak jantung" },
+        {
+          name: "Jumping Jacks (Pemanasan)",
+          seconds: 35,
+          guide: "Buka tutup kaki dan tangan dengan ritme stabil",
+        },
+        {
+          name: "High Knees",
+          seconds: 40,
+          guide: "Angkat lutut setinggi pinggang, ayunkan tangan",
+        },
+        {
+          name: "Bodyweight Squats",
+          seconds: 45,
+          guide: "Dorong pinggul ke belakang, dada tetap tegak",
+        },
+        {
+          name: "Mountain Climbers",
+          seconds: 40,
+          guide: "Tarik lutut ke arah dada secepat mungkin",
+        },
+        {
+          name: "Burpees Pemula",
+          seconds: 35,
+          guide: "Turun tangan ke lantai, langkahkan kaki, berdiri tegak",
+        },
+        {
+          name: "Plank Hold",
+          seconds: 45,
+          guide: "Kencangkan perut dan pantat, tubuh lurus satu garis",
+        },
+        {
+          name: "Pendinginan & Tarik Napas",
+          seconds: 35,
+          guide: "Regangkan kedua paha dan atur detak jantung",
+        },
       ],
     };
   } else if (focusCycle === 2) {
@@ -101,12 +148,36 @@ const WORKOUT_PLANS: WorkoutDayPlan[] = Array.from({ length: 30 }, (_, i) => {
       calories: 165 + (day % 4) * 15,
       isRest: false,
       exercises: [
-        { name: "Arm Circles & Torso Twists", seconds: 35, guide: "Putar badan santai untuk menghangatkan pinggang" },
-        { name: "Bicycle Crunches", seconds: 40, guide: "Siku kanan ke lutut kiri bergantian, perut terkunci" },
-        { name: "Russian Twists", seconds: 40, guide: "Duduk condong 45 derajat, putar bahu kiri kanan" },
-        { name: "Leg Raises", seconds: 35, guide: "Angkat kaki lurus ke atas tanpa punggung melengkung" },
-        { name: "Plank Hip Dips", seconds: 40, guide: "Dari posisi plank, sentuhkan pinggul ke kanan dan kiri" },
-        { name: "Cobra Stretch", seconds: 40, guide: "Angkat dada dari matras, rasakan regangan di perut" },
+        {
+          name: "Arm Circles & Torso Twists",
+          seconds: 35,
+          guide: "Putar badan santai untuk menghangatkan pinggang",
+        },
+        {
+          name: "Bicycle Crunches",
+          seconds: 40,
+          guide: "Siku kanan ke lutut kiri bergantian, perut terkunci",
+        },
+        {
+          name: "Russian Twists",
+          seconds: 40,
+          guide: "Duduk condong 45 derajat, putar bahu kiri kanan",
+        },
+        {
+          name: "Leg Raises",
+          seconds: 35,
+          guide: "Angkat kaki lurus ke atas tanpa punggung melengkung",
+        },
+        {
+          name: "Plank Hip Dips",
+          seconds: 40,
+          guide: "Dari posisi plank, sentuhkan pinggul ke kanan dan kiri",
+        },
+        {
+          name: "Cobra Stretch",
+          seconds: 40,
+          guide: "Angkat dada dari matras, rasakan regangan di perut",
+        },
       ],
     };
   } else {
@@ -118,11 +189,31 @@ const WORKOUT_PLANS: WorkoutDayPlan[] = Array.from({ length: 30 }, (_, i) => {
       calories: 195 + (day % 3) * 15,
       isRest: false,
       exercises: [
-        { name: "Jogging di Tempat", seconds: 40, guide: "Lari santai di tempat untuk melumasi sendi lutut" },
-        { name: "Sumo Squats", seconds: 45, guide: "Buka kaki lebar, ujung kaki mengarah keluar 45 derajat" },
-        { name: "Alternating Lunges", seconds: 40, guide: "Langkah ke depan, turunkan lutut belakang 90 derajat" },
-        { name: "Glute Bridges", seconds: 45, guide: "Angkat pinggul ke atas, remas pantat di titik tertinggi" },
-        { name: "Calf Raises", seconds: 40, guide: "Jinjitkan tumit setinggi mungkin, tahan 1 detik" },
+        {
+          name: "Jogging di Tempat",
+          seconds: 40,
+          guide: "Lari santai di tempat untuk melumasi sendi lutut",
+        },
+        {
+          name: "Sumo Squats",
+          seconds: 45,
+          guide: "Buka kaki lebar, ujung kaki mengarah keluar 45 derajat",
+        },
+        {
+          name: "Alternating Lunges",
+          seconds: 40,
+          guide: "Langkah ke depan, turunkan lutut belakang 90 derajat",
+        },
+        {
+          name: "Glute Bridges",
+          seconds: 45,
+          guide: "Angkat pinggul ke atas, remas pantat di titik tertinggi",
+        },
+        {
+          name: "Calf Raises",
+          seconds: 40,
+          guide: "Jinjitkan tumit setinggi mungkin, tahan 1 detik",
+        },
         { name: "Quad Stretch", seconds: 40, guide: "Tarik tumit ke belakang mendekati pinggul" },
       ],
     };
@@ -172,7 +263,8 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
   const [isResting, setIsResting] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isLowImpact, setIsLowImpact] = useState(false);
-  const [workoutFinishedCelebration, setWorkoutFinishedCelebration] = useState<WorkoutDayPlan | null>(null);
+  const [workoutFinishedCelebration, setWorkoutFinishedCelebration] =
+    useState<WorkoutDayPlan | null>(null);
 
   const REST_DURATION = 15; // 15 detik jeda istirahat antar gerakan
 
@@ -248,8 +340,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
   }, [isTimerRunning, playingWorkout, currentExIndex, isResting, soundEnabled]);
 
   const activeDayNumber = activeDay?.dayNumber ?? 1;
-  const activeTodayPlan =
-    WORKOUT_PLANS[activeDayNumber - 1] ??
+  const activeTodayPlan = WORKOUT_PLANS[activeDayNumber - 1] ??
     WORKOUT_PLANS[0] ?? {
       day: 1,
       title: "Full Body Fat Burn Kickoff",
@@ -385,7 +476,8 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
             <span className="text-[11px] font-bold text-[#8A8A8A] truncate">Terbakar</span>
           </div>
           <p className="text-base sm:text-xl font-extrabold text-[#1A1A1A] whitespace-nowrap">
-            {totalBurnedCalories} <span className="text-[11px] sm:text-xs font-medium text-[#8A8A8A]">kcal</span>
+            {totalBurnedCalories}{" "}
+            <span className="text-[11px] sm:text-xs font-medium text-[#8A8A8A]">kcal</span>
           </p>
           <p className="text-[10px] text-[#8A8A8A] truncate">Dari sesi workout</p>
         </div>
@@ -396,7 +488,8 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
             <span className="text-[11px] font-bold text-[#8A8A8A] truncate">Waktu</span>
           </div>
           <p className="text-base sm:text-xl font-extrabold text-[#1A1A1A] whitespace-nowrap">
-            {totalWorkoutMinutes} <span className="text-[11px] sm:text-xs font-medium text-[#8A8A8A]">mnt</span>
+            {totalWorkoutMinutes}{" "}
+            <span className="text-[11px] sm:text-xs font-medium text-[#8A8A8A]">mnt</span>
           </p>
           <p className="text-[10px] text-[#8A8A8A] truncate">Latihan terlaksana</p>
         </div>
@@ -460,7 +553,9 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
               className="px-6 py-2.5 rounded-full bg-[#5A8F6E] hover:bg-[#4B785D] active:scale-95 text-white text-xs sm:text-sm font-bold shadow-xs flex items-center gap-2 transition"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>{isTodayWorkoutDone ? "Ulangi Latihan Hari Ini" : "Mulai Latihan Sekarang"}</span>
+              <span>
+                {isTodayWorkoutDone ? "Ulangi Latihan Hari Ini" : "Mulai Latihan Sekarang"}
+              </span>
             </button>
 
             <button
@@ -491,12 +586,8 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
 
         {/* Days List */}
         {(() => {
-          const completedPlans = WORKOUT_PLANS.filter((p) =>
-            completedWorkoutDays.includes(p.day),
-          );
-          const upcomingPlans = WORKOUT_PLANS.filter(
-            (p) => !completedWorkoutDays.includes(p.day),
-          );
+          const completedPlans = WORKOUT_PLANS.filter((p) => completedWorkoutDays.includes(p.day));
+          const upcomingPlans = WORKOUT_PLANS.filter((p) => !completedWorkoutDays.includes(p.day));
 
           const renderPlanCard = (plan: WorkoutDayPlan) => {
             const isCompleted = completedWorkoutDays.includes(plan.day);
@@ -610,9 +701,7 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                   </button>
 
                   {showCompletedDays && (
-                    <div className="space-y-2.5">
-                      {completedPlans.map(renderPlanCard)}
-                    </div>
+                    <div className="space-y-2.5">{completedPlans.map(renderPlanCard)}</div>
                   )}
                 </div>
               )}
@@ -711,14 +800,14 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
               </button>
             </div>
 
-            <p className="text-xs text-neutral-500 leading-relaxed">
-              {selectedDayPlan.focus}
-            </p>
+            <p className="text-xs text-neutral-500 leading-relaxed">{selectedDayPlan.focus}</p>
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="bg-neutral-50 p-2.5 rounded-xl border border-neutral-100">
                 <span className="text-neutral-400 block text-[10px]">Durasi Target</span>
-                <span className="font-bold text-neutral-800">{selectedDayPlan.durationMinutes} Menit</span>
+                <span className="font-bold text-neutral-800">
+                  {selectedDayPlan.durationMinutes} Menit
+                </span>
               </div>
               <div className="bg-orange-50 p-2.5 rounded-xl border border-orange-100">
                 <span className="text-orange-400 block text-[10px]">Estimasi Kalori</span>
@@ -732,7 +821,9 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                 <h4 className="text-xs font-bold text-neutral-700 uppercase tracking-wider">
                   Daftar Gerakan ({selectedDayPlan.exercises.length})
                 </h4>
-                <span className="text-[10px] text-emerald-600 font-medium">Klik untuk lihat animasi</span>
+                <span className="text-[10px] text-emerald-600 font-medium">
+                  Klik untuk lihat animasi
+                </span>
               </div>
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
                 {selectedDayPlan.exercises.map((ex, idx) => (
@@ -829,15 +920,14 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
               </div>
 
               <div className="space-y-1">
-                <h2 className="text-xl font-black text-neutral-900">
-                  Waktu Pemulihan Otot
-                </h2>
+                <h2 className="text-xl font-black text-neutral-900">Waktu Pemulihan Otot</h2>
                 <p className="text-xs text-neutral-500 max-w-xs mx-auto leading-relaxed">
                   Rilekskan otot, ambil napas dalam, dan bersiap untuk gerakan berikutnya:
                 </p>
                 {currentExIndex < playingWorkout.exercises.length - 1 && (
                   <p className="text-xs font-bold text-emerald-700 bg-emerald-50 py-1 px-3 rounded-full inline-block mt-1">
-                    Berikutnya: {playingWorkout.exercises[currentExIndex + 1]?.name} ({playingWorkout.exercises[currentExIndex + 1]?.seconds}s)
+                    Berikutnya: {playingWorkout.exercises[currentExIndex + 1]?.name} (
+                    {playingWorkout.exercises[currentExIndex + 1]?.seconds}s)
                   </p>
                 )}
               </div>

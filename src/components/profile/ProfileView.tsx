@@ -229,9 +229,7 @@ export function ProfileView() {
           {/* Details */}
           <div className="flex-1 text-center sm:text-left min-w-0">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-              <h1 className="font-display font-bold text-xl text-[#1A1A1A]">
-                {displayName}
-              </h1>
+              <h1 className="font-display font-bold text-xl text-[#1A1A1A]">{displayName}</h1>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
                 {isGuest ? "Belum Login" : isBestiePlus ? "Bestie+ VIP" : "Paket Starter"}
               </span>

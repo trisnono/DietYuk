@@ -63,23 +63,14 @@ export function ExercisePoseAvatar({
   }
   if (norm.includes("plank")) {
     return (
-      <PlankPose
-        isPlaying={isPlaying}
-        isDips={norm.includes("dip")}
-        isLowImpact={isLowImpact}
-      />
+      <PlankPose isPlaying={isPlaying} isDips={norm.includes("dip")} isLowImpact={isLowImpact} />
     );
   }
   if (norm.includes("mountain climber")) {
     return <MountainClimberPose isPlaying={isPlaying} isLowImpact={isLowImpact} />;
   }
   if (norm.includes("push-up") || norm.includes("push up")) {
-    return (
-      <PushupPose
-        isPlaying={isPlaying}
-        isLowImpact={isLowImpact || norm.includes("knee")}
-      />
-    );
+    return <PushupPose isPlaying={isPlaying} isLowImpact={isLowImpact || norm.includes("knee")} />;
   }
   if (norm.includes("bridge")) {
     return <GluteBridgePose isPlaying={isPlaying} />;
@@ -106,11 +97,7 @@ export function ExercisePoseAvatar({
   }
   if (norm.includes("squat")) {
     return (
-      <SquatPose
-        isPlaying={isPlaying}
-        isSumo={norm.includes("sumo")}
-        isLowImpact={isLowImpact}
-      />
+      <SquatPose isPlaying={isPlaying} isSumo={norm.includes("sumo")} isLowImpact={isLowImpact} />
     );
   }
   if (norm.includes("lunge")) {

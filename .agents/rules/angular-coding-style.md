@@ -9,6 +9,7 @@ paths:
   - "**/*.resolver.ts"
   - "**/*.module.ts"
 ---
+
 # Angular Coding Style
 
 > This file extends [common/coding-style.md](common-coding-style.md) with Angular specific content.
@@ -34,10 +35,10 @@ Prefer standalone components (v17+ default). Use `OnPush` change detection on al
 
 ```typescript
 @Component({
-  selector: 'app-user-card',
+  selector: "app-user-card",
   standalone: true,
   imports: [RouterModule],
-  templateUrl: './user-card.component.html',
+  templateUrl: "./user-card.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserCardComponent {
@@ -103,7 +104,7 @@ Use `resource()` to fetch async data reactively without manual subscriptions:
 ```typescript
 userResource = resource({
   request: () => ({ id: this.userId() }),
-  loader: ({ request }) => fetch(`/api/users/${request.id}`).then(r => r.json()),
+  loader: ({ request }) => fetch(`/api/users/${request.id}`).then((r) => r.json()),
 });
 
 // Access: userResource.value(), userResource.isLoading(), userResource.error()
@@ -115,10 +116,12 @@ Use `effect()` only for side effects that must react to signal changes (logging,
 
 ```typescript
 // CORRECT: Side effect
-effect(() => console.log('User changed:', this.user()));
+effect(() => console.log("User changed:", this.user()));
 
 // WRONG: Use computed instead
-effect(() => { this.fullName.set(`${this.first()} ${this.last()}`); });
+effect(() => {
+  this.fullName.set(`${this.first()} ${this.last()}`);
+});
 ```
 
 ## Templates
@@ -127,15 +130,13 @@ Use v17+ block syntax. Always provide `track` in `@for`:
 
 ```html
 @for (item of items(); track item.id) {
-  <app-item [item]="item" />
-}
-
-@if (isLoading()) {
-  <app-spinner />
+<app-item [item]="item" />
+} @if (isLoading()) {
+<app-spinner />
 } @else if (error()) {
-  <app-error [message]="error()" />
+<app-error [message]="error()" />
 } @else {
-  <app-content [data]="data()" />
+<app-content [data]="data()" />
 }
 ```
 
@@ -155,8 +156,8 @@ export class LoginComponent {
   private fb = inject(FormBuilder);
 
   form = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    email: ["", [Validators.required, Validators.email]],
+    password: ["", [Validators.required, Validators.minLength(8)]],
   });
 
   submit() {

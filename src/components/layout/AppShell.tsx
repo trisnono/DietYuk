@@ -72,11 +72,7 @@ export function AppShell({
     authUser && (db.user.role === "admin" || isAuthorizedAdminEmail(authUser.email)),
   );
   const displayName = authUser ? db.user.fullName || db.user.name : "Mode Tamu";
-  const planLabel = authUser
-    ? isBestiePlus
-      ? "Paket VIP"
-      : "Paket Gratis"
-    : "Belum Login";
+  const planLabel = authUser ? (isBestiePlus ? "Paket VIP" : "Paket Gratis") : "Belum Login";
   const initials = authUser ? getUserInitials(displayName) : "T";
 
   return (

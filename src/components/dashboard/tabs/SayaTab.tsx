@@ -131,7 +131,9 @@ export function SayaTab() {
               {isCloudSynced ? db.user.name : "Simpan data ke akun cloud"}
             </h2>
             <p className="text-xs text-neutral-400 truncate">
-              {isCloudSynced ? (authUser?.email ?? "Tersambung ke Supabase") : "Tidak pernah di cadangkan"}
+              {isCloudSynced
+                ? (authUser?.email ?? "Tersambung ke Supabase")
+                : "Tidak pernah di cadangkan"}
             </p>
           </div>
         </div>
@@ -235,9 +237,7 @@ export function SayaTab() {
             <div className="w-9 h-9 rounded-xl bg-[#22D3EE]/15 text-[#0891B2] grid place-items-center shrink-0">
               <RotateCcw className="w-4 h-4" />
             </div>
-            <span className="text-sm font-bold text-[#1A1A1A]">
-              Atur Ulang Perkembangan
-            </span>
+            <span className="text-sm font-bold text-[#1A1A1A]">Atur Ulang Perkembangan</span>
           </div>
           <ChevronRight className="w-4 h-4 text-neutral-300" />
         </button>
@@ -420,7 +420,9 @@ export function SayaTab() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-neutral-800">Kecepatan Suara TTS</label>
+                <label className="text-xs font-semibold text-neutral-800">
+                  Kecepatan Suara TTS
+                </label>
                 <select
                   value={ttsRate}
                   onChange={(e) => setTtsRate(e.target.value)}
@@ -487,8 +489,8 @@ export function SayaTab() {
             <div className="text-center space-y-1">
               <h3 className="text-lg font-bold text-red-600">Hapus Semua Data?</h3>
               <p className="text-xs text-neutral-500">
-                Tindakan ini akan mengembalikan aplikasi ke kondisi awal. Data yang belum dicadangkan
-                akan hilang.
+                Tindakan ini akan mengembalikan aplikasi ke kondisi awal. Data yang belum
+                dicadangkan akan hilang.
               </p>
             </div>
             <div className="flex gap-2">
@@ -528,11 +530,16 @@ export function SayaTab() {
             <div className="space-y-3 text-xs text-neutral-600">
               <div className="space-y-1">
                 <p className="font-bold text-[#1A1A1A]">Cara memakai Resep 30 Hari:</p>
-                <p>Pilih hari di tab Resep untuk melihat panduan sarapan, makan siang, dan malam.</p>
+                <p>
+                  Pilih hari di tab Resep untuk melihat panduan sarapan, makan siang, dan malam.
+                </p>
               </div>
               <div className="space-y-1">
                 <p className="font-bold text-[#1A1A1A]">Cara menjalankan Latihan Temukan:</p>
-                <p>Pilih menu latihan 2 menit atau HIIT untuk memulai timer interaktif pembakar lemak.</p>
+                <p>
+                  Pilih menu latihan 2 menit atau HIIT untuk memulai timer interaktif pembakar
+                  lemak.
+                </p>
               </div>
               <div className="space-y-1">
                 <p className="font-bold text-[#1A1A1A]">Jepret Piring Misi:</p>

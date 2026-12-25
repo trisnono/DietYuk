@@ -7,6 +7,7 @@ paths:
   - "**/app/**/*.tsx"
   - "**/pages/**/*.tsx"
 ---
+
 # React Patterns
 
 > This file extends [typescript/patterns.md](typescript-patterns.md) and [common/patterns.md](common-patterns.md) with React specific content. For hook-specific rules see [hooks.md](react-hooks.md).
@@ -55,10 +56,14 @@ export default async function Page() {
 }
 
 // Client
-"use client";
+("use client");
 export function UserClient({ user }: { user: User }) {
   const [tab, setTab] = useState("profile");
-  return <Tabs value={tab} onChange={setTab}>{user.name}</Tabs>;
+  return (
+    <Tabs value={tab} onChange={setTab}>
+      {user.name}
+    </Tabs>
+  );
 }
 ```
 
@@ -122,12 +127,12 @@ For complex forms (multi-step, dynamic field arrays, cross-field validation), us
 
 ## Data Fetching
 
-| Strategy | When |
-|---|---|
-| RSC fetch (`await` in Server Component) | Per-request data in Next.js App Router, no client-side cache needed |
-| TanStack Query | Client-side cache, mutations, optimistic updates, polling |
-| SWR | Lightweight cache + revalidation, simpler than TanStack Query |
-| `fetch` in `useEffect` | Avoid — race conditions, no cache, no retry. Only acceptable for one-off fire-and-forget |
+| Strategy                                | When                                                                                     |
+| --------------------------------------- | ---------------------------------------------------------------------------------------- |
+| RSC fetch (`await` in Server Component) | Per-request data in Next.js App Router, no client-side cache needed                      |
+| TanStack Query                          | Client-side cache, mutations, optimistic updates, polling                                |
+| SWR                                     | Lightweight cache + revalidation, simpler than TanStack Query                            |
+| `fetch` in `useEffect`                  | Avoid — race conditions, no cache, no retry. Only acceptable for one-off fire-and-forget |
 
 Never fetch in a `useEffect` when a real cache library is available — they handle deduping, cache invalidation, error retry, and Suspense integration.
 
@@ -154,8 +159,12 @@ For related controls (Tabs, Accordion, Menu), use compound components sharing st
     <Tabs.Trigger value="profile">Profile</Tabs.Trigger>
     <Tabs.Trigger value="settings">Settings</Tabs.Trigger>
   </Tabs.List>
-  <Tabs.Panel value="profile"><ProfileForm /></Tabs.Panel>
-  <Tabs.Panel value="settings"><SettingsForm /></Tabs.Panel>
+  <Tabs.Panel value="profile">
+    <ProfileForm />
+  </Tabs.Panel>
+  <Tabs.Panel value="settings">
+    <SettingsForm />
+  </Tabs.Panel>
 </Tabs>
 ```
 

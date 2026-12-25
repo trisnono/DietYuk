@@ -13,27 +13,32 @@ interface YukieTip {
 const DAILY_DIET_TIPS: YukieTip[] = [
   {
     title: "Trik Kunyah Lambat",
-    message: "Kunyah makanan 15-20 kali per suapan. Otak butuh ~20 menit untuk menerima sinyal kenyang dari perut!",
+    message:
+      "Kunyah makanan 15-20 kali per suapan. Otak butuh ~20 menit untuk menerima sinyal kenyang dari perut!",
     tag: "Mindful Eating 🥗",
   },
   {
     title: "Air Sebelum Makan",
-    message: "Minum 1 gelas air putih 15 menit sebelum makan bantu mencegah rasa lapar semu dan kontrol porsi naturally.",
+    message:
+      "Minum 1 gelas air putih 15 menit sebelum makan bantu mencegah rasa lapar semu dan kontrol porsi naturally.",
     tag: "Hidrasi Sehat 💧",
   },
   {
     title: "Jalan Santai Post-Meal",
-    message: "Jalan kaki santai 5-10 menit setelah makan siang efektif mencegah lonjakan gula darah dan kantuk berat.",
+    message:
+      "Jalan kaki santai 5-10 menit setelah makan siang efektif mencegah lonjakan gula darah dan kantuk berat.",
     tag: "Metabolisme ⚡",
   },
   {
     title: "Protein di Tiap Piring",
-    message: "Pastikan ada sumber protein (telur, tahu, tempe, dada ayam) di piringmu agar kenyang bertahan lebih lama.",
+    message:
+      "Pastikan ada sumber protein (telur, tahu, tempe, dada ayam) di piringmu agar kenyang bertahan lebih lama.",
     tag: "Nutrisi Kuat 🥚",
   },
   {
     title: "Tidur Berkualitas",
-    message: "Tidur 7-8 jam per malam kunci pembakaran lemak. Kurang tidur memicu hormon ghrelin yang bikin lapar terus!",
+    message:
+      "Tidur 7-8 jam per malam kunci pembakaran lemak. Kurang tidur memicu hormon ghrelin yang bikin lapar terus!",
     tag: "Pemulihan Tubuh 🌙",
   },
 ];
@@ -111,7 +116,9 @@ export function YukieSidebarBubble() {
       <div className="space-y-1.5 text-xs text-[#1A1A1A]">
         <p className="font-bold text-[11px] text-[#5A8F6E] flex items-center gap-1">
           <Sparkles className="w-3 h-3 shrink-0" />
-          <span>{greeting}, {firstName}!</span>
+          <span>
+            {greeting}, {firstName}!
+          </span>
         </p>
 
         <p className="text-[11px] text-[#4A4A4A] leading-relaxed line-clamp-3">

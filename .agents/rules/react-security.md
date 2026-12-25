@@ -6,6 +6,7 @@ paths:
   - "**/app/**/*.ts"
   - "**/pages/**/*.ts"
 ---
+
 # React Security
 
 > This file extends [typescript/security.md](typescript-security.md) and [common/security.md](common-security.md) with React specific content.
@@ -42,7 +43,7 @@ Audit checklist for every `dangerouslySetInnerHTML` call:
 
 ```tsx
 // CRITICAL: javascript: URL injection
-<a href={user.website}>Visit</a>   // if user.website = "javascript:alert(1)"
+<a href={user.website}>Visit</a>; // if user.website = "javascript:alert(1)"
 
 // CORRECT: validate scheme
 function safeUrl(url: string): string | undefined {
@@ -54,7 +55,7 @@ function safeUrl(url: string): string | undefined {
   }
   return undefined;
 }
-<a href={safeUrl(user.website)}>Visit</a>
+<a href={safeUrl(user.website)}>Visit</a>;
 ```
 
 React warns about `javascript:` URLs in `href` in development mode, but does not block them at runtime. `data:` URLs and other schemes also slip through. Always validate.
@@ -104,12 +105,12 @@ export async function updateUser(_state: unknown, formData: FormData) {
 
 Prefixed env vars are bundled into the client. Treat them as public.
 
-| Framework | Public prefix | Private |
-|---|---|---|
-| Next.js | `NEXT_PUBLIC_*` | All others |
-| Vite | `VITE_*` | `.env` server-side only |
+| Framework        | Public prefix                                   | Private                                                                   |
+| ---------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
+| Next.js          | `NEXT_PUBLIC_*`                                 | All others                                                                |
+| Vite             | `VITE_*`                                        | `.env` server-side only                                                   |
 | Create React App | `REACT_APP_*`, plus `NODE_ENV` and `PUBLIC_URL` | All others (anything without the `REACT_APP_` prefix is server-side only) |
-| Remix | `process.env` access in `loader`/`action` only | Same |
+| Remix            | `process.env` access in `loader`/`action` only  | Same                                                                      |
 
 ```ts
 // CRITICAL: secret leaked to client bundle
@@ -147,7 +148,7 @@ frame-ancestors 'none';
 ```tsx
 // WRONG: untrusted JSON spread directly into state
 const update = await req.json();
-setState({ ...state, ...update });    // attacker controls __proto__
+setState({ ...state, ...update }); // attacker controls __proto__
 
 // CORRECT: parse with a schema, or guard keys
 const Allowed = z.object({ name: z.string(), email: z.string().email() });

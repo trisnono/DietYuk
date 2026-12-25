@@ -160,8 +160,7 @@ export function AdminView() {
           createdAt: new Date(Date.now() - 86400000 * 7).toISOString(),
         },
       ]);
-      const localOrders =
-        (db as { qrisOrders?: AdminQrisOrderRecord[] }).qrisOrders ?? [];
+      const localOrders = (db as { qrisOrders?: AdminQrisOrderRecord[] }).qrisOrders ?? [];
       setOrders(
         localOrders.map((o) => ({
           id: o.id,
@@ -356,8 +355,7 @@ export function AdminView() {
   const handlePublishAgenda = (e: FormEvent) => {
     e.preventDefault();
     if (!agendaTitle.trim() || !agendaLocation.trim()) return;
-    const category: DietBarengSession["category"] =
-      agendaType === "cfd" ? "lari" : agendaType;
+    const category: DietBarengSession["category"] = agendaType === "cfd" ? "lari" : agendaType;
     const quotaNum = Math.max(1, Number(agendaQuota) || 25);
 
     if (editingSessionId) {
@@ -428,7 +426,8 @@ export function AdminView() {
               Dashboard Pemilik Website
             </h1>
             <p className="text-xs text-[#8A8A8A] mt-0.5">
-              Kontrol penuh database Supabase, monitoring transaksi Mayar.id, dan manajemen role pengguna.
+              Kontrol penuh database Supabase, monitoring transaksi Mayar.id, dan manajemen role
+              pengguna.
             </p>
           </div>
 
@@ -475,9 +474,7 @@ export function AdminView() {
               <span>Order Belum Dibayar</span>
               <Clock className="w-4 h-4 text-[#E08A3C]" />
             </div>
-            <p className="font-display font-bold text-2xl text-[#E08A3C]">
-              {pendingOrders.length}
-            </p>
+            <p className="font-display font-bold text-2xl text-[#E08A3C]">{pendingOrders.length}</p>
             <p className="text-[11px] text-[#8A8A8A] mt-0.5">Menunggu konfirmasi</p>
           </div>
 
@@ -534,9 +531,7 @@ export function AdminView() {
           )}
         >
           <QrCode className="w-3.5 h-3.5 stroke-[1.75]" />
-          <span>
-            Transaksi Mayar {pendingOrders.length > 0 && `(${pendingOrders.length})`}
-          </span>
+          <span>Transaksi Mayar {pendingOrders.length > 0 && `(${pendingOrders.length})`}</span>
         </button>
 
         <button
@@ -655,7 +650,8 @@ export function AdminView() {
                                 )}
                               </p>
                               <p className="text-[11px] text-[#8A8A8A] truncate">
-                                {m.email ? `${m.email} • ` : ""}{m.city} {m.whatsappNumber ? `• ${m.whatsappNumber}` : ""}
+                                {m.email ? `${m.email} • ` : ""}
+                                {m.city} {m.whatsappNumber ? `• ${m.whatsappNumber}` : ""}
                               </p>
                             </div>
                           </div>

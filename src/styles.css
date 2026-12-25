@@ -484,7 +484,8 @@
    -------------------------------------------------------------------------- */
 /* Bicycle Crunches */
 @keyframes dy-crunch-head {
-  0%, 100% {
+  0%,
+  100% {
     transform: rotate(0deg) translateY(0);
   }
   50% {
@@ -517,7 +518,8 @@
 }
 
 @keyframes dy-bicycle-elbow {
-  0%, 100% {
+  0%,
+  100% {
     transform: rotate(0deg) translateX(0);
   }
   50% {
@@ -564,7 +566,8 @@
 
 /* Russian Twist */
 @keyframes dy-russian-twist-action {
-  0%, 100% {
+  0%,
+  100% {
     transform: rotate(0deg);
   }
   25% {
@@ -576,7 +579,8 @@
 }
 
 @keyframes dy-twist-hands {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateX(0) translateY(0);
   }
   25% {
@@ -605,7 +609,8 @@
 
 /* Plank Dips & Tension */
 @keyframes dy-plank-hip-dips {
-  0%, 100% {
+  0%,
+  100% {
     transform: rotate(0deg) translateY(0);
   }
   25% {
@@ -617,7 +622,8 @@
 }
 
 @keyframes dy-plank-hold-tension {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0);
   }
   50% {
@@ -627,7 +633,8 @@
 
 /* Mountain Climbers */
 @keyframes dy-climber-knee-left {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateX(0) translateY(0);
   }
   50% {
@@ -637,7 +644,8 @@
 
 /* Jumping Jacks */
 @keyframes dy-jumping-jack-cycle {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) scale(1);
   }
   30% {
@@ -650,7 +658,8 @@
 
 /* High Knees */
 @keyframes dy-high-knees-bounce {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0);
   }
   50% {
@@ -660,27 +669,32 @@
 
 /* Lunges */
 @keyframes dy-lunge-dip {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0) scaleY(1);
   }
-  45%, 55% {
+  45%,
+  55% {
     transform: translateY(22px) scaleY(0.9);
   }
 }
 
 /* Glute Bridge */
 @keyframes dy-bridge-thrust {
-  0%, 100% {
+  0%,
+  100% {
     transform: rotate(0deg) translateY(0);
   }
-  45%, 55% {
+  45%,
+  55% {
     transform: rotate(-16deg) translateY(-8px);
   }
 }
 
 /* Cobra Stretch */
 @keyframes dy-cobra-breathe {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1) translateY(0);
   }
   50% {
@@ -690,13 +704,11 @@
 
 /* Cat Cow */
 @keyframes dy-cat-cow-wave {
-  0%, 100% {
+  0%,
+  100% {
     transform: scaleY(1);
   }
   50% {
     transform: scaleY(0.85) translateY(4px);
   }
 }
-
-
-

@@ -87,18 +87,12 @@ export function TodayMealTracker({
   initialSlot,
   source,
 }: TodayMealTrackerProps) {
-  const {
-    db,
-    activeDay,
-    progressRatioLabel,
-    submitMissionPhoto,
-    setDayMoodTag,
-  } = useDietYuk();
+  const { db, activeDay, progressRatioLabel, submitMissionPhoto, setDayMoodTag } = useDietYuk();
 
   const [selectedDayNum, setSelectedDayNum] = useState<number>(activeDay.dayNumber);
   const [cameraOpen, setCameraOpen] = useState<boolean>(Boolean(initialSlot));
   const [activeSlot, setActiveSlot] = useState<MissionSlot>(
-    initialSlot ?? getNextIncompleteSlot(activeDay)
+    initialSlot ?? getNextIncompleteSlot(activeDay),
   );
   const [caption, setCaption] = useState<string>("");
   const [caloriesInput, setCaloriesInput] = useState<string>("");
@@ -143,12 +137,12 @@ export function TodayMealTracker({
     const defaultPreset = SLOT_META[slot].presets[0]!;
     setActiveSlot(slot);
     setCaption(
-      existing.completed ? (existing.caption ?? defaultPreset.caption) : defaultPreset.caption
+      existing.completed ? (existing.caption ?? defaultPreset.caption) : defaultPreset.caption,
     );
     setCaloriesInput(
       existing.completed && typeof existing.calories === "number"
         ? String(existing.calories)
-        : String(defaultPreset.calories)
+        : String(defaultPreset.calories),
     );
     setPhotoUrl(existing.photoUrl);
     setSelectedMood(currentDay.moodTag ?? "happy");
@@ -170,7 +164,7 @@ export function TodayMealTracker({
         toast.success(
           serverRes.summary
             ? `Estimasi AI: ~${serverRes.calories} kkal (${serverRes.summary})`
-            : `Estimasi AI: ~${serverRes.calories} kkal`
+            : `Estimasi AI: ~${serverRes.calories} kkal`,
         );
         return;
       }
@@ -185,7 +179,7 @@ export function TodayMealTracker({
     toast.success(
       localEst.matchedItems.length > 0
         ? `Estimasi (~${localEst.calories} kkal): ${localEst.matchedItems.join(", ")}`
-        : `Estimasi standar ${SLOT_META[activeSlot].label}: ~${localEst.calories} kkal`
+        : `Estimasi standar ${SLOT_META[activeSlot].label}: ~${localEst.calories} kkal`,
     );
   };
 
@@ -271,10 +265,10 @@ export function TodayMealTracker({
                   isCurrent
                     ? "bg-[#18181B] text-white border-[#18181B] shadow-xs"
                     : isCompleted
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : !isLocked && day.status === "active"
-                    ? "bg-white text-[#1A1A1A] border-[#EDEDED] hover:border-neutral-400"
-                    : "bg-neutral-100 text-neutral-400 border-transparent opacity-60 cursor-not-allowed"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : !isLocked && day.status === "active"
+                        ? "bg-white text-[#1A1A1A] border-[#EDEDED] hover:border-neutral-400"
+                        : "bg-neutral-100 text-neutral-400 border-transparent opacity-60 cursor-not-allowed",
                 )}
               >
                 {isCompleted && <Check className="w-3 h-3 stroke-[2.5]" />}
@@ -345,7 +339,7 @@ export function TodayMealTracker({
                   isCurrentDayReadOnly ? "cursor-default" : "cursor-pointer",
                   mission.completed
                     ? "bg-emerald-50/40 border-emerald-200/70"
-                    : "bg-white border-neutral-200/80 hover:border-neutral-300 hover:shadow-xs"
+                    : "bg-white border-neutral-200/80 hover:border-neutral-300 hover:shadow-xs",
                 )}
               >
                 {/* Left: Thumbnail / Icon */}
@@ -355,7 +349,7 @@ export function TodayMealTracker({
                       "w-12 h-12 rounded-xl shrink-0 grid place-items-center overflow-hidden border transition",
                       mission.completed
                         ? "border-emerald-200 bg-white"
-                        : "border-dashed border-neutral-300 bg-neutral-50 text-neutral-400 group-hover:border-neutral-400"
+                        : "border-dashed border-neutral-300 bg-neutral-50 text-neutral-400 group-hover:border-neutral-400",
                     )}
                   >
                     {mission.completed ? (
@@ -393,9 +387,7 @@ export function TodayMealTracker({
                     </div>
                     <h4 className="font-bold text-sm text-[#1A1A1A] truncate">{meta.label}</h4>
                     <p className="text-xs text-neutral-500 truncate max-w-[200px] sm:max-w-xs">
-                      {mission.completed
-                        ? mission.caption
-                        : `Jepret piring • ${meta.timeDesc}`}
+                      {mission.completed ? mission.caption : `Jepret piring • ${meta.timeDesc}`}
                     </p>
                   </div>
                 </div>
@@ -419,7 +411,7 @@ export function TodayMealTracker({
                       "px-3.5 py-1.5 rounded-xl text-xs font-bold transition shrink-0",
                       mission.completed
                         ? "bg-white border border-neutral-200 text-neutral-700 hover:bg-neutral-100"
-                        : "bg-[#18181B] hover:bg-black text-white shadow-xs"
+                        : "bg-[#18181B] hover:bg-black text-white shadow-xs",
                     )}
                   >
                     {mission.completed ? "Ganti" : "Jepret Foto"}
@@ -433,7 +425,9 @@ export function TodayMealTracker({
         {/* Minimal Mood Selector Strip */}
         <div className="pt-2 border-t border-neutral-100">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-neutral-700">Mood & Kondisi Tubuh Hari Ini:</span>
+            <span className="text-xs font-bold text-neutral-700">
+              Mood & Kondisi Tubuh Hari Ini:
+            </span>
             <span className="text-[11px] text-neutral-400">
               {MOOD_OPTIONS.find((m) => m.id === currentDay.moodTag)?.label ?? "Pilih mood"}
             </span>
@@ -456,7 +450,7 @@ export function TodayMealTracker({
                     moodLocked && "opacity-75 cursor-not-allowed",
                     active
                       ? "border-emerald-500 bg-emerald-50/60 text-emerald-900 font-bold shadow-xs"
-                      : "border-neutral-200/80 bg-white text-neutral-600 hover:border-neutral-300"
+                      : "border-neutral-200/80 bg-white text-neutral-600 hover:border-neutral-300",
                   )}
                 >
                   <span className="text-sm">{mood.emoji}</span>
@@ -582,9 +576,7 @@ export function TodayMealTracker({
             {/* Dynamic Calorie Input & AI Estimator */}
             <div className="mt-3 space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-neutral-700">
-                  Estimasi Kalori (kkal)
-                </label>
+                <label className="text-xs font-bold text-neutral-700">Estimasi Kalori (kkal)</label>
                 <button
                   type="button"
                   disabled={estimatingCalories}
@@ -638,7 +630,8 @@ export function TodayMealTracker({
               Streak {celebration.newStreak} Hari Tercatat! 🔥
             </h2>
             <p className="mt-1.5 text-xs text-neutral-500 leading-relaxed">
-              Hebat! 3 piring nutrisi hari ini telah tuntas tercatat. Pola makan sadar kamu bertambah menjadi{" "}
+              Hebat! 3 piring nutrisi hari ini telah tuntas tercatat. Pola makan sadar kamu
+              bertambah menjadi{" "}
               <b className="text-[#1A1A1A]">{celebration.newStreak} hari berturut-turut</b>.
             </p>
 

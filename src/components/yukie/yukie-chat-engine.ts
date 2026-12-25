@@ -75,7 +75,10 @@ export function generateYukieAiReply(
   }
 
   // 0b. Terima kasih / Penutup
-  if (/^(makasih|terima kasih|thanks|thank you|oke|ok|siap|sip|mantap|noted)\b/.test(cleanedQ) && cleanedQ.length <= 32) {
+  if (
+    /^(makasih|terima kasih|thanks|thank you|oke|ok|siap|sip|mantap|noted)\b/.test(cleanedQ) &&
+    cleanedQ.length <= 32
+  ) {
     return {
       text:
         persona === "sassy_jujur"
@@ -85,7 +88,12 @@ export function generateYukieAiReply(
   }
 
   // 1. Warteg / Makan Siang
-  if (q.includes("warteg") || q.includes("makan siang") || q.includes("500 kcal") || q.includes("lunch")) {
+  if (
+    q.includes("warteg") ||
+    q.includes("makan siang") ||
+    q.includes("500 kcal") ||
+    q.includes("lunch")
+  ) {
     if (persona === "sassy_jujur") {
       return {
         text: `Warteg itu surganya diet kalau otakmu nggak kalap, ${userName}! 💅 Pesennya: nasi 1/2 centong aja (stop lebay minta full), lauknya DADA AYAM atau TELUR BALADO (jangan ayam goreng tepung double tepung ya!), plus tumis kangkung/buncis. Hindari kuah gulai banjir minyak kelapa. Dijamin aman di bawah 420 kcal!`,
@@ -122,7 +130,12 @@ export function generateYukieAiReply(
   }
 
   // 3. Lapar Malam Hari / Jam 10 Malam
-  if (q.includes("lapar") || q.includes("malam") || q.includes("10 malam") || q.includes("begadang")) {
+  if (
+    q.includes("lapar") ||
+    q.includes("malam") ||
+    q.includes("10 malam") ||
+    q.includes("begadang")
+  ) {
     if (persona === "sassy_jujur") {
       return {
         text: `Tahan jarimu dari aplikasi ojol jam segini! 💅 Seringnya itu bukan laper, tapi bosen atau dehidrasi. Minum segelas air hangat dulu 300ml. Kalau perutmu masih konser 15 menit lagi, ambil 1 butir telur rebus atau apel potong. Jangan buka martabak manis ya, kecuali kamu mau cardio 2 jam besok subuh! 😼`,
@@ -139,7 +152,12 @@ export function generateYukieAiReply(
   }
 
   // 4. Kopi Susu
-  if (q.includes("kopi") || q.includes("kopi susu") || q.includes("starbucks") || q.includes("kafe")) {
+  if (
+    q.includes("kopi") ||
+    q.includes("kopi susu") ||
+    q.includes("starbucks") ||
+    q.includes("kafe")
+  ) {
     if (persona === "sassy_jujur") {
       return {
         text: `Kopi susu gula aren seliter itu jebakan batman, sayang! 💅 Satu gelasnya bisa tembus 280–350 kcal, setara makan seporsi mie ayam! Kalau mau dietmu nggak sia-sia, pesennya: Americano / Cold Brew (cuma 5 kcal), atau kalau nggak kuat pahit minta Cafe Latte LESS SUGAR 25% pakai oatmilk/lowfat. Simpel kan?`,
@@ -156,7 +174,12 @@ export function generateYukieAiReply(
   }
 
   // 5. Berat Badan Stuck / Plateau
-  if (q.includes("stuck") || q.includes("plateau") || q.includes("mandek") || q.includes("turun lagi")) {
+  if (
+    q.includes("stuck") ||
+    q.includes("plateau") ||
+    q.includes("mandek") ||
+    q.includes("turun lagi")
+  ) {
     if (persona === "sassy_jujur") {
       return {
         text: `Santai, jangan drama mau banting timbangan! 💅 Tubuhmu lagi adaptasi menahan air (water retention), bukan berarti usahamu gagal. Cek 3 hal ini: 1) Cemilan 'icip-icip' kecilmu kecatat nggak? 2) Tidurmu kurang dari 7 jam? 3) Kamu minum air cukup? Jangan nyerah sekarang, justru 1 minggu lagi beratmu bakal drop sekaligus kalau kamu konsisten! 🔥`,
@@ -174,7 +197,12 @@ export function generateYukieAiReply(
   }
 
   // 6. Ide Sarapan Anak Kos
-  if (q.includes("sarapan") || q.includes("anak kos") || q.includes("pagi") || q.includes("budget")) {
+  if (
+    q.includes("sarapan") ||
+    q.includes("anak kos") ||
+    q.includes("pagi") ||
+    q.includes("budget")
+  ) {
     return {
       text: `Ini menu andalan sarapan super cepat ramah dompet anak kos, ${userName}:
 1. Oatmeal Susu + Pisang (~240 kcal): Cukup seduh oat instan 4 sdm dengan air panas/susu UHT kecil + 1 buah pisang.
@@ -186,7 +214,16 @@ Pilih salah satu lalu foto buat setor misi Pagi yuk! 🌤️`,
   }
 
   // 7. Mager Bakar Kalori
-  if (q.includes("mager") || q.includes("malas") || q.includes("olahraga") || q.includes("capek") || q.includes("jalan") || q.includes("lari") || q.includes("kardio") || q.includes("gym")) {
+  if (
+    q.includes("mager") ||
+    q.includes("malas") ||
+    q.includes("olahraga") ||
+    q.includes("capek") ||
+    q.includes("jalan") ||
+    q.includes("lari") ||
+    q.includes("kardio") ||
+    q.includes("gym")
+  ) {
     if (persona === "sassy_jujur") {
       return {
         text: `Mager itu manusiawi, tapi kalau dibiarin terus ya lemaknya ikutan mager pergi! 💅 Nggak perlu lari marathon kok. Cukup bangkit dari kasur, pasang lagu favoritmu, jalan bolak-balik kosan 10 menit atau naik-turun tangga 4x. Kalori kebakar 80-100 kcal tanpa perlu ganti baju olahraga. Gerak sekarang, no excuses! 🏃`,
@@ -243,7 +280,14 @@ Kamu lagi pengen makan makanan apa nih? Sebutin aja nanti aku kasih takaran aman
   }
 
   // 10. Air Putih / Minum / Gula / Manis
-  if (q.includes("air") || q.includes("minum") || q.includes("gula") || q.includes("manis") || q.includes("boba") || q.includes("teh")) {
+  if (
+    q.includes("air") ||
+    q.includes("minum") ||
+    q.includes("gula") ||
+    q.includes("manis") ||
+    q.includes("boba") ||
+    q.includes("teh")
+  ) {
     return {
       text: `Hidrasi itu ngaruh banget ke pembakaran lemak & nafsu makan, ${userName} 💧. Usahakan minum 2–2,5 liter air putih sehari (minum 1 gelas sebelum makan bikin cepat kenyang). Kalau lagi kepengen yang manis, coba pilih es teh tawar, air lemon, atau kurangi takaran gula ke 25% supaya kalori nggak bocor di minuman!`,
     };

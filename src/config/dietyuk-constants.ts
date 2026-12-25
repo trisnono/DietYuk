@@ -6,18 +6,12 @@ import type {
 } from "@/types/dietyuk";
 
 export const ADMIN_EMAIL = "trisnono70565@gmail.com";
-export const AUTHORIZED_ADMIN_EMAILS = [
-  "trisnono@gmail.com",
-  "trisnono70565@gmail.com",
-];
+export const AUTHORIZED_ADMIN_EMAILS = ["trisnono@gmail.com", "trisnono70565@gmail.com"];
 
 export function isAuthorizedAdminEmail(email?: string | null): boolean {
   if (!email) return false;
   const normalized = email.trim().toLowerCase();
-  return (
-    AUTHORIZED_ADMIN_EMAILS.includes(normalized) ||
-    normalized.startsWith("trisnono")
-  );
+  return AUTHORIZED_ADMIN_EMAILS.includes(normalized) || normalized.startsWith("trisnono");
 }
 
 export const YUKIE_PERSONAS: Record<YukiePersonaId, YukiePersonaMeta> = {

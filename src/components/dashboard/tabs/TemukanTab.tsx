@@ -19,7 +19,8 @@ const HERO_WORKOUT: WorkoutItem = {
   subtitle: "Latihan pembakar lemak perut berintensitas tinggi dengan efek afterburn optimal",
   durationMinutes: 10,
   calories: 125,
-  image: "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=500&q=80",
+  image:
+    "https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=500&q=80",
   tag: "Intensif",
   exercises: [
     { name: "Jumping Jacks (Pemanasan)", seconds: 30 },
@@ -39,7 +40,8 @@ const POPULAR_WORKOUTS: WorkoutItem[] = [
     subtitle: "Kardio cepat tanpa alat",
     durationMinutes: 15,
     calories: 180,
-    image: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=400&q=80",
+    image:
+      "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=400&q=80",
     tag: "Seluruh Tubuh",
     exercises: [
       { name: "High Knees", seconds: 40 },
@@ -55,7 +57,8 @@ const POPULAR_WORKOUTS: WorkoutItem[] = [
     subtitle: "Fokus otot perut & pinggang",
     durationMinutes: 10,
     calories: 120,
-    image: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=400&q=80",
+    image:
+      "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=400&q=80",
     tag: "Core & Abs",
     exercises: [
       { name: "Plank", seconds: 45 },
@@ -74,7 +77,8 @@ const QUICK_2MIN_WORKOUTS: WorkoutItem[] = [
     subtitle: "Paha kencang & betis ramping",
     durationMinutes: 2,
     calories: 32,
-    image: "https://images.unsplash.com/photo-1574680096145-d05b474e2155?auto=format&fit=crop&w=400&q=80",
+    image:
+      "https://images.unsplash.com/photo-1574680096145-d05b474e2155?auto=format&fit=crop&w=400&q=80",
     tag: "2 Menit",
     exercises: [
       { name: "Sumo Squats", seconds: 40 },
@@ -88,7 +92,8 @@ const QUICK_2MIN_WORKOUTS: WorkoutItem[] = [
     subtitle: "Glute lift & kencangkan pinggul",
     durationMinutes: 2,
     calories: 35,
-    image: "https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=400&q=80",
+    image:
+      "https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?auto=format&fit=crop&w=400&q=80",
     tag: "2 Menit",
     exercises: [
       { name: "Glute Bridges", seconds: 45 },
@@ -265,8 +270,7 @@ export function TemukanTab() {
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                   />
                   <div className="absolute bottom-2 left-2 bg-black/60 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                    <Clock className="w-2.5 h-2.5" />
-                    2 min
+                    <Clock className="w-2.5 h-2.5" />2 min
                   </div>
                 </div>
                 <h4 className="text-sm font-bold text-[#1A1A1A] leading-snug group-hover:text-pink-700 transition">

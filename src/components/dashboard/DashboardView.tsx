@@ -7,13 +7,7 @@ import { ProgramTab } from "./tabs/ProgramTab";
 import { LaporkanTab } from "./tabs/LaporkanTab";
 
 export type DashboardTab =
-  | "program"
-  | "latihan"
-  | "nutrisi"
-  | "laporkan"
-  | "saya"
-  | "resep"
-  | "temukan";
+  "program" | "latihan" | "nutrisi" | "laporkan" | "saya" | "resep" | "temukan";
 
 interface DashboardViewProps {
   initialTab?: DashboardTab;

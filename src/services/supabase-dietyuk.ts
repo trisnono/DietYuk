@@ -580,9 +580,7 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
       };
     });
 
-  const hasPinnedAdminMsg = loadedMessages.some(
-    (m) => m.senderRole === "admin" && m.isPinned,
-  );
+  const hasPinnedAdminMsg = loadedMessages.some((m) => m.senderRole === "admin" && m.isPinned);
   const circleMessages: CircleChatMessage[] = hasPinnedAdminMsg
     ? loadedMessages
     : [...seed.circleMessages, ...loadedMessages];
@@ -626,7 +624,9 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
   const { data: sessionData } = await supabase.auth.getSession();
   const rawMetaDays = sessionData.session?.user.user_metadata?.["completed_workout_days"];
   const cloudWorkoutDays = Array.isArray(rawMetaDays)
-    ? rawMetaDays.filter((d): d is number => typeof d === "number" && Number.isInteger(d) && d >= 1 && d <= 30)
+    ? rawMetaDays.filter(
+        (d): d is number => typeof d === "number" && Number.isInteger(d) && d >= 1 && d <= 30,
+      )
     : undefined;
 
   return {
@@ -839,7 +839,10 @@ export async function deleteAccountInSupabase(): Promise<{ ok: boolean; message:
     }
 
     await supabase.auth.signOut({ scope: "local" });
-    return { ok: true, message: "Akun dan seluruh data berhasil dihapus serta sesi telah diakhiri." };
+    return {
+      ok: true,
+      message: "Akun dan seluruh data berhasil dihapus serta sesi telah diakhiri.",
+    };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Gagal menghapus akun";
     return { ok: false, message: msg };
@@ -988,10 +991,7 @@ export async function createChallengeInSupabase(session: DietBarengSession): Pro
   const uid = sessionData.session?.user.id;
   if (!uid) return;
 
-  const paceWithFlags = [
-    session.paceOrLevel,
-    session.isClosed ? "[TUTUP]" : "",
-  ]
+  const paceWithFlags = [session.paceOrLevel, session.isClosed ? "[TUTUP]" : ""]
     .filter(Boolean)
     .join(" ")
     .trim();
@@ -1014,10 +1014,7 @@ export async function createChallengeInSupabase(session: DietBarengSession): Pro
 
 export async function adminUpdateChallengeInSupabase(session: DietBarengSession): Promise<void> {
   if (!supabase) return;
-  const paceWithFlags = [
-    session.paceOrLevel,
-    session.isClosed ? "[TUTUP]" : "",
-  ]
+  const paceWithFlags = [session.paceOrLevel, session.isClosed ? "[TUTUP]" : ""]
     .filter(Boolean)
     .join(" ")
     .trim();
@@ -1070,10 +1067,47 @@ export async function adminTogglePinMessageInSupabase(
   if (!supabase) return;
   const cleanText = text.startsWith("[PIN] ") ? text.slice(6) : text;
   const persistedText = isPinned ? `[PIN] ${cleanText}` : cleanText;
-  await supabase
-    .from("circle_messages")
-    .update({ text: persistedText })
-    .eq("id", messageId);
+  await supabase.from("circle_messages").update({ text: persistedText }).eq("id", messageId);
+}
+
+type SupabaseRpcResult = { data: unknown; error: { message: string } | null };
+type SupabaseRpcClient = {
+  rpc: (fn: string, params?: Record<string, unknown>) => Promise<SupabaseRpcResult>;
+};
+
+interface RawAdminMemberRow {
+  id: string;
+  name: string;
+  email?: string;
+  avatarEmoji?: string;
+  avatar_emoji?: string;
+  city?: string;
+  role?: string;
+  planTier?: string;
+  plan_tier?: string;
+  currentStreak?: number;
+  current_streak?: number;
+  createdAt?: string;
+  created_at?: string;
+  whatsappNumber?: string;
+  whatsapp_number?: string;
+}
+
+interface RawAdminOrderRow {
+  id: string;
+  userId?: string;
+  user_id?: string;
+  userName?: string;
+  user_name?: string;
+  planCycle?: "monthly" | "quarterly";
+  plan_cycle?: "monthly" | "quarterly";
+  amountIdr?: number;
+  amount_idr?: number;
+  status: AdminQrisOrderRecord["status"];
+  createdAt?: string;
+  created_at?: string;
+  expiresAt?: string;
+  expires_at?: string;
 }
 
 export async function syncOrderToSupabase(order: PaymentOrder, user?: UserProfile): Promise<void> {
@@ -1084,13 +1118,16 @@ export async function syncOrderToSupabase(order: PaymentOrder, user?: UserProfil
 
   // 1. Coba panggil RPC submit_qris_order jika tersedia
   try {
-    const { error: rpcErr } = await (supabase as any).rpc("submit_qris_order", {
-      p_order_id: order.id,
-      p_plan_cycle: order.planCycle,
-      p_amount_idr: order.amountIdr,
-      p_qris_payload: order.qrisPayload,
-      p_status: order.status,
-    });
+    const { error: rpcErr } = await (supabase as unknown as SupabaseRpcClient).rpc(
+      "submit_qris_order",
+      {
+        p_order_id: order.id,
+        p_plan_cycle: order.planCycle,
+        p_amount_idr: order.amountIdr,
+        p_qris_payload: order.qrisPayload,
+        p_status: order.status,
+      },
+    );
     if (!rpcErr) {
       if (order.status === "paid" && user) {
         await syncProfileToSupabase(user);
@@ -1200,14 +1237,14 @@ export async function fetchLeaderboardFromSupabase(): Promise<LeaderboardEntry[]
 export interface AdminMemberRecord {
   id: string;
   name: string;
-  email?: string;
+  email?: string | undefined;
   avatarEmoji: string;
   city: string;
   role: "user" | "admin";
   planTier: "starter" | "bestie_plus";
   currentStreak: number;
-  createdAt?: string;
-  whatsappNumber?: string;
+  createdAt?: string | undefined;
+  whatsappNumber?: string | undefined;
 }
 
 export interface AdminQrisOrderRecord {
@@ -1229,30 +1266,37 @@ export async function fetchAdminOverviewFromSupabase(): Promise<{
 
   // 1. Coba panggil RPC get_admin_overview() yang mengembalikan members & orders secara realtime (Security Definer)
   try {
-    const { data: overviewData, error: overviewErr } = await (supabase as any).rpc("get_admin_overview");
-    if (!overviewErr && overviewData && Array.isArray(overviewData.members)) {
-      const members: AdminMemberRecord[] = (overviewData.members ?? []).map((m: any) => ({
+    const { data: overviewData, error: overviewErr } = await (
+      supabase as unknown as SupabaseRpcClient
+    ).rpc("get_admin_overview");
+    const parsedOverview = overviewData as {
+      members?: RawAdminMemberRow[];
+      orders?: RawAdminOrderRow[];
+    } | null;
+    if (!overviewErr && parsedOverview && Array.isArray(parsedOverview.members)) {
+      const members: AdminMemberRecord[] = parsedOverview.members.map((m) => ({
         id: m.id,
         name: m.name,
         email: m.email,
         avatarEmoji: m.avatarEmoji || m.avatar_emoji || "🥑",
         city: m.city || "Sekitar Kamu",
         role: m.role === "admin" ? "admin" : "user",
-        planTier: m.planTier === "bestie_plus" || m.plan_tier === "bestie_plus" ? "bestie_plus" : "starter",
+        planTier:
+          m.planTier === "bestie_plus" || m.plan_tier === "bestie_plus" ? "bestie_plus" : "starter",
         currentStreak: m.currentStreak ?? m.current_streak ?? 0,
         createdAt: m.createdAt || m.created_at,
         whatsappNumber: m.whatsappNumber || m.whatsapp_number,
       }));
 
-      const orders: AdminQrisOrderRecord[] = (overviewData.orders ?? []).map((o: any) => ({
+      const orders: AdminQrisOrderRecord[] = (parsedOverview.orders ?? []).map((o) => ({
         id: o.id,
-        userId: o.userId || o.user_id,
+        userId: o.userId || o.user_id || "",
         userName: o.userName || o.user_name || "Member",
-        planCycle: o.planCycle || o.plan_cycle,
-        amountIdr: o.amountIdr || o.amount_idr,
+        planCycle: o.planCycle || o.plan_cycle || "monthly",
+        amountIdr: o.amountIdr ?? o.amount_idr ?? 0,
         status: o.status,
-        createdAt: o.createdAt || o.created_at,
-        expiresAt: o.expiresAt || o.expires_at,
+        createdAt: o.createdAt || o.created_at || "",
+        expiresAt: o.expiresAt || o.expires_at || "",
       }));
 
       return { members, orders };
@@ -1263,7 +1307,10 @@ export async function fetchAdminOverviewFromSupabase(): Promise<{
 
   // 2. Fallback: Panggil RPC get_admin_users() yang membaca langsung dari auth.users & profiles
   try {
-    const { data: rpcMembers, error: rpcErr } = await (supabase as any).rpc("get_admin_users");
+    const { data: rpcMembersData, error: rpcErr } = await (
+      supabase as unknown as SupabaseRpcClient
+    ).rpc("get_admin_users");
+    const rpcMembers = rpcMembersData as RawAdminMemberRow[] | null;
     if (!rpcErr && Array.isArray(rpcMembers) && rpcMembers.length > 0) {
       const { data: ordersData, error: ordersErr } = await supabase
         .from("payment_orders")
@@ -1275,19 +1322,21 @@ export async function fetchAdminOverviewFromSupabase(): Promise<{
         console.warn("fetchAdminOverview payment_orders query warning:", ordersErr.message);
       }
 
-      const orders: AdminQrisOrderRecord[] = (ordersData ?? []).map((o: any) => ({
-        id: o.id,
-        userId: o.user_id,
-        userName: rpcMembers.find((m: any) => m.id === o.user_id)?.name ?? "Member",
-        planCycle: o.plan_cycle,
-        amountIdr: o.amount_idr,
-        status: o.status,
-        createdAt: o.created_at,
-        expiresAt: o.expires_at,
-      }));
+      const orders: AdminQrisOrderRecord[] = ((ordersData ?? []) as RawAdminOrderRow[]).map(
+        (o) => ({
+          id: o.id,
+          userId: o.user_id || "",
+          userName: rpcMembers.find((m) => m.id === o.user_id)?.name ?? "Member",
+          planCycle: o.plan_cycle || "monthly",
+          amountIdr: o.amount_idr ?? 0,
+          status: o.status,
+          createdAt: o.created_at || "",
+          expiresAt: o.expires_at || "",
+        }),
+      );
 
       return {
-        members: rpcMembers.map((m: any) => ({
+        members: rpcMembers.map((m) => ({
           id: m.id,
           name: m.name,
           email: m.email,
@@ -1310,7 +1359,11 @@ export async function fetchAdminOverviewFromSupabase(): Promise<{
   const [profilesRes, streaksRes, ordersRes] = await Promise.all([
     supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(100),
     supabase.from("streaks").select("user_id, current_streak"),
-    supabase.from("payment_orders").select("*").order("created_at", { ascending: false }).limit(100),
+    supabase
+      .from("payment_orders")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100),
   ]);
 
   if (profilesRes.error) {
@@ -1359,10 +1412,13 @@ export async function adminSetOrderStatusInSupabase(
 
   // 1. Coba panggil RPC admin_verify_order jika tersedia
   try {
-    const { error: rpcErr } = await (supabase as any).rpc("admin_verify_order", {
-      target_order_id: orderId,
-      new_status: status,
-    });
+    const { error: rpcErr } = await (supabase as unknown as SupabaseRpcClient).rpc(
+      "admin_verify_order",
+      {
+        target_order_id: orderId,
+        new_status: status,
+      },
+    );
     if (!rpcErr) return;
   } catch {
     // Fallback ke direct update
@@ -1400,11 +1456,14 @@ export async function adminUpdateMemberInSupabase(
 
   // 1. Coba panggil RPC admin_set_member_plan jika tersedia
   try {
-    const { error: rpcErr } = await (supabase as any).rpc("admin_set_member_plan", {
-      target_user_id: userId,
-      new_plan: patch.planTier ?? null,
-      new_role: patch.role ?? null,
-    });
+    const { error: rpcErr } = await (supabase as unknown as SupabaseRpcClient).rpc(
+      "admin_set_member_plan",
+      {
+        target_user_id: userId,
+        new_plan: patch.planTier ?? null,
+        new_role: patch.role ?? null,
+      },
+    );
     if (!rpcErr) return;
   } catch {
     // Fallback ke direct update
