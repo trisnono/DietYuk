@@ -177,6 +177,78 @@ export function AdminView() {
     }
   }, [isAdmin, supabaseConfigured, db]);
 
+  // Filtered members list
+  const filteredMembers = useMemo(() => {
+    return members.filter((m) => {
+      const q = searchQuery.toLowerCase().trim();
+      const matchSearch =
+        !q ||
+        m.name.toLowerCase().includes(q) ||
+        (m.email && m.email.toLowerCase().includes(q)) ||
+        m.city.toLowerCase().includes(q) ||
+        m.id.toLowerCase().includes(q) ||
+        (m.whatsappNumber && m.whatsappNumber.includes(q));
+
+      if (!matchSearch) return false;
+
+      if (filterStatus === "bestie_plus") return m.planTier === "bestie_plus";
+      if (filterStatus === "starter") return m.planTier === "starter";
+      if (filterStatus === "admin") return m.role === "admin";
+      if (filterStatus === "user") return m.role === "user";
+      return true;
+    });
+  }, [members, searchQuery, filterStatus]);
+
+  // Unified recent activity timeline
+  const recentActivities = useMemo(() => {
+    const items: Array<{
+      id: string;
+      title: string;
+      desc: string;
+      time: string;
+      badge: string;
+      badgeColor: string;
+    }> = [];
+
+    // Orders activity
+    orders.forEach((o) => {
+      items.push({
+        id: `order-${o.id}`,
+        title: `Transaksi Pembayaran #${o.id}`,
+        desc: `${o.userName} — ${formatIdr(o.amountIdr)} (${o.planCycle === "monthly" ? "Bulanan" : "3 Bulan"})`,
+        time: o.createdAt,
+        badge: o.status.toUpperCase(),
+        badgeColor:
+          o.status === "paid"
+            ? "bg-[#5A8F6E]/15 text-[#5A8F6E] border-[#5A8F6E]/20"
+            : o.status === "pending"
+              ? "bg-[#E08A3C]/15 text-[#E08A3C] border-[#E08A3C]/20"
+              : "bg-[#8A8A8A]/15 text-[#8A8A8A] border-[#EDEDED]",
+      });
+    });
+
+    // Recent registered members activity
+    members.forEach((m) => {
+      if (m.createdAt) {
+        items.push({
+          id: `member-${m.id}`,
+          title: `Pengguna Terdaftar: ${m.name}`,
+          desc: `${m.city} • Role: ${m.role.toUpperCase()} • Paket: ${m.planTier === "bestie_plus" ? "Bestie+ VIP" : "Starter"}`,
+          time: m.createdAt,
+          badge: m.role === "admin" ? "ADMIN" : "NEW USER",
+          badgeColor:
+            m.role === "admin"
+              ? "bg-[#1A1A1A] text-white border-transparent"
+              : "bg-[#F7F7F7] text-[#1A1A1A] border-[#EDEDED]",
+        });
+      }
+    });
+
+    return items
+      .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
+      .slice(0, 20);
+  }, [orders, members]);
+
   if (!isAdmin) {
     return (
       <div className="py-16 px-4 flex items-center justify-center text-[#1A1A1A]">
@@ -336,78 +408,6 @@ export function AdminView() {
   const pendingOrders = orders.filter((o) => o.status === "pending" || o.status === "unpaid");
   const paidOrders = orders.filter((o) => o.status === "paid");
   const totalRevenue = paidOrders.reduce((sum, o) => sum + (o.amountIdr || 0), 0);
-
-  // Filtered members list
-  const filteredMembers = useMemo(() => {
-    return members.filter((m) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchSearch =
-        !q ||
-        m.name.toLowerCase().includes(q) ||
-        (m.email && m.email.toLowerCase().includes(q)) ||
-        m.city.toLowerCase().includes(q) ||
-        m.id.toLowerCase().includes(q) ||
-        (m.whatsappNumber && m.whatsappNumber.includes(q));
-
-      if (!matchSearch) return false;
-
-      if (filterStatus === "bestie_plus") return m.planTier === "bestie_plus";
-      if (filterStatus === "starter") return m.planTier === "starter";
-      if (filterStatus === "admin") return m.role === "admin";
-      if (filterStatus === "user") return m.role === "user";
-      return true;
-    });
-  }, [members, searchQuery, filterStatus]);
-
-  // Unified recent activity timeline
-  const recentActivities = useMemo(() => {
-    const items: Array<{
-      id: string;
-      title: string;
-      desc: string;
-      time: string;
-      badge: string;
-      badgeColor: string;
-    }> = [];
-
-    // Orders activity
-    orders.forEach((o) => {
-      items.push({
-        id: `order-${o.id}`,
-        title: `Transaksi Pembayaran #${o.id}`,
-        desc: `${o.userName} — ${formatIdr(o.amountIdr)} (${o.planCycle === "monthly" ? "Bulanan" : "3 Bulan"})`,
-        time: o.createdAt,
-        badge: o.status.toUpperCase(),
-        badgeColor:
-          o.status === "paid"
-            ? "bg-[#5A8F6E]/15 text-[#5A8F6E] border-[#5A8F6E]/20"
-            : o.status === "pending"
-              ? "bg-[#E08A3C]/15 text-[#E08A3C] border-[#E08A3C]/20"
-              : "bg-[#8A8A8A]/15 text-[#8A8A8A] border-[#EDEDED]",
-      });
-    });
-
-    // Recent registered members activity
-    members.forEach((m) => {
-      if (m.createdAt) {
-        items.push({
-          id: `member-${m.id}`,
-          title: `Pengguna Terdaftar: ${m.name}`,
-          desc: `${m.city} • Role: ${m.role.toUpperCase()} • Paket: ${m.planTier === "bestie_plus" ? "Bestie+ VIP" : "Starter"}`,
-          time: m.createdAt,
-          badge: m.role === "admin" ? "ADMIN" : "NEW USER",
-          badgeColor:
-            m.role === "admin"
-              ? "bg-[#1A1A1A] text-white border-transparent"
-              : "bg-[#F7F7F7] text-[#1A1A1A] border-[#EDEDED]",
-        });
-      }
-    });
-
-    return items
-      .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
-      .slice(0, 20);
-  }, [orders, members]);
 
   return (
     <div className="space-y-6 pb-6 text-[#1A1A1A]">

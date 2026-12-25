@@ -163,7 +163,7 @@ export function applyMissionPhoto(
   }
 
   let justCompletedDay = false;
-  let unlockedDayNumber: number | null = null;
+  const unlockedDayNumber: number | null = null;
   let nextStreakValue = db.streak.currentStreak;
   let nextLastStreakDate = db.streak.lastStreakDate;
 
