@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { createInitialDietYukState, isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
+import { createGuestDietYukState, isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import {
   applyMissionPhoto,
@@ -264,7 +264,7 @@ const DietYukContext = createContext<DietYukContextValue | null>(null);
 
 export function DietYukProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<DietYukDatabase>(() =>
-    createInitialDietYukState({ onboardingCompleted: getIsOnboardingCompleted() }),
+    createGuestDietYukState({ onboardingCompleted: getIsOnboardingCompleted() }),
   );
   const [hydrated, setHydrated] = useState(false);
   const [authUser, setAuthUser] = useState<{ id: string; email: string | null } | null>(null);
@@ -383,6 +383,9 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
           nextUser.email?.split("@")[0] ||
           "Bestie";
         void loadFromSupabaseSession(nextUser.id, metaName, nextUser.email);
+      } else if (event === "SIGNED_OUT") {
+        clearIsOnboardingCompleted();
+        setDb(createGuestDietYukState({ onboardingCompleted: false }));
       }
     });
 
@@ -444,7 +447,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     await signOutFromSupabase();
     clearIsOnboardingCompleted();
     setAuthUser(null);
-    setDb(createDefaultState({ onboardingCompleted: false }));
+    setDb(createGuestDietYukState({ onboardingCompleted: false }));
   }, []);
 
   const refreshLeaderboard = useCallback(async () => {
@@ -545,21 +548,26 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const skipOnboarding = useCallback((partial?: Partial<UserProfile>) => {
-    setDb((prev) => {
-      setIsOnboardingCompleted(prev.user.id);
-      const nextUser: UserProfile = {
-        ...prev.user,
-        ...(partial || {}),
-        onboardingCompleted: true,
-      };
-      void syncProfileToSupabase(nextUser);
-      return {
-        ...prev,
-        user: nextUser,
-      };
-    });
-  }, []);
+  const skipOnboarding = useCallback(
+    (partial?: Partial<UserProfile>) => {
+      setDb((prev) => {
+        setIsOnboardingCompleted(authUser?.id);
+        const nextUser: UserProfile = {
+          ...prev.user,
+          ...(partial || {}),
+          onboardingCompleted: true,
+        };
+        if (authUser) {
+          void syncProfileToSupabase(nextUser);
+        }
+        return {
+          ...prev,
+          user: nextUser,
+        };
+      });
+    },
+    [authUser],
+  );
 
   const updateFullProfile = useCallback(async (patch: Partial<UserProfile>) => {
     setDb((prev) => {
@@ -624,7 +632,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       setAuthUser(null);
       setLeaderboard([]);
       setLastServerSyncAt(null);
-      setDb(createDefaultState({ onboardingCompleted: false }));
+      setDb(createGuestDietYukState({ onboardingCompleted: false }));
     }
     return res;
   }, [authUser?.id, db.user.id]);

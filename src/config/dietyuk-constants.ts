@@ -429,3 +429,115 @@ export function createInitialDietYukState(options?: {
     },
   };
 }
+
+export function createGuestDietYukState(options?: {
+  onboardingCompleted?: boolean;
+}): DietYukDatabase {
+  const onboardingCompleted = options?.onboardingCompleted ?? false;
+  const base = createInitialDietYukState({ onboardingCompleted });
+  const today = new Date().toISOString().slice(0, 10);
+
+  return {
+    ...base,
+    user: {
+      id: "guest",
+      name: "Tamu",
+      fullName: "Mode Tamu",
+      role: "user",
+      city: "Sekitar Kamu",
+      locationCoords: null,
+      locationSource: "manual",
+      whatsappNumber: "",
+      goal: "turun_berat",
+      activityRole: "pekerja_muda",
+      planTier: "starter",
+      billingCycle: null,
+      subscriptionExpiresAt: null,
+      onboardingCompleted,
+      avatarEmoji: "👤",
+      avatarUrl: null,
+      createdAt: new Date().toISOString(),
+      gender: "perempuan",
+      activityLevel: "cukup_aktif",
+      allergies: [],
+      dietType: "tidak_ada",
+      dailyCalorieTarget: 1600,
+      weightHistory: [],
+    },
+    streak: {
+      currentStreak: 0,
+      longestStreak: 0,
+      freezeAvailablePerWeek: 1,
+      freezeUsedThisWeek: 0,
+      weeklyCollageReady: false,
+    },
+    days: [
+      {
+        dayNumber: 1,
+        date: today,
+        status: "active",
+        unlockedAt: new Date().toISOString(),
+        missions: {
+          pagi: {
+            slot: "pagi",
+            title: "Pagi • Fuel Up",
+            subtitle: "Sarapan porsi wajar tanpa ribet",
+            completed: false,
+          },
+          siang: {
+            slot: "siang",
+            title: "Siang • Balanced & Move",
+            subtitle: "Makan siang seimbang atau bukti gerak (jalan/tangga)",
+            completed: false,
+          },
+          malam: {
+            slot: "malam",
+            title: "Malam • Mindful Closing",
+            subtitle: "Makan malam ringan + 1 tag mood hari ini",
+            completed: false,
+          },
+        },
+      },
+      {
+        dayNumber: 2,
+        date: today,
+        status: "locked",
+        missions: {
+          pagi: {
+            slot: "pagi",
+            title: "Pagi • Fuel Up",
+            subtitle: "Terbuka otomatis setelah Day 1 tuntas 3/3",
+            completed: false,
+          },
+          siang: {
+            slot: "siang",
+            title: "Siang • Balanced & Move",
+            subtitle: "Terbuka otomatis setelah Day 1 tuntas 3/3",
+            completed: false,
+          },
+          malam: {
+            slot: "malam",
+            title: "Malam • Mindful Closing",
+            subtitle: "Terbuka otomatis setelah Day 1 tuntas 3/3",
+            completed: false,
+          },
+        },
+      },
+    ],
+    yukie: {
+      ...base.yukie,
+      whatsappConnected: false,
+      directCameraLinkToken: "dy-cam-guest",
+      lastReminderSentAt: null,
+    },
+    activeOrder: null,
+    strava: {
+      ...base.strava,
+      connected: false,
+      athleteName: "Tamu",
+      athleteHandle: "@guest",
+      lastSyncedAt: null,
+      activities: [],
+    },
+  };
+}

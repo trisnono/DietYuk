@@ -7,6 +7,7 @@ import {
   Clock,
   Edit3,
   Flame,
+  LogIn,
   LogOut,
   RotateCcw,
   Scale,
@@ -61,8 +62,9 @@ export function ProfileView() {
   const isAdmin = Boolean(
     authUser && (user.role === "admin" || isAuthorizedAdminEmail(authUser.email)),
   );
-  const displayName = user.fullName || user.name;
-  const initials = getUserInitials(displayName);
+  const isGuest = !authUser;
+  const displayName = isGuest ? "Mode Tamu" : user.fullName || user.name;
+  const initials = isGuest ? "T" : getUserInitials(displayName);
 
   // Quick weight update state
   const [quickWeight, setQuickWeight] = useState<string>("");
@@ -96,8 +98,9 @@ export function ProfileView() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Derived calculations
-  const age = calculateAge(user.birthDate);
-  const bmiInfo = calculateBmi(user.weightKg, user.heightCm);
+  const hasHealthMetrics = Boolean(user.weightKg && user.heightCm);
+  const age = user.birthDate ? calculateAge(user.birthDate) : null;
+  const bmiInfo = hasHealthMetrics ? calculateBmi(user.weightKg, user.heightCm) : null;
 
   // Weight History list
   const weightLogs = useMemo(() => {
@@ -107,8 +110,8 @@ export function ProfileView() {
   }, [user.weightHistory]);
 
   const targetWeight = user.targetWeightKg ?? 52;
-  const currentWeight = user.weightKg ?? 58;
-  const remainingKg = Number((currentWeight - targetWeight).toFixed(1));
+  const currentWeight = user.weightKg ?? 0;
+  const remainingKg = currentWeight > 0 ? Number((currentWeight - targetWeight).toFixed(1)) : 0;
 
   const handleSaveQuickWeight = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -230,7 +233,7 @@ export function ProfileView() {
                 {displayName}
               </h1>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#F7F7F7] border border-[#EDEDED] text-[#1A1A1A]">
-                {isBestiePlus ? "Bestie+ VIP" : "Paket Starter"}
+                {isGuest ? "Belum Login" : isBestiePlus ? "Bestie+ VIP" : "Paket Starter"}
               </span>
               {isAdmin && (
                 <Link
@@ -244,8 +247,9 @@ export function ProfileView() {
             </div>
 
             <p className="text-xs text-[#8A8A8A] mb-3 truncate">
-              {authUser?.email || "Akun Terverifikasi"} • {age} tahun •{" "}
-              {user.gender === "laki-laki" ? "Laki-laki" : "Perempuan"}
+              {isGuest
+                ? "Belum masuk ke akun • Masuk untuk menyimpan progres ke cloud"
+                : `${authUser?.email || "Akun Terverifikasi"}${age ? ` • ${age} tahun` : ""} • ${user.gender === "laki-laki" ? "Laki-laki" : "Perempuan"}`}
             </p>
 
             {/* Quick Metrics Badges */}
@@ -253,7 +257,7 @@ export function ProfileView() {
               <div className="px-3 py-1.5 rounded-xl bg-white border border-[#EDEDED] font-semibold text-[#1A1A1A] flex items-center gap-1.5">
                 <Scale className="w-3.5 h-3.5 text-[#8A8A8A] stroke-[1.75]" />
                 <span>
-                  BMI {bmiInfo.bmi} ({bmiInfo.category})
+                  {bmiInfo ? `BMI ${bmiInfo.bmi} (${bmiInfo.category})` : "BMI belum diatur"}
                 </span>
               </div>
               <div className="px-3 py-1.5 rounded-xl bg-white border border-[#EDEDED] font-semibold text-[#5A8F6E] flex items-center gap-1.5">
@@ -269,23 +273,44 @@ export function ProfileView() {
           </div>
 
           {/* Action Buttons */}
-          <div className="shrink-0 flex items-center gap-2">
-            <Link
-              to="/onboarding"
-              className="rounded-xl border border-[#EDEDED] hover:bg-[#F7F7F7] text-[#1A1A1A] text-xs font-semibold flex items-center gap-1.5 px-3 py-2 transition"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-[#8A8A8A] stroke-[1.75]" />
-              Ulangi Kuis
-            </Link>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setIsEditingProfile(!isEditingProfile)}
-              className="rounded-xl border-[#EDEDED] hover:bg-[#F7F7F7] text-[#1A1A1A] text-xs font-semibold flex items-center gap-1.5 px-4"
-            >
-              <Edit3 className="w-3.5 h-3.5 text-[#8A8A8A] stroke-[1.75]" />
-              {isEditingProfile ? "Tutup Form" : "Edit Profil"}
-            </Button>
+          <div className="shrink-0 flex flex-wrap items-center justify-center gap-2">
+            {isGuest ? (
+              <>
+                <Link
+                  to="/login"
+                  className="rounded-xl bg-[#5A8F6E] hover:bg-[#4B785D] text-white text-xs font-semibold flex items-center gap-1.5 px-4 py-2 transition"
+                >
+                  <LogIn className="w-3.5 h-3.5 stroke-[2]" />
+                  Masuk / Daftar
+                </Link>
+                <Link
+                  to="/onboarding"
+                  className="rounded-xl border border-[#EDEDED] hover:bg-[#F7F7F7] text-[#1A1A1A] text-xs font-semibold flex items-center gap-1.5 px-3 py-2 transition"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-[#8A8A8A] stroke-[1.75]" />
+                  Mulai Kuis
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/onboarding"
+                  className="rounded-xl border border-[#EDEDED] hover:bg-[#F7F7F7] text-[#1A1A1A] text-xs font-semibold flex items-center gap-1.5 px-3 py-2 transition"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-[#8A8A8A] stroke-[1.75]" />
+                  Ulangi Kuis
+                </Link>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsEditingProfile(!isEditingProfile)}
+                  className="rounded-xl border-[#EDEDED] hover:bg-[#F7F7F7] text-[#1A1A1A] text-xs font-semibold flex items-center gap-1.5 px-4"
+                >
+                  <Edit3 className="w-3.5 h-3.5 text-[#8A8A8A] stroke-[1.75]" />
+                  {isEditingProfile ? "Tutup Form" : "Edit Profil"}
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -491,7 +516,7 @@ export function ProfileView() {
                     step="0.1"
                     min="30"
                     max="250"
-                    placeholder={String(currentWeight)}
+                    placeholder={currentWeight > 0 ? String(currentWeight) : "Contoh: 58"}
                     value={quickWeight}
                     onChange={(e) => setQuickWeight(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-[#EDEDED] text-sm font-bold text-[#1A1A1A] pr-12 focus:outline-none focus:border-[#5A8F6E]"
@@ -537,13 +562,16 @@ export function ProfileView() {
           <div className="mt-6 pt-4 border-t border-[#EDEDED] flex items-center justify-between text-xs">
             <div>
               <span className="text-[#8A8A8A] block text-[11px]">Posisi Sekarang</span>
-              <span className="font-bold text-[#1A1A1A] text-sm">{currentWeight} kg</span>
+              <span className="font-bold text-[#1A1A1A] text-sm">
+                {currentWeight > 0 ? `${currentWeight} kg` : "Belum diisi"}
+              </span>
             </div>
             <div className="text-right">
               <span className="text-[#8A8A8A] block text-[11px]">Target</span>
               <span className="font-bold text-[#5A8F6E] text-sm">
-                {targetWeight} kg (
-                {remainingKg === 0 ? "Tercapai" : `${Math.abs(remainingKg)} kg selisih`})
+                {currentWeight > 0
+                  ? `${targetWeight} kg (${remainingKg === 0 ? "Tercapai" : `${Math.abs(remainingKg)} kg selisih`})`
+                  : `${targetWeight} kg`}
               </span>
             </div>
           </div>
@@ -660,29 +688,46 @@ export function ProfileView() {
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="p-4 rounded-xl border border-[#EDEDED] hover:border-[#1A1A1A] transition text-left flex items-start gap-3"
-          >
-            <LogOut className="w-4 h-4 text-[#8A8A8A] shrink-0 mt-0.5 stroke-[1.75]" />
-            <div>
-              <p className="text-xs font-semibold text-[#1A1A1A]">Keluar Akun</p>
-              <p className="text-[11px] text-[#8A8A8A]">Akhiri sesi ini</p>
-            </div>
-          </button>
+          {isGuest ? (
+            <Link
+              to="/login"
+              className="p-4 rounded-xl border border-[#5A8F6E]/40 bg-[#5A8F6E]/5 hover:border-[#5A8F6E] transition text-left flex items-start gap-3 sm:col-span-2"
+            >
+              <LogIn className="w-4 h-4 text-[#5A8F6E] shrink-0 mt-0.5 stroke-[2]" />
+              <div>
+                <p className="text-xs font-semibold text-[#1A1A1A]">Masuk / Daftar Akun</p>
+                <p className="text-[11px] text-[#8A8A8A]">
+                  Belum login? Masuk dengan Google atau email untuk menyimpan progres
+                </p>
+              </div>
+            </Link>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="p-4 rounded-xl border border-[#EDEDED] hover:border-[#1A1A1A] transition text-left flex items-start gap-3"
+              >
+                <LogOut className="w-4 h-4 text-[#8A8A8A] shrink-0 mt-0.5 stroke-[1.75]" />
+                <div>
+                  <p className="text-xs font-semibold text-[#1A1A1A]">Keluar Akun</p>
+                  <p className="text-[11px] text-[#8A8A8A]">Akhiri sesi ini</p>
+                </div>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setShowDeleteModal(true)}
-            className="p-4 rounded-xl border border-[#EDEDED] hover:border-[#1A1A1A] transition text-left flex items-start gap-3"
-          >
-            <Trash2 className="w-4 h-4 text-[#8A8A8A] shrink-0 mt-0.5 stroke-[1.75]" />
-            <div>
-              <p className="text-xs font-semibold text-[#1A1A1A]">Hapus Akun</p>
-              <p className="text-[11px] text-[#8A8A8A]">Hapus semua catatan</p>
-            </div>
-          </button>
+              <button
+                type="button"
+                onClick={() => setShowDeleteModal(true)}
+                className="p-4 rounded-xl border border-[#EDEDED] hover:border-[#1A1A1A] transition text-left flex items-start gap-3"
+              >
+                <Trash2 className="w-4 h-4 text-[#8A8A8A] shrink-0 mt-0.5 stroke-[1.75]" />
+                <div>
+                  <p className="text-xs font-semibold text-[#1A1A1A]">Hapus Akun</p>
+                  <p className="text-[11px] text-[#8A8A8A]">Hapus semua catatan</p>
+                </div>
+              </button>
+            </>
+          )}
         </div>
       </section>
 

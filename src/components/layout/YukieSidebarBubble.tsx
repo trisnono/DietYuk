@@ -39,13 +39,13 @@ const DAILY_DIET_TIPS: YukieTip[] = [
 ];
 
 export function YukieSidebarBubble() {
-  const { db, progressRatioLabel } = useDietYuk();
+  const { db, authUser, progressRatioLabel } = useDietYuk();
   const [tipIndex, setTipIndex] = useState(0);
 
-  const displayName = db.user.name || db.user.fullName || "Bestie";
+  const displayName = authUser ? db.user.name || db.user.fullName || "Bestie" : "Bestie";
   const firstName = displayName.split(" ")[0];
   const activePersona = YUKIE_PERSONAS[db.yukie.selectedPersona] || YUKIE_PERSONAS.bestie_suportif;
-  const currentStreak = db.streak.currentStreak || 1;
+  const currentStreak = db.streak.currentStreak;
 
   // Next tip cycler
   const handleNextTip = (e: React.MouseEvent) => {
