@@ -109,9 +109,11 @@ export function LandingPageView() {
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#EDEDED]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-[#5A8F6E] text-white font-display font-bold text-sm grid place-items-center shrink-0">
-              D
-            </span>
+            <img
+              src="/icons/dietyuk-logo.png"
+              alt="DietYuk Logo"
+              className="w-8 h-8 rounded-lg object-cover shrink-0"
+            />
             <div>
               <span className="font-display font-bold text-base tracking-tight text-[#1A1A1A] block leading-tight">
                 DietYuk

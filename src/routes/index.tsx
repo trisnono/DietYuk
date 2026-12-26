@@ -24,9 +24,11 @@ function IndexPage() {
     return (
       <div className="min-h-dvh bg-white flex items-center justify-center p-6 text-[#1A1A1A]">
         <div className="text-center space-y-2">
-          <div className="mx-auto w-10 h-10 rounded-xl bg-emerald-600 grid place-items-center text-white font-display font-bold text-lg animate-pulse">
-            D
-          </div>
+          <img
+            src="/icons/dietyuk-logo.png"
+            alt="DietYuk Logo"
+            className="mx-auto w-10 h-10 rounded-xl object-cover animate-pulse"
+          />
           <p className="text-xs text-neutral-400">Menyiapkan DietYuk...</p>
         </div>
       </div>
