@@ -4,7 +4,10 @@ export const SITE_URL =
     (import.meta as { env?: Record<string, string | undefined> }).env?.["VITE_SITE_URL"]) ||
   "https://dietyuk.com";
 
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/icons/icon-512.png`;
+export const DEFAULT_OG_IMAGE = "https://i.ibb.co.com/bg7Xtph2/Diet-Yuk.jpg";
+export const DEFAULT_OG_IMAGE_TYPE = "image/jpeg";
+export const DEFAULT_OG_IMAGE_WIDTH = "2048";
+export const DEFAULT_OG_IMAGE_HEIGHT = "2048";
 
 export interface PageSeoOptions {
   title: string;
@@ -51,11 +54,16 @@ export function buildPageHead({
       { property: "og:site_name", content: SITE_NAME },
       { property: "og:locale", content: "id_ID" },
       { property: "og:image", content: ogImage },
+      { property: "og:image:secure_url", content: ogImage },
+      { property: "og:image:type", content: DEFAULT_OG_IMAGE_TYPE },
+      { property: "og:image:width", content: DEFAULT_OG_IMAGE_WIDTH },
+      { property: "og:image:height", content: DEFAULT_OG_IMAGE_HEIGHT },
       { property: "og:image:alt", content: resolvedOgTitle },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: resolvedOgTitle },
       { name: "twitter:description", content: resolvedOgDescription },
       { name: "twitter:image", content: ogImage },
+      { name: "twitter:image:alt", content: resolvedOgTitle },
     ],
     links: [{ rel: "canonical", href: canonicalUrl }],
   };

@@ -11,7 +11,14 @@ import {
 import { type ReactNode } from "react";
 
 import { DietYukProvider } from "@/context/dietyuk-context";
-import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
+import {
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_TYPE,
+  DEFAULT_OG_IMAGE_WIDTH,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/seo";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -105,6 +112,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: SITE_NAME },
       { property: "og:locale", content: "id_ID" },
       { property: "og:image", content: DEFAULT_OG_IMAGE },
+      { property: "og:image:secure_url", content: DEFAULT_OG_IMAGE },
+      { property: "og:image:type", content: DEFAULT_OG_IMAGE_TYPE },
+      { property: "og:image:width", content: DEFAULT_OG_IMAGE_WIDTH },
+      { property: "og:image:height", content: DEFAULT_OG_IMAGE_HEIGHT },
       { property: "og:image:alt", content: "DietYuk — Diet Tanpa Drama" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "DietYuk — Diet Tanpa Drama" },
@@ -114,6 +125,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "3 jepretan sehari, diingetin Yukie AI di WhatsApp, plus circle lari & gym bareng.",
       },
       { name: "twitter:image", content: DEFAULT_OG_IMAGE },
+      { name: "twitter:image:alt", content: "DietYuk — Diet Tanpa Drama" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -141,11 +153,21 @@ function RootShell({ children }: { children: ReactNode }) {
     "@type": "WebApplication",
     name: SITE_NAME,
     url: SITE_URL,
+    image: DEFAULT_OG_IMAGE,
     applicationCategory: "HealthApplication",
     operatingSystem: "Web",
     inLanguage: "id-ID",
     description:
       "Program diet dan nutrisi personal berbasis assessment tubuh, 3 foto progres harian, dan pendampingan Yukie AI di WhatsApp.",
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: {
+        "@type": "ImageObject",
+        url: DEFAULT_OG_IMAGE,
+      },
+    },
   };
 
   return (
