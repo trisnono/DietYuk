@@ -338,42 +338,63 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
           };
         });
       }
-      const lb = await fetchLeaderboardFromSupabase();
-      if (lb.length > 0) {
-        setLeaderboard(lb);
-      }
+      void fetchLeaderboardFromSupabase()
+        .then((lb) => {
+          if (lb.length > 0) {
+            setLeaderboard(lb);
+          }
+        })
+        .catch(() => {
+          // Non-fatal: leaderboard gagal dimuat tidak boleh menghambat tampilan utama
+        });
     },
     [],
   );
 
   useEffect(() => {
     let active = true;
+    const safetyTimer = window.setTimeout(() => {
+      if (active) setHydrated(true);
+    }, 1500);
 
     const init = async () => {
-      if (!supabase) {
+      try {
+        if (!supabase) {
+          if (active) setHydrated(true);
+          return;
+        }
+
+        const { data } = await supabase.auth.getSession();
+        const sessionUser = data.session?.user ?? null;
+
+        if (active && sessionUser) {
+          setAuthUser({ id: sessionUser.id, email: sessionUser.email ?? null });
+          const metaName =
+            (sessionUser.user_metadata?.["full_name"] as string | undefined) ||
+            (sessionUser.user_metadata?.["name"] as string | undefined) ||
+            sessionUser.email?.split("@")[0] ||
+            "Bestie";
+          // Render UI segera setelah sesi diketahui; sinkronisasi data penuh berjalan di background
+          if (active) setHydrated(true);
+          void loadFromSupabaseSession(sessionUser.id, metaName, sessionUser.email).catch(() => {
+            // Non-fatal: tetap gunakan state lokal/guest jika sinkronisasi awal gagal
+          });
+          return;
+        }
+      } catch {
+        // Non-fatal: jangan pernah menahan layar loading jika getSession gagal/lambat
+      } finally {
+        window.clearTimeout(safetyTimer);
         if (active) setHydrated(true);
-        return;
       }
-
-      const { data } = await supabase.auth.getSession();
-      const sessionUser = data.session?.user ?? null;
-
-      if (active && sessionUser) {
-        setAuthUser({ id: sessionUser.id, email: sessionUser.email ?? null });
-        const metaName =
-          (sessionUser.user_metadata?.["full_name"] as string | undefined) ||
-          (sessionUser.user_metadata?.["name"] as string | undefined) ||
-          sessionUser.email?.split("@")[0] ||
-          "Bestie";
-        await loadFromSupabaseSession(sessionUser.id, metaName, sessionUser.email);
-      }
-
-      if (active) setHydrated(true);
     };
 
     void init();
 
-    if (!supabase) return () => {};
+    if (!supabase) {
+      window.clearTimeout(safetyTimer);
+      return () => {};
+    }
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "INITIAL_SESSION") return;
@@ -385,7 +406,9 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
           (nextUser.user_metadata?.["name"] as string | undefined) ||
           nextUser.email?.split("@")[0] ||
           "Bestie";
-        void loadFromSupabaseSession(nextUser.id, metaName, nextUser.email);
+        void loadFromSupabaseSession(nextUser.id, metaName, nextUser.email).catch(() => {
+          // Non-fatal
+        });
       } else if (event === "SIGNED_OUT") {
         clearIsOnboardingCompleted();
         setDb(createGuestDietYukState({ onboardingCompleted: false }));
@@ -394,6 +417,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      window.clearTimeout(safetyTimer);
       listener.subscription.unsubscribe();
     };
   }, [loadFromSupabaseSession]);
