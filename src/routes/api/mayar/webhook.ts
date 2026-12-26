@@ -9,10 +9,10 @@ export const Route = createFileRoute("/api/mayar/webhook")({
         try {
           const url = new URL(request.url);
           const token =
-            url.searchParams.get("token") ||
             request.headers.get("x-mayar-webhook-token") ||
             request.headers.get("x-webhook-token") ||
             request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ||
+            url.searchParams.get("token") ||
             null;
 
           const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -26,8 +26,8 @@ export const Route = createFileRoute("/api/mayar/webhook")({
             { status: result.statusCode },
           );
         } catch (err: unknown) {
-          const message = err instanceof Error ? err.message : "Webhook processing error";
-          return Response.json({ ok: false, message }, { status: 500 });
+          console.error("Mayar webhook processing error:", err);
+          return Response.json({ ok: false, message: "Webhook processing error" }, { status: 500 });
         }
       },
     },

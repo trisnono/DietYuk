@@ -17,6 +17,7 @@ import {
   getProgressRatioLabel,
   isWithinQuietHours,
   recordWeightEntry,
+  sanitizeGoogleMapsUrl,
   shouldShowRenewalReminder,
   syncStravaWorkout,
 } from "@/services/dietyuk-db";
@@ -34,8 +35,26 @@ describe("DietYuk business rules & Supabase client", () => {
     expect(isAuthorizedAdminEmail("trisnono@gmail.com")).toBe(true);
     expect(isAuthorizedAdminEmail("TRISNONO@GMAIL.COM")).toBe(true);
     expect(isAuthorizedAdminEmail("trisnono70565@gmail.com")).toBe(true);
+    expect(isAuthorizedAdminEmail("trisnono.attacker@gmail.com")).toBe(false);
+    expect(isAuthorizedAdminEmail("trisnono123@example.com")).toBe(false);
     expect(isAuthorizedAdminEmail("userlain@gmail.com")).toBe(false);
     expect(isAuthorizedAdminEmail(null)).toBe(false);
+  });
+
+  it("allows only HTTPS Google Maps URLs in sanitizeGoogleMapsUrl", () => {
+    expect(sanitizeGoogleMapsUrl("https://maps.google.com/?q=GBK")).toBe(
+      "https://maps.google.com/?q=GBK",
+    );
+    expect(sanitizeGoogleMapsUrl("https://www.google.com/maps/place/Bundaran+HI")).toBe(
+      "https://www.google.com/maps/place/Bundaran+HI",
+    );
+    expect(sanitizeGoogleMapsUrl("https://maps.app.goo.gl/abc123")).toBe(
+      "https://maps.app.goo.gl/abc123",
+    );
+    expect(sanitizeGoogleMapsUrl("http://maps.google.com/?q=GBK")).toBeUndefined();
+    expect(sanitizeGoogleMapsUrl("javascript:alert(1)")).toBeUndefined();
+    expect(sanitizeGoogleMapsUrl("https://evil.example.com/phish")).toBeUndefined();
+    expect(sanitizeGoogleMapsUrl("https://www.google.com/search?q=not-maps")).toBeUndefined();
   });
 
   it("initializes Nadia state with Day 1 completed and Day 2 active at 2/3", () => {

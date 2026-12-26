@@ -11,7 +11,7 @@ export const AUTHORIZED_ADMIN_EMAILS = ["trisnono@gmail.com", "trisnono70565@gma
 export function isAuthorizedAdminEmail(email?: string | null): boolean {
   if (!email) return false;
   const normalized = email.trim().toLowerCase();
-  return AUTHORIZED_ADMIN_EMAILS.includes(normalized) || normalized.startsWith("trisnono");
+  return AUTHORIZED_ADMIN_EMAILS.includes(normalized);
 }
 
 export const YUKIE_PERSONAS: Record<YukiePersonaId, YukiePersonaMeta> = {

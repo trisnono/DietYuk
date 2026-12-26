@@ -49,7 +49,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-2 text-sm text-muted-foreground">
           Ada kendala teknis sebentar. Coba muat ulang atau balik ke beranda ya.
         </p>
-        {Boolean(error) && (
+        {import.meta.env.DEV && Boolean(error) && (
           <details className="mt-4 text-left">
             <summary className="text-xs text-muted-foreground cursor-pointer hover:underline text-center">
               Lihat detail kendala teknis
@@ -154,7 +154,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
       </head>
       <body className="antialiased">

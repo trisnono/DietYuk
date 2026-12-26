@@ -149,9 +149,7 @@ CREATE TABLE IF NOT EXISTS public.vouchers (
 ALTER TABLE public.vouchers ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Public read active vouchers" ON public.vouchers;
-CREATE POLICY "Public read active vouchers" ON public.vouchers
-  FOR SELECT TO anon, authenticated
-  USING (true);
+DROP POLICY IF EXISTS "Admins read vouchers" ON public.vouchers;
 
 DROP POLICY IF EXISTS "Admins manage vouchers" ON public.vouchers;
 CREATE POLICY "Admins manage vouchers" ON public.vouchers
@@ -203,7 +201,8 @@ BEGIN
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.increment_voucher_usage(TEXT) TO authenticated, anon, service_role;
+REVOKE ALL ON FUNCTION public.increment_voucher_usage(TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.increment_voucher_usage(TEXT) TO service_role;
 
 CREATE TABLE IF NOT EXISTS public.payment_orders (
   id TEXT PRIMARY KEY,
@@ -301,7 +300,7 @@ CREATE TABLE IF NOT EXISTS public.strava_activities (
   kudos_count INTEGER NOT NULL DEFAULT 0
 );
 
--- Leaderboard view for Bestie+ Virtual Step & Streak Battle (respects RLS via security_invoker)
+-- Leaderboard RPC for Bestie+ Virtual Step & Streak Battle (exposes only non-PII public fields)
 CREATE OR REPLACE VIEW public.leaderboard_view
 WITH (security_invoker = true) AS
 SELECT
@@ -315,6 +314,38 @@ SELECT
 FROM public.profiles p
 LEFT JOIN public.streaks s ON s.user_id = p.id
 ORDER BY current_streak DESC, longest_streak DESC;
+
+CREATE OR REPLACE FUNCTION public.get_leaderboard()
+RETURNS TABLE (
+  user_id UUID,
+  name TEXT,
+  avatar_emoji TEXT,
+  city TEXT,
+  plan_tier TEXT,
+  current_streak INTEGER,
+  longest_streak INTEGER
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = 'public'
+STABLE
+AS $$
+  SELECT
+    p.id AS user_id,
+    p.name,
+    p.avatar_emoji,
+    p.city,
+    p.plan_tier,
+    COALESCE(s.current_streak, 0) AS current_streak,
+    COALESCE(s.longest_streak, 0) AS longest_streak
+  FROM public.profiles p
+  LEFT JOIN public.streaks s ON s.user_id = p.id
+  ORDER BY current_streak DESC, longest_streak DESC
+  LIMIT 20;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_leaderboard() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_leaderboard() TO authenticated, service_role;
 
 -- =============================================================================
 -- INDEXES FOR FOREIGN KEYS & USER QUERIES
@@ -455,7 +486,6 @@ STABLE
 AS $$
   SELECT (
     lower(COALESCE(auth.jwt() ->> 'email', '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com')
-    OR lower(COALESCE(auth.jwt() ->> 'email', '')) LIKE 'trisnono%'
     OR EXISTS (
       SELECT 1 FROM public.profiles
       WHERE id = (SELECT auth.uid()) AND role = 'admin'
@@ -466,11 +496,14 @@ $$;
 DROP POLICY IF EXISTS "Admins view all profiles" ON public.profiles;
 DROP POLICY IF EXISTS "Users manage own profile" ON public.profiles;
 DROP POLICY IF EXISTS "Profiles readable by authenticated" ON public.profiles;
+DROP POLICY IF EXISTS "Users read own profile or admin" ON public.profiles;
+DROP POLICY IF EXISTS "Users update own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users insert own profile" ON public.profiles;
 
--- Setiap user login dapat melihat profil publik (untuk leaderboard, circle, & admin overview)
-CREATE POLICY "Profiles readable by authenticated" ON public.profiles
+-- User hanya dapat membaca profil miliknya sendiri atau Admin membaca seluruh profil
+CREATE POLICY "Users read own profile or admin" ON public.profiles
   FOR SELECT TO authenticated
-  USING (true);
+  USING ((SELECT auth.uid()) = id OR public.is_admin());
 
 -- User hanya dapat update/insert profil miliknya sendiri, kecuali Admin
 CREATE POLICY "Users update own profile" ON public.profiles
@@ -481,6 +514,58 @@ CREATE POLICY "Users update own profile" ON public.profiles
 CREATE POLICY "Users insert own profile" ON public.profiles
   FOR INSERT TO authenticated
   WITH CHECK ((SELECT auth.uid()) = id OR public.is_admin());
+
+-- Lindungi kolom hak akses & langganan agar tidak bisa diubah langsung dari client PostgREST
+CREATE OR REPLACE FUNCTION public.protect_profile_privileged_columns()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = 'public'
+AS $$
+BEGIN
+  IF current_user IN ('anon', 'authenticated') AND NOT public.is_admin() THEN
+    IF TG_OP = 'INSERT' THEN
+      NEW.role := 'user';
+      NEW.plan_tier := 'starter';
+      NEW.billing_cycle := NULL;
+      NEW.subscription_expires_at := NULL;
+    ELSIF TG_OP = 'UPDATE' THEN
+      NEW.role := OLD.role;
+      NEW.plan_tier := OLD.plan_tier;
+      NEW.billing_cycle := OLD.billing_cycle;
+      NEW.subscription_expires_at := OLD.subscription_expires_at;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_protect_profile_privileged_columns ON public.profiles;
+CREATE TRIGGER trg_protect_profile_privileged_columns
+  BEFORE INSERT OR UPDATE ON public.profiles
+  FOR EACH ROW
+  EXECUTE FUNCTION public.protect_profile_privileged_columns();
+
+-- Lindungi payment_orders agar status 'paid' hanya bisa ditetapkan server/admin
+CREATE OR REPLACE FUNCTION public.protect_payment_order_paid_status()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = 'public'
+AS $$
+BEGIN
+  IF current_user IN ('anon', 'authenticated') AND NOT public.is_admin() THEN
+    IF NEW.status = 'paid' OR NEW.paid_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Status pembayaran lunas hanya dapat diverifikasi oleh server.';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_protect_payment_order_paid_status ON public.payment_orders;
+CREATE TRIGGER trg_protect_payment_order_paid_status
+  BEFORE INSERT OR UPDATE ON public.payment_orders
+  FOR EACH ROW
+  EXECUTE FUNCTION public.protect_payment_order_paid_status();
 
 DROP POLICY IF EXISTS "Admins manage all payment_orders" ON public.payment_orders;
 CREATE POLICY "Admins manage all payment_orders" ON public.payment_orders
@@ -522,7 +607,6 @@ BEGIN
   );
   v_is_admin := (
     lower(COALESCE(NEW.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com')
-    OR lower(COALESCE(NEW.email, '')) LIKE 'trisnono%'
   );
 
   INSERT INTO public.profiles (
@@ -596,8 +680,7 @@ SELECT
   COALESCE(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', split_part(u.email, '@', 1), 'Member'),
   'Sekitar Kamu',
   CASE
-    WHEN lower(COALESCE(u.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com')
-      OR lower(COALESCE(u.email, '')) LIKE 'trisnono%' THEN 'admin'
+    WHEN lower(COALESCE(u.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com') THEN 'admin'
     ELSE 'user'
   END,
   'starter',
@@ -672,8 +755,7 @@ BEGIN
     COALESCE(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', split_part(u.email, '@', 1), 'Member'),
     'Sekitar Kamu',
     CASE
-      WHEN lower(COALESCE(u.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com')
-        OR lower(COALESCE(u.email, '')) LIKE 'trisnono%' THEN 'admin'
+      WHEN lower(COALESCE(u.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com') THEN 'admin'
       ELSE 'user'
     END,
     'starter',
@@ -754,6 +836,10 @@ SECURITY DEFINER
 SET search_path = 'public', 'auth'
 AS $$
 BEGIN
+  IF NOT public.is_admin() THEN
+    RAISE EXCEPTION 'Akses ditolak: Hanya Admin yang dapat melihat daftar pengguna.';
+  END IF;
+
   -- Backfill defensif: pastikan user auth yang baru langsung sinkron ke profiles
   INSERT INTO public.profiles (
     id, name, full_name, city, role, plan_tier, onboarding_completed, avatar_emoji, created_at, updated_at
@@ -764,8 +850,7 @@ BEGIN
     COALESCE(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name', split_part(u.email, '@', 1), 'Member'),
     'Sekitar Kamu',
     CASE
-      WHEN lower(COALESCE(u.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com')
-        OR lower(COALESCE(u.email, '')) LIKE 'trisnono%' THEN 'admin'
+      WHEN lower(COALESCE(u.email, '')) IN ('trisnono@gmail.com', 'trisnono70565@gmail.com') THEN 'admin'
       ELSE 'user'
     END,
     'starter',
@@ -892,11 +977,19 @@ SET search_path = 'public'
 AS $$
 DECLARE
   v_uid UUID;
-  v_exp TIMESTAMPTZ;
+  v_safe_status TEXT;
 BEGIN
   v_uid := auth.uid();
   IF v_uid IS NULL THEN
     RAISE EXCEPTION 'Harus login untuk membuat order.';
+  END IF;
+
+  v_safe_status := lower(COALESCE(p_status, 'pending'));
+  IF v_safe_status = 'paid' THEN
+    RAISE EXCEPTION 'Status pembayaran lunas hanya dapat diverifikasi melalui gateway server.';
+  END IF;
+  IF v_safe_status NOT IN ('pending', 'unpaid', 'expired') THEN
+    v_safe_status := 'pending';
   END IF;
 
   INSERT INTO public.payment_orders (
@@ -908,46 +1001,57 @@ BEGIN
     p_plan_cycle,
     p_amount_idr,
     'qris',
-    p_status,
+    v_safe_status,
     NOW(),
     NOW() + INTERVAL '15 minutes',
-    CASE WHEN p_status = 'paid' THEN NOW() ELSE NULL END,
+    NULL,
     p_qris_payload
   )
   ON CONFLICT (id) DO UPDATE SET
-    status = EXCLUDED.status,
-    paid_at = EXCLUDED.paid_at;
+    status = CASE
+      WHEN payment_orders.status = 'paid' THEN payment_orders.status
+      ELSE EXCLUDED.status
+    END
+  WHERE payment_orders.user_id = v_uid;
 
-  IF p_status = 'paid' THEN
-    v_exp := NOW() + (CASE WHEN p_plan_cycle = 'quarterly' THEN INTERVAL '90 days' ELSE INTERVAL '30 days' END);
-    UPDATE public.profiles
-    SET
-      plan_tier = 'bestie_plus',
-      billing_cycle = p_plan_cycle,
-      subscription_expires_at = v_exp,
-      updated_at = NOW()
-    WHERE id = v_uid;
-  END IF;
-
-  RETURN jsonb_build_object('success', true, 'orderId', p_order_id, 'status', p_status);
+  RETURN jsonb_build_object('success', true, 'orderId', p_order_id, 'status', v_safe_status);
 END;
 $$;
 
 -- =============================================================================
--- PERMISSION GRANTS (Wajib agar API Supabase / PostgREST tidak 'permission denied')
+-- PERMISSION GRANTS (Least-privilege: anon tidak mendapat akses tulis/admin)
 -- =============================================================================
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
-GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
-GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
-GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  public.profiles,
+  public.streaks,
+  public.daily_progress,
+  public.meals,
+  public.diet_logs,
+  public.yukie_settings,
+  public.bestie_subscriptions,
+  public.payment_orders,
+  public.challenges,
+  public.challenge_participants,
+  public.circle_messages,
+  public.strava_connections,
+  public.strava_activities,
+  public.vouchers
+TO authenticated;
+GRANT SELECT ON public.leaderboard_view TO authenticated, service_role;
 
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON ROUTINES TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.get_admin_overview() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_admin_users() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.admin_set_member_plan(UUID, TEXT, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.admin_verify_order(TEXT, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.submit_qris_order(TEXT, TEXT, INTEGER, TEXT, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon;
 
-GRANT EXECUTE ON FUNCTION public.get_admin_overview() TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.get_admin_users() TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.admin_set_member_plan(UUID, TEXT, TEXT) TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.admin_verify_order(TEXT, TEXT) TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.submit_qris_order(TEXT, TEXT, INTEGER, TEXT, TEXT) TO authenticated, anon;
-GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, anon;
+GRANT EXECUTE ON FUNCTION public.get_admin_overview() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.get_admin_users() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.admin_set_member_plan(UUID, TEXT, TEXT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.admin_verify_order(TEXT, TEXT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.submit_qris_order(TEXT, TEXT, INTEGER, TEXT, TEXT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, service_role;

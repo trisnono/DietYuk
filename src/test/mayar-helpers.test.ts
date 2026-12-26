@@ -31,8 +31,13 @@ describe("Mayar.id Payment Gateway Helpers", () => {
     expect(isAllowedMayarCheckoutUrl("http://dietyuk.myr.id/invoices/abc123")).toBe(false);
     expect(isAllowedMayarCheckoutUrl("https://evil.example.com/phish")).toBe(false);
 
-    expect(isValidAppOrigin("https://dietyuk.club")).toBe(true);
+    expect(isValidAppOrigin("https://dietyuk.com")).toBe(true);
+    expect(isValidAppOrigin("https://app.dietyuk.com")).toBe(true);
     expect(isValidAppOrigin("http://localhost:8080")).toBe(true);
+    expect(isValidAppOrigin("https://evil.example.com")).toBe(false);
+    expect(isValidAppOrigin("https://preview.example.dev", ["https://preview.example.dev"])).toBe(
+      true,
+    );
     expect(isValidAppOrigin("http://example.com")).toBe(false);
     expect(isValidAppOrigin("javascript:alert(1)")).toBe(false);
   });

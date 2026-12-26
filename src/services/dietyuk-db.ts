@@ -369,6 +369,31 @@ export function syncStravaWorkout(
   return { nextDb, activity, missionResult };
 }
 
+export function isAllowedGoogleMapsUrl(urlStr?: string | null): boolean {
+  if (!urlStr) return false;
+  try {
+    const parsed = new URL(urlStr.trim());
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "maps.google.com" ||
+      host === "maps.app.goo.gl" ||
+      ((host === "google.com" || host === "www.google.com") && parsed.pathname.startsWith("/maps"))
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeGoogleMapsUrl(urlStr?: string | null): string | undefined {
+  if (!urlStr) return undefined;
+  const trimmed = urlStr.trim();
+  return isAllowedGoogleMapsUrl(trimmed) ? trimmed : undefined;
+}
+
 export function buildGoogleMapsUrl(
   query: string,
   user: Pick<UserProfile, "city" | "locationCoords">,

@@ -21,6 +21,7 @@ import {
   getCompletedMissionCount,
   getProgressRatioLabel,
   recordWeightEntry,
+  sanitizeGoogleMapsUrl,
   syncStravaWorkout,
   type SubmitMissionPhotoInput,
   type SubmitMissionPhotoResult,
@@ -741,6 +742,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       const paceBase =
         payload.paceOrLevel.trim() ||
         (eventType === "cfd" ? "CFD • Pace Santai" : "Pemula Friendly");
+      const safeMapsUrl = sanitizeGoogleMapsUrl(payload.mapsUrl);
       const newSession: DietBarengSession = {
         id: `ses_${Date.now()}`,
         category: effectiveCategory,
@@ -748,7 +750,7 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
         title: payload.title.trim(),
         subtitle: payload.subtitle?.trim() || `${paceBase} • Bareng Member ${prev.user.city}`,
         location: payload.location.trim() || `Sekitar ${prev.user.city}`,
-        ...(payload.mapsUrl?.trim() ? { mapsUrl: payload.mapsUrl.trim() } : {}),
+        ...(safeMapsUrl ? { mapsUrl: safeMapsUrl } : {}),
         ...(effectiveCategory !== "virtual"
           ? { mapsQuery: payload.location.trim() || payload.title.trim() }
           : {}),

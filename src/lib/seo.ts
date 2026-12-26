@@ -2,7 +2,7 @@ export const SITE_NAME = "DietYuk";
 export const SITE_URL =
   (typeof import.meta !== "undefined" &&
     (import.meta as { env?: Record<string, string | undefined> }).env?.["VITE_SITE_URL"]) ||
-  "https://dietyuk.club";
+  "https://dietyuk.com";
 
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/icons/icon-512.png`;
 

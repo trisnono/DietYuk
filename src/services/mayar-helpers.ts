@@ -133,15 +133,45 @@ export function sanitizeMayarMobile(rawMobile?: string | null): string {
   return digits;
 }
 
-export function isValidAppOrigin(origin: string): boolean {
+const DEFAULT_ALLOWED_APP_HOSTS = ["dietyuk.com"];
+
+function parseAllowedHost(entry: string): string | null {
+  const trimmed = entry.trim().toLowerCase();
+  if (!trimmed) return null;
+  if (trimmed.includes("://")) {
+    try {
+      return new URL(trimmed).hostname.toLowerCase();
+    } catch {
+      return null;
+    }
+  }
+  return trimmed.replace(/:\d+$/, "");
+}
+
+export function isValidAppOrigin(origin: string, extraAllowedOrigins: string[] = []): boolean {
   try {
     const parsed = new URL(origin);
-    if (parsed.protocol === "https:") return true;
+    const host = parsed.hostname.toLowerCase();
     if (
-      parsed.protocol === "http:" &&
-      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1")
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      (host === "localhost" || host === "127.0.0.1")
     ) {
       return true;
+    }
+    if (parsed.protocol !== "https:") {
+      return false;
+    }
+
+    const allowedHosts = new Set<string>(DEFAULT_ALLOWED_APP_HOSTS);
+    for (const item of extraAllowedOrigins) {
+      const parsedHost = parseAllowedHost(item);
+      if (parsedHost) allowedHosts.add(parsedHost);
+    }
+
+    for (const allowedHost of allowedHosts) {
+      if (host === allowedHost || host.endsWith(`.${allowedHost}`)) {
+        return true;
+      }
     }
     return false;
   } catch {

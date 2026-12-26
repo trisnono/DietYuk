@@ -1,10 +1,11 @@
-import { createInitialDietYukState, isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
+import { isAuthorizedAdminEmail, createInitialDietYukState } from "@/config/dietyuk-constants";
 import {
   isSupabaseConfigured,
   supabase,
   supabaseAnonKey,
   supabaseUrl,
 } from "@/integrations/supabase/client";
+import { sanitizeGoogleMapsUrl } from "@/services/dietyuk-db";
 import { hydratePaymentOrderFromRow } from "@/services/mayar-helpers";
 import { deleteAuthUserServer } from "@/services/supabase-admin-server";
 import type {
@@ -279,11 +280,10 @@ export async function signOutFromSupabase(): Promise<void> {
 export async function bootstrapNewSupabaseUser(
   userId: string,
   name: string,
-  userEmail?: string | null,
+  _userEmail?: string | null,
 ): Promise<void> {
   if (!supabase) return;
   const seed = createInitialDietYukState({ onboardingCompleted: false });
-  const isAdmin = isAuthorizedAdminEmail(userEmail);
 
   await supabase.from("profiles").upsert({
     id: userId,
@@ -293,8 +293,6 @@ export async function bootstrapNewSupabaseUser(
     whatsapp_number: seed.user.whatsappNumber,
     goal: seed.user.goal,
     activity_role: seed.user.activityRole,
-    plan_tier: "starter",
-    role: isAdmin ? "admin" : "user",
     onboarding_completed: false,
     avatar_emoji: seed.user.avatarEmoji,
     birth_date: seed.user.birthDate ?? null,
@@ -524,8 +522,7 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
           const isCfd =
             ch.category === "lari" &&
             (cleanPace.toUpperCase().includes("CFD") || ch.title.toUpperCase().includes("CFD"));
-          const mapsUrl =
-            ch.maps_query && /^https?:\/\//i.test(ch.maps_query) ? ch.maps_query : undefined;
+          const mapsUrl = sanitizeGoogleMapsUrl(ch.maps_query);
 
           return {
             id: ch.id,
@@ -691,9 +688,6 @@ export async function syncProfileToSupabase(user: UserProfile): Promise<void> {
     whatsapp_number: user.whatsappNumber,
     goal: user.goal,
     activity_role: user.activityRole,
-    plan_tier: user.planTier,
-    billing_cycle: user.billingCycle,
-    subscription_expires_at: user.subscriptionExpiresAt,
     onboarding_completed: user.onboardingCompleted,
     avatar_emoji: user.avatarEmoji,
     avatar_url: user.avatarUrl ?? null,
@@ -726,9 +720,6 @@ export async function syncProfileToSupabase(user: UserProfile): Promise<void> {
       whatsapp_number: user.whatsappNumber,
       goal: user.goal,
       activity_role: user.activityRole,
-      plan_tier: user.planTier,
-      billing_cycle: user.billingCycle,
-      subscription_expires_at: user.subscriptionExpiresAt,
       onboarding_completed: user.onboardingCompleted,
       avatar_emoji: user.avatarEmoji,
       updated_at: new Date().toISOString(),
@@ -996,13 +987,14 @@ export async function createChallengeInSupabase(session: DietBarengSession): Pro
     .join(" ")
     .trim();
 
+  const safeMapsUrl = sanitizeGoogleMapsUrl(session.mapsUrl);
   await supabase.from("challenges").insert({
     id: session.id,
     category: session.category,
     title: session.title,
     subtitle: session.subtitle,
     location: session.location,
-    maps_query: session.mapsUrl || session.mapsQuery || null,
+    maps_query: safeMapsUrl || session.mapsQuery || null,
     schedule_label: session.scheduleLabel,
     pace_or_level: paceWithFlags || "Pemula Friendly",
     max_participants: session.maxParticipants,
@@ -1019,6 +1011,7 @@ export async function adminUpdateChallengeInSupabase(session: DietBarengSession)
     .join(" ")
     .trim();
 
+  const safeMapsUrl = sanitizeGoogleMapsUrl(session.mapsUrl);
   await supabase
     .from("challenges")
     .update({
@@ -1026,7 +1019,7 @@ export async function adminUpdateChallengeInSupabase(session: DietBarengSession)
       title: session.title,
       subtitle: session.subtitle,
       location: session.location,
-      maps_query: session.mapsUrl || session.mapsQuery || null,
+      maps_query: safeMapsUrl || session.mapsQuery || null,
       schedule_label: session.scheduleLabel,
       pace_or_level: paceWithFlags || "Pemula Friendly",
       max_participants: session.maxParticipants,
@@ -1110,35 +1103,15 @@ interface RawAdminOrderRow {
   expires_at?: string;
 }
 
-export async function syncOrderToSupabase(order: PaymentOrder, user?: UserProfile): Promise<void> {
+export async function syncOrderToSupabase(order: PaymentOrder, _user?: UserProfile): Promise<void> {
   if (!supabase) return;
   const { data: sessionData } = await supabase.auth.getSession();
   const uid = sessionData.session?.user.id;
   if (!uid) return;
 
-  // 1. Coba panggil RPC submit_qris_order jika tersedia
-  try {
-    const { error: rpcErr } = await (supabase as unknown as SupabaseRpcClient).rpc(
-      "submit_qris_order",
-      {
-        p_order_id: order.id,
-        p_plan_cycle: order.planCycle,
-        p_amount_idr: order.amountIdr,
-        p_qris_payload: order.qrisPayload,
-        p_status: order.status,
-      },
-    );
-    if (!rpcErr) {
-      if (order.status === "paid" && user) {
-        await syncProfileToSupabase(user);
-      }
-      return;
-    }
-  } catch {
-    // Fallback ke direct upsert di bawah
-  }
+  // Client tidak boleh menandai order 'paid'; status lunas hanya diproses server via Mayar webhook/verify
+  const safeStatus = order.status === "paid" ? "pending" : order.status;
 
-  // 2. Direct upsert ke payment_orders
   try {
     const { error: orderErr } = await supabase.from("payment_orders").upsert({
       id: order.id,
@@ -1146,10 +1119,10 @@ export async function syncOrderToSupabase(order: PaymentOrder, user?: UserProfil
       plan_cycle: order.planCycle,
       amount_idr: order.amountIdr,
       method: "qris",
-      status: order.status,
+      status: safeStatus,
       created_at: order.createdAt,
       expires_at: order.expiresAt,
-      paid_at: order.paidAt ?? null,
+      paid_at: null,
       qris_payload: order.qrisPayload,
     });
     if (orderErr) {
@@ -1157,21 +1130,6 @@ export async function syncOrderToSupabase(order: PaymentOrder, user?: UserProfil
     }
   } catch (err) {
     console.warn("syncOrderToSupabase upsert payment_orders exception:", err);
-  }
-
-  if (order.status === "paid" && user?.subscriptionExpiresAt) {
-    try {
-      await supabase.from("bestie_subscriptions").insert({
-        user_id: uid,
-        plan_tier: "bestie_plus",
-        billing_cycle: order.planCycle,
-        status: "active",
-        expires_at: user.subscriptionExpiresAt,
-      });
-    } catch {
-      // Table may not exist yet, ignore
-    }
-    await syncProfileToSupabase(user);
   }
 }
 
@@ -1215,6 +1173,36 @@ export async function syncStravaToSupabase(
 
 export async function fetchLeaderboardFromSupabase(): Promise<LeaderboardEntry[]> {
   if (!supabase) return [];
+
+  try {
+    const { data: rpcData, error: rpcError } = await (supabase as unknown as SupabaseRpcClient).rpc(
+      "get_leaderboard",
+    );
+    if (!rpcError && Array.isArray(rpcData)) {
+      return (
+        rpcData as Array<{
+          user_id: string;
+          name: string;
+          avatar_emoji: string;
+          city: string;
+          plan_tier: "starter" | "bestie_plus";
+          current_streak: number;
+          longest_streak: number;
+        }>
+      ).map((row) => ({
+        userId: row.user_id,
+        name: row.name,
+        avatarEmoji: row.avatar_emoji,
+        city: row.city,
+        planTier: row.plan_tier,
+        currentStreak: row.current_streak,
+        longestStreak: row.longest_streak,
+      }));
+    }
+  } catch {
+    // Fallback ke view leaderboard_view jika RPC belum dimigrasi
+  }
+
   const { data, error } = await supabase
     .from("leaderboard_view")
     .select("*")

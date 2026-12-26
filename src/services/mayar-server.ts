@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
+import { checkRateLimit, getClientRateLimitKey } from "@/lib/rate-limit";
 import {
   computeSubscriptionExpiry,
   hydratePaymentOrderFromRow,
@@ -55,6 +56,31 @@ async function resolveMayarBaseUrl(): Promise<string> {
     return "https://api.mayar.club";
   }
   return "https://api.mayar.id";
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const bufA = encoder.encode(a);
+  const bufB = encoder.encode(b);
+  const maxLen = Math.max(bufA.length, bufB.length);
+  let diff = bufA.length ^ bufB.length;
+  for (let i = 0; i < maxLen; i += 1) {
+    diff |= (bufA[i] ?? 0) ^ (bufB[i] ?? 0);
+  }
+  return diff === 0;
+}
+
+async function getAllowedAppOriginsFromEnv(): Promise<string[]> {
+  const values = await Promise.all([
+    readEnvFallback("SITE_URL"),
+    readEnvFallback("VITE_SITE_URL"),
+    readEnvFallback("APP_URL"),
+    readEnvFallback("ALLOWED_APP_ORIGINS"),
+  ]);
+  return values
+    .flatMap((v) => (v ? v.split(",") : []))
+    .map((v) => v.trim())
+    .filter(Boolean);
 }
 
 async function getMayarConfig() {
@@ -153,6 +179,7 @@ async function mayarApiFetch<T = unknown>(
       const response = await fetch(`${baseUrl}${path}`, {
         ...init,
         headers,
+        signal: init.signal ?? AbortSignal.timeout(15000),
       });
 
       const rawText = await response.text();
@@ -303,7 +330,16 @@ const ValidateVoucherSchema = z.object({
 export const validateVoucherServer = createServerFn({ method: "POST" })
   .validator((data: z.infer<typeof ValidateVoucherSchema>) => ValidateVoucherSchema.parse(data))
   .handler(async ({ data }) => {
-    const dbClient = await getPublicSupabaseClient();
+    const rateKey = await getClientRateLimitKey("voucher");
+    const limit = checkRateLimit(rateKey, 20, 60_000);
+    if (!limit.allowed) {
+      return {
+        ok: false as const,
+        message: `Terlalu banyak percobaan voucher. Coba lagi dalam ${limit.retryAfterSeconds} detik.`,
+      };
+    }
+
+    const dbClient = (await getServiceSupabaseClient()) ?? (await getPublicSupabaseClient());
     if (!dbClient) {
       return { ok: false as const, message: "Layanan voucher belum tersedia." };
     }
@@ -588,7 +624,8 @@ export const createMayarCheckoutServer = createServerFn({ method: "POST" })
       };
     }
 
-    if (!isValidAppOrigin(data.origin)) {
+    const allowedOrigins = await getAllowedAppOriginsFromEnv();
+    if (!isValidAppOrigin(data.origin, allowedOrigins)) {
       return {
         ok: false as const,
         message: "Origin aplikasi tidak valid untuk redirect pembayaran.",
@@ -638,7 +675,7 @@ export const createMayarCheckoutServer = createServerFn({ method: "POST" })
       (profile?.["name"] as string | null) ||
       user.fullName ||
       "Member DietYuk";
-    const customerEmail = user.email || `member-${user.id.slice(0, 8)}@dietyuk.club`;
+    const customerEmail = user.email || `member-${user.id.slice(0, 8)}@dietyuk.com`;
     const customerMobile = sanitizeMayarMobile(
       data.customerMobile || (profile?.["whatsapp_number"] as string | null),
     );
@@ -707,7 +744,11 @@ export const createMayarCheckoutServer = createServerFn({ method: "POST" })
 
     const now = new Date();
     const expiredAtDate = new Date(now.getTime() + MAYAR_UNPAID_TIMEOUT_MS);
-    const randomSuffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+    const randomBytes = new Uint8Array(4);
+    globalThis.crypto.getRandomValues(randomBytes);
+    const randomSuffix = Array.from(randomBytes, (b) => b.toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase();
     const orderId = `ORD-${now.getTime().toString(36).toUpperCase()}-${randomSuffix}`;
     const cleanOrigin = data.origin.replace(/\/+$/, "");
     const redirectUrl = `${cleanOrigin}/bestie?payment_return=1&order_id=${encodeURIComponent(orderId)}`;
@@ -974,7 +1015,14 @@ export async function processMayarWebhookRequest(
   providedToken?: string | null,
 ): Promise<MayarWebhookResult> {
   const { apiKey, baseUrl, webhookSecret } = await getMayarConfig();
-  if (webhookSecret && providedToken !== webhookSecret) {
+  if (!webhookSecret) {
+    return {
+      ok: false,
+      statusCode: 500,
+      message: "MAYAR_WEBHOOK_SECRET is not configured on server.",
+    };
+  }
+  if (!providedToken || !constantTimeEqual(providedToken.trim(), webhookSecret)) {
     return { ok: false, statusCode: 401, message: "Unauthorized webhook token." };
   }
 

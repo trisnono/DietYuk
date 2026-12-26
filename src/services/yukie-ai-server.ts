@@ -1,14 +1,19 @@
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { checkRateLimit, getClientRateLimitKey } from "@/lib/rate-limit";
 import type { YukiePersonaId } from "@/types/dietyuk";
 
-function readEnvFallback(key: string): string | undefined {
-  if (process.env[key]) return process.env[key];
+async function readEnvFallback(key: string): Promise<string | undefined> {
+  if (typeof process !== "undefined" && process.env?.[key]) {
+    return process.env[key];
+  }
   const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
   if (metaEnv?.[key]) return metaEnv[key];
   try {
+    const [{ existsSync, readFileSync }, { resolve }] = await Promise.all([
+      import("node:fs"),
+      import("node:path"),
+    ]);
     for (const file of [".env.local", ".env"]) {
       const fullPath = resolve(process.cwd(), file);
       if (!existsSync(fullPath)) continue;
@@ -24,19 +29,24 @@ function readEnvFallback(key: string): string | undefined {
   return undefined;
 }
 
-function getAiConfig() {
-  const configuredModel = readEnvFallback("AI_MODEL") || readEnvFallback("VITE_AI_MODEL");
+async function getAiConfig() {
+  const configuredModel =
+    (await readEnvFallback("AI_MODEL")) || (await readEnvFallback("VITE_AI_MODEL"));
   return {
-    apiKey:
-      readEnvFallback("GEMINI_API_KEY") ||
-      readEnvFallback("VITE_GEMINI_API_KEY") ||
-      readEnvFallback("AI_API_KEY") ||
-      readEnvFallback("VITE_AI_API_KEY"),
+    apiKey: (await readEnvFallback("GEMINI_API_KEY")) || (await readEnvFallback("AI_API_KEY")),
     url:
-      readEnvFallback("AI_GATEWAY_URL") ||
+      (await readEnvFallback("AI_GATEWAY_URL")) ||
       "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     model: configuredModel || "gemini-3.5-flash-lite",
   };
+}
+
+function sanitizePromptField(value: string | undefined, maxLen = 80): string {
+  if (!value) return "";
+  return value
+    .replace(/[\r\n\t]+/g, " ")
+    .trim()
+    .slice(0, maxLen);
 }
 
 const PERSONA_SYSTEM_PROMPTS: Record<YukiePersonaId, string> = {
@@ -52,22 +62,22 @@ const AskYukieSchema = z.object({
   prompt: z.string().min(1).max(1000),
   persona: z.enum(["bestie_suportif", "sassy_jujur", "kalem_mindful"]),
   userContext: z.object({
-    name: z.string(),
-    goal: z.string(),
-    dietType: z.string().optional(),
-    allergies: z.array(z.string()).optional(),
-    dailyCalorieTarget: z.number().optional(),
-    weightKg: z.number().optional(),
-    targetWeightKg: z.number().optional(),
-    currentStreak: z.number(),
-    completedCount: z.number(),
-    todayCalories: z.number(),
+    name: z.string().max(80),
+    goal: z.string().max(60),
+    dietType: z.string().max(60).optional(),
+    allergies: z.array(z.string().max(40)).max(15).optional(),
+    dailyCalorieTarget: z.number().min(500).max(10000).optional(),
+    weightKg: z.number().min(20).max(400).optional(),
+    targetWeightKg: z.number().min(20).max(400).optional(),
+    currentStreak: z.number().min(0).max(10000),
+    completedCount: z.number().min(0).max(10),
+    todayCalories: z.number().min(0).max(30000),
   }),
   history: z
     .array(
       z.object({
         role: z.enum(["user", "assistant"]),
-        content: z.string(),
+        content: z.string().max(1500),
       }),
     )
     .max(8)
@@ -77,16 +87,24 @@ const AskYukieSchema = z.object({
 export const askYukieAiServer = createServerFn({ method: "POST" })
   .validator((data: z.infer<typeof AskYukieSchema>) => AskYukieSchema.parse(data))
   .handler(async ({ data }) => {
-    const { apiKey, url, model } = getAiConfig();
+    const rateKey = await getClientRateLimitKey("yukie_ai");
+    if (!checkRateLimit(rateKey, 20, 60_000).allowed) {
+      return { ok: false as const, fallback: true as const, reply: "" };
+    }
+
+    const { apiKey, url, model } = await getAiConfig();
     if (!apiKey) {
       return { ok: false as const, fallback: true as const, reply: "" };
     }
 
     const { userContext, persona, prompt, history = [] } = data;
-    const allergiesText =
-      userContext.allergies && userContext.allergies.length > 0
-        ? userContext.allergies.join(", ")
-        : "Tidak ada";
+    const safeName = sanitizePromptField(userContext.name, 80) || "Bestie";
+    const safeGoal = sanitizePromptField(userContext.goal, 60) || "hidup_sehat";
+    const safeDietType = sanitizePromptField(userContext.dietType, 60) || "umum";
+    const safeAllergies = (userContext.allergies ?? [])
+      .map((a) => sanitizePromptField(a, 40))
+      .filter(Boolean);
+    const allergiesText = safeAllergies.length > 0 ? safeAllergies.join(", ") : "Tidak ada";
 
     const nowWib = new Date().toLocaleString("id-ID", {
       timeZone: "Asia/Jakarta",
@@ -108,9 +126,9 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
       "Jika user memang bertanya seputar diet, makanan, kalori, atau olahraga, barulah manfaatkan data profil mereka di bawah ini agar saranmu personal.",
       "Format teks: JANGAN pernah menulis tanda bintang (* atau **) di jawabanmu. Tulis teks biasa yang rapi; gunakan angka (1., 2.) atau tanda titik (•) untuk daftar.",
       `Data profil pengguna (gunakan hanya bila relevan dengan pertanyaan):`,
-      `- Nama: ${userContext.name}`,
-      `- Tujuan: ${userContext.goal}`,
-      `- Pola diet: ${userContext.dietType || "umum"}`,
+      `- Nama: ${safeName}`,
+      `- Tujuan: ${safeGoal}`,
+      `- Pola diet: ${safeDietType}`,
       `- Alergi: ${allergiesText}`,
       `- Target kalori harian: ${userContext.dailyCalorieTarget || 1600} kkal`,
       `- Asupan kalori tercatat hari ini: ${userContext.todayCalories} kkal (${userContext.completedCount}/3 foto makan)`,
@@ -148,6 +166,7 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
             temperature: 0.75,
             max_tokens: 1200,
           }),
+          signal: AbortSignal.timeout(15000),
         });
 
         if (response.ok) {
@@ -179,6 +198,7 @@ export const askYukieAiServer = createServerFn({ method: "POST" })
               contents: nativeContents,
               generationConfig: { temperature: 0.75, maxOutputTokens: 1200 },
             }),
+            signal: AbortSignal.timeout(15000),
           });
 
           if (nativeRes.ok) {
@@ -214,23 +234,32 @@ const EstimateFoodSchema = z.object({
 export const estimateFoodCaloriesServer = createServerFn({ method: "POST" })
   .validator((data: z.infer<typeof EstimateFoodSchema>) => EstimateFoodSchema.parse(data))
   .handler(async ({ data }) => {
-    const { apiKey, url, model } = getAiConfig();
+    const rateKey = await getClientRateLimitKey("food_cal");
+    if (!checkRateLimit(rateKey, 15, 60_000).allowed) {
+      return { ok: false as const, fallback: true as const, calories: 0, summary: "" };
+    }
+
+    const { apiKey, url, model } = await getAiConfig();
     if (!apiKey || (!data.caption?.trim() && !data.photoDataUrl)) {
       return { ok: false as const, fallback: true as const, calories: 0, summary: "" };
     }
 
+    const safeCaption = sanitizePromptField(data.caption, 400);
     const userParts: Array<
       { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } }
     > = [
       {
         type: "text",
         text: `Estimasi total kalori makanan/minuman untuk waktu makan '${data.slot}' di Indonesia.${
-          data.caption ? ` Catatan menu: "${data.caption}".` : ""
+          safeCaption ? ` Catatan menu: "${safeCaption}".` : ""
         } Balas HANYA JSON valid format: {"calories": number, "summary": "ringkasan singkat makanan & kalorinya dalam bahasa Indonesia"}`,
       },
     ];
 
-    if (data.photoDataUrl && data.photoDataUrl.startsWith("data:image/")) {
+    if (
+      data.photoDataUrl &&
+      /^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(data.photoDataUrl)
+    ) {
       userParts.push({
         type: "image_url",
         image_url: { url: data.photoDataUrl },
@@ -257,6 +286,7 @@ export const estimateFoodCaloriesServer = createServerFn({ method: "POST" })
           temperature: 0.2,
           max_tokens: 180,
         }),
+        signal: AbortSignal.timeout(15000),
       });
 
       if (!response.ok) {

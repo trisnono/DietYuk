@@ -25,7 +25,11 @@ import { Button } from "@/components/ui/button";
 import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { cn } from "@/lib/utils";
-import { buildGoogleMapsUrl, detectUserLocationFromBrowser } from "@/services/dietyuk-db";
+import {
+  buildGoogleMapsUrl,
+  detectUserLocationFromBrowser,
+  sanitizeGoogleMapsUrl,
+} from "@/services/dietyuk-db";
 import type { CircleChatMessage, DietBarengSession } from "@/types/dietyuk";
 
 type CategoryFilter = "all" | DietBarengSession["category"];
@@ -408,8 +412,9 @@ export function CircleView({ showUpgradedBanner = false }: CircleViewProps) {
               </div>
             ) : (
               filteredSessions.map((ses) => {
+                const safeMapsUrl = sanitizeGoogleMapsUrl(ses.mapsUrl);
                 const mapsHref =
-                  ses.mapsUrl || buildGoogleMapsUrl(ses.mapsQuery ?? ses.location, db.user);
+                  safeMapsUrl || buildGoogleMapsUrl(ses.mapsQuery ?? ses.location, db.user);
                 const isFull = ses.participantCount >= ses.maxParticipants;
                 const cannotJoin = !ses.isJoined && (Boolean(ses.isClosed) || isFull);
 
@@ -448,7 +453,7 @@ export function CircleView({ showUpgradedBanner = false }: CircleViewProps) {
                           <MapPin className="w-3.5 h-3.5 text-[#8A8A8A] shrink-0" />
                           <span className="truncate text-[#1A1A1A]">{ses.location}</span>
                         </span>
-                        {(ses.category !== "virtual" || ses.mapsUrl) && (
+                        {(ses.category !== "virtual" || Boolean(safeMapsUrl)) && (
                           <a
                             href={mapsHref}
                             target="_blank"

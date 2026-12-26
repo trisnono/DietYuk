@@ -54,7 +54,7 @@ function LegalPage() {
                 Kebijakan Privasi &amp; Syarat Ketentuan
               </h1>
               <p className="text-xs text-[#8A8A8A]">
-                Privacy Policy &amp; Terms of Service — DietYuk (dietyuk.club) • Diperbarui{" "}
+                Privacy Policy &amp; Terms of Service — DietYuk (dietyuk.com) • Diperbarui{" "}
                 {LAST_UPDATED}
               </p>
             </div>
@@ -242,8 +242,8 @@ function LegalPage() {
                 </p>
                 <div className="inline-flex items-center gap-2 rounded-xl bg-[#F7F9F8] border border-[#EDEDED] px-3.5 py-2 text-xs font-medium text-[#1A1A1A]">
                   <Mail className="w-3.5 h-3.5 text-[#5A8F6E]" />
-                  <a href="mailto:support@dietyuk.club" className="hover:underline">
-                    support@dietyuk.club
+                  <a href="mailto:support@dietyuk.com" className="hover:underline">
+                    support@dietyuk.com
                   </a>
                 </div>
               </div>

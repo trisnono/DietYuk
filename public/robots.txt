@@ -22,4 +22,4 @@ Disallow: /circle
 Disallow: /bestie
 Disallow: /yukie
 
-Sitemap: https://dietyuk.club/sitemap.xml
+Sitemap: https://dietyuk.com/sitemap.xml
