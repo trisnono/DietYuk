@@ -207,9 +207,11 @@ export function AppShell({
           {!hideMobileHeader && (
             <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#EDEDED] px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
               <Link to="/" className="flex items-center gap-2.5 min-w-0">
-                <span className="w-7 h-7 rounded-lg bg-[#5A8F6E] text-white font-display font-bold text-xs grid place-items-center shrink-0">
-                  D
-                </span>
+                <img
+                  src="/icons/dietyuk-logo.png"
+                  alt="DietYuk Logo"
+                  className="w-7 h-7 rounded-lg object-cover shrink-0"
+                />
                 <div className="min-w-0">
                   <span className="font-display font-bold text-base tracking-tight text-[#1A1A1A] block leading-tight truncate">
                     {title ?? "DietYuk"}
