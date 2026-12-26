@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { CircleView } from "@/components/circle/CircleView";
 import { AppShell } from "@/components/layout/AppShell";
+import { buildPageHead } from "@/lib/seo";
 
 interface CircleSearch {
   upgraded?: string | undefined;
@@ -12,9 +13,13 @@ export const Route = createFileRoute("/circle")({
     const upgraded = typeof search["upgraded"] === "string" ? search["upgraded"] : undefined;
     return upgraded ? { upgraded } : {};
   },
-  head: () => ({
-    meta: [{ title: "Bestie+ Circle & Diet Bareng — DietYuk" }],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "Circle Diet Bareng — DietYuk",
+      description: "Komunitas dan circle suportif untuk menjaga konsistensi diet Anda.",
+      path: "/circle",
+      noIndex: true,
+    }),
   component: CircleRoutePage,
 });
 

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { BestieOfferView } from "@/components/bestie/BestieOfferView";
 import { AppShell } from "@/components/layout/AppShell";
+import { buildPageHead } from "@/lib/seo";
 
 interface BestieSearch {
   payment_return?: string | undefined;
@@ -9,6 +10,13 @@ interface BestieSearch {
 }
 
 export const Route = createFileRoute("/bestie")({
+  head: () =>
+    buildPageHead({
+      title: "Program Bestie — DietYuk",
+      description: "Ajak teman dan dapatkan dukungan ekstra di program Bestie DietYuk.",
+      path: "/bestie",
+      noIndex: true,
+    }),
   validateSearch: (search: Record<string, unknown>): BestieSearch => {
     const paymentReturn =
       typeof search["payment_return"] === "string" || typeof search["payment_return"] === "number"
@@ -20,9 +28,6 @@ export const Route = createFileRoute("/bestie")({
       ...(orderId ? { order_id: orderId } : {}),
     };
   },
-  head: () => ({
-    meta: [{ title: "DietYuk Bestie+ — VIP Circle Pass" }],
-  }),
   component: BestieRoutePage,
 });
 

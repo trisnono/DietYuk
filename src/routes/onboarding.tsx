@@ -1,17 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { AssessmentFunnel } from "@/components/assessment/AssessmentFunnel";
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/onboarding")({
-  head: () => ({
-    meta: [
-      { title: "Assessment Program Pribadi — DietYuk" },
-      {
-        name: "description",
-        content: "Isi data tubuh dan tujuan Anda untuk mendapatkan program nutrisi personal.",
-      },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "Assessment Program Pribadi — DietYuk",
+      description: "Isi data tubuh dan tujuan Anda untuk mendapatkan program nutrisi personal.",
+      path: "/onboarding",
+      noIndex: true,
+    }),
   component: OnboardingPage,
 });
 

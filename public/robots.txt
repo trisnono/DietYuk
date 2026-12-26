@@ -12,3 +12,14 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /login
+Disallow: /onboarding
+Disallow: /profile
+Disallow: /track
+Disallow: /circle
+Disallow: /bestie
+Disallow: /yukie
+
+Sitemap: https://dietyuk.club/sitemap.xml

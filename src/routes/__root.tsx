@@ -11,6 +11,7 @@ import {
 import { type ReactNode } from "react";
 
 import { DietYukProvider } from "@/context/dietyuk-context";
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
 import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
@@ -101,7 +102,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "3 jepretan sehari, diingetin Yukie AI di WhatsApp, plus circle lari & gym bareng.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:locale", content: "id_ID" },
+      { property: "og:image", content: DEFAULT_OG_IMAGE },
+      { property: "og:image:alt", content: "DietYuk — Diet Tanpa Drama" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "DietYuk — Diet Tanpa Drama" },
+      {
+        name: "twitter:description",
+        content:
+          "3 jepretan sehari, diingetin Yukie AI di WhatsApp, plus circle lari & gym bareng.",
+      },
+      { name: "twitter:image", content: DEFAULT_OG_IMAGE },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -124,10 +136,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: SITE_NAME,
+    url: SITE_URL,
+    applicationCategory: "HealthApplication",
+    operatingSystem: "Web",
+    inLanguage: "id-ID",
+    description:
+      "Program diet dan nutrisi personal berbasis assessment tubuh, 3 foto progres harian, dan pendampingan Yukie AI di WhatsApp.",
+  };
+
   return (
     <html lang="id">
       <head>
         <HeadContent />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </head>
       <body className="antialiased">
         {children}

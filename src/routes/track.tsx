@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { TrackView } from "@/components/track/TrackView";
+import { buildPageHead } from "@/lib/seo";
 import type { MissionSlot } from "@/types/dietyuk";
 
 interface TrackSearch {
@@ -12,6 +13,13 @@ interface TrackSearch {
 const VALID_SLOTS: MissionSlot[] = ["pagi", "siang", "malam"];
 
 export const Route = createFileRoute("/track")({
+  head: () =>
+    buildPageHead({
+      title: "Setor Foto Progres — DietYuk",
+      description: "Catat dan setor 3 foto progres makan harian Anda di DietYuk.",
+      path: "/track",
+      noIndex: true,
+    }),
   validateSearch: (search: Record<string, unknown>): TrackSearch => {
     const rawSlot = typeof search["slot"] === "string" ? search["slot"] : undefined;
     const slot = VALID_SLOTS.includes(rawSlot as MissionSlot)
@@ -23,9 +31,6 @@ export const Route = createFileRoute("/track")({
       ...(source ? { source } : {}),
     };
   },
-  head: () => ({
-    meta: [{ title: "Jepret 3/3 — DietYuk" }],
-  }),
   component: TrackRoutePage,
 });
 

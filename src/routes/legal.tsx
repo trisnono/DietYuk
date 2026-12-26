@@ -2,18 +2,16 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, FileText, Lock, Mail, ShieldCheck } from "lucide-react";
 
 import { AppFooter } from "@/components/layout/AppFooter";
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/legal")({
-  head: () => ({
-    meta: [
-      { title: "Kebijakan Privasi & Syarat Ketentuan — DietYuk" },
-      {
-        name: "description",
-        content:
-          "Kebijakan Privasi (Privacy Policy) dan Syarat & Ketentuan (Terms of Service) resmi aplikasi DietYuk, termasuk penggunaan data login Google OAuth.",
-      },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "Kebijakan Privasi & Syarat Ketentuan — DietYuk",
+      description:
+        "Kebijakan Privasi (Privacy Policy) dan Syarat & Ketentuan (Terms of Service) resmi aplikasi DietYuk, termasuk penggunaan data login Google OAuth.",
+      path: "/legal",
+    }),
   component: LegalPage,
 });
 

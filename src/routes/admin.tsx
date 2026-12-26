@@ -5,11 +5,16 @@ import { AdminView } from "@/components/admin/AdminView";
 import { AppShell } from "@/components/layout/AppShell";
 import { isAuthorizedAdminEmail } from "@/config/dietyuk-constants";
 import { useDietYuk } from "@/context/dietyuk-context";
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({
-    meta: [{ title: "Admin Panel — DietYuk" }],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "Admin Panel — DietYuk",
+      description: "Panel administrasi internal DietYuk.",
+      path: "/admin",
+      noIndex: true,
+    }),
   component: AdminRoutePage,
 });
 

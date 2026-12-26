@@ -4,18 +4,16 @@ import { AssessmentFunnel } from "@/components/assessment/AssessmentFunnel";
 import { DashboardView } from "@/components/dashboard/DashboardView";
 import { AppShell } from "@/components/layout/AppShell";
 import { useDietYuk } from "@/context/dietyuk-context";
+import { buildPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "DietYuk — Program Diet & Nutrisi Personal Anda" },
-      {
-        name: "description",
-        content:
-          "Program nutrisi personal berbasis assessment tubuh Anda. Tanpa drama, lebih terarah, dan terukur bersama Yukie AI.",
-      },
-    ],
-  }),
+  head: () =>
+    buildPageHead({
+      title: "DietYuk — Program Diet & Nutrisi Personal Anda",
+      description:
+        "Program nutrisi personal berbasis assessment tubuh Anda. Tanpa drama, lebih terarah, dan terukur bersama Yukie AI.",
+      path: "/",
+    }),
   component: IndexPage,
 });
 
