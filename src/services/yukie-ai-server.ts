@@ -33,7 +33,10 @@ async function getAiConfig() {
   const configuredModel =
     (await readEnvFallback("AI_MODEL")) || (await readEnvFallback("VITE_AI_MODEL"));
   return {
-    apiKey: (await readEnvFallback("GEMINI_API_KEY")) || (await readEnvFallback("AI_API_KEY")),
+    apiKey:
+      (await readEnvFallback("GEMINI_API_KEY")) ||
+      (await readEnvFallback("AI_API_KEY")) ||
+      (await readEnvFallback("VITE_GEMINI_API_KEY")),
     url:
       (await readEnvFallback("AI_GATEWAY_URL")) ||
       "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
