@@ -492,6 +492,7 @@ export function ExerciseSimulationPlayer({
                   src={`https://www.youtube-nocookie.com/embed/${meta.youtubeId}?rel=0&modestbranding=1&playsinline=1`}
                   title={`Tutorial ${exerciseName}`}
                   className="w-full h-full border-0"
+                  referrerPolicy="strict-origin-when-cross-origin"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                 />
