@@ -462,7 +462,12 @@ DROP POLICY IF EXISTS "Bestie+ members read circle messages" ON public.circle_me
 CREATE POLICY "Bestie+ members read circle messages" ON public.circle_messages
   FOR SELECT TO authenticated
   USING (
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND plan_tier = 'bestie_plus')
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = (SELECT auth.uid())
+        AND plan_tier = 'bestie_plus'
+        AND (subscription_expires_at IS NULL OR subscription_expires_at > NOW())
+    )
     OR sender_role = 'admin'
   );
 
@@ -471,7 +476,12 @@ CREATE POLICY "Bestie+ members send circle messages" ON public.circle_messages
   FOR INSERT TO authenticated
   WITH CHECK (
     (SELECT auth.uid()) = user_id AND
-    EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND plan_tier = 'bestie_plus')
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = (SELECT auth.uid())
+        AND plan_tier = 'bestie_plus'
+        AND (subscription_expires_at IS NULL OR subscription_expires_at > NOW())
+    )
   );
 
 -- =============================================================================
@@ -957,6 +967,41 @@ BEGIN
   END IF;
 
   RETURN jsonb_build_object('success', true, 'orderId', target_order_id, 'status', new_status);
+END;
+$$;
+
+-- =============================================================================
+-- AUTO-DOWNGRADE EXPIRED BESTIE+ SUBSCRIPTIONS
+-- =============================================================================
+CREATE OR REPLACE FUNCTION public.downgrade_expired_subscriptions()
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = 'public'
+AS $$
+DECLARE
+  v_count INTEGER := 0;
+BEGIN
+  WITH expired_profiles AS (
+    UPDATE public.profiles
+    SET
+      plan_tier = 'starter',
+      billing_cycle = NULL,
+      subscription_expires_at = NULL,
+      updated_at = NOW()
+    WHERE plan_tier = 'bestie_plus'
+      AND subscription_expires_at IS NOT NULL
+      AND subscription_expires_at <= NOW()
+    RETURNING id
+  )
+  UPDATE public.bestie_subscriptions bs
+  SET status = 'expired'
+  FROM expired_profiles ep
+  WHERE bs.user_id = ep.id
+    AND bs.status = 'active';
+
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
 END;
 $$;
 

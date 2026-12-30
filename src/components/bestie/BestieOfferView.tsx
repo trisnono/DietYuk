@@ -20,7 +20,11 @@ import { Button } from "@/components/ui/button";
 import { SUBSCRIPTION_PLANS } from "@/config/dietyuk-constants";
 import { useDietYuk } from "@/context/dietyuk-context";
 import { cn } from "@/lib/utils";
-import { formatIdr, shouldShowRenewalReminder } from "@/services/dietyuk-db";
+import {
+  formatIdr,
+  formatSubscriptionStatusLabel,
+  shouldShowRenewalReminder,
+} from "@/services/dietyuk-db";
 import { formatCountdownMmSs, getRemainingSeconds } from "@/services/mayar-helpers";
 import type { BillingCycle } from "@/types/dietyuk";
 
@@ -587,6 +591,11 @@ export function BestieOfferView({ paymentReturn = false, returnOrderId }: Bestie
               <ShieldCheck className="w-3.5 h-3.5 text-[#5A8F6E] shrink-0" />
               <span>Pembayaran aman dengan Mayar</span>
             </p>
+            {formatSubscriptionStatusLabel(db.user) && (
+              <p className="text-center text-[11px] font-medium text-[#5A8F6E]">
+                {formatSubscriptionStatusLabel(db.user)}
+              </p>
+            )}
           </div>
         </div>
       </section>

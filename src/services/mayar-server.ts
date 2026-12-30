@@ -1279,3 +1279,65 @@ export const syncPendingMayarOrdersAdminServer = createServerFn({ method: "POST"
       errors,
     };
   });
+
+const SyncExpiredSubscriptionSchema = z.object({
+  accessToken: z.string().min(10),
+});
+
+export const syncExpiredSubscriptionServer = createServerFn({ method: "POST" })
+  .validator((data: z.infer<typeof SyncExpiredSubscriptionSchema>) =>
+    SyncExpiredSubscriptionSchema.parse(data),
+  )
+  .handler(async ({ data }) => {
+    const auth = await getAuthenticatedSupabase(data.accessToken);
+    if (!auth) {
+      return { ok: false as const, downgraded: false };
+    }
+
+    const { user, dbClient } = auth;
+    const { data: profile } = await dbClient
+      .from("profiles")
+      .select("plan_tier, subscription_expires_at")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const expiresAt = profile?.["subscription_expires_at"] as string | null | undefined;
+    const expMs = expiresAt ? new Date(expiresAt).getTime() : NaN;
+    if (
+      profile?.["plan_tier"] === "bestie_plus" &&
+      Number.isFinite(expMs) &&
+      expMs <= Date.now()
+    ) {
+      const nowIso = new Date().toISOString();
+      await dbClient
+        .from("profiles")
+        .update({
+          plan_tier: "starter",
+          billing_cycle: null,
+          subscription_expires_at: null,
+          updated_at: nowIso,
+        })
+        .eq("id", user.id);
+
+      try {
+        await dbClient
+          .from("bestie_subscriptions")
+          .update({ status: "expired" })
+          .eq("user_id", user.id)
+          .eq("status", "active");
+      } catch {
+        // Non-fatal if bestie_subscriptions table isn't provisioned yet
+      }
+
+      return { ok: true as const, downgraded: true, planTier: "starter" as const };
+    }
+
+    return {
+      ok: true as const,
+      downgraded: false,
+      planTier:
+        profile?.["plan_tier"] === "bestie_plus"
+          ? ("bestie_plus" as const)
+          : ("starter" as const),
+    };
+  });

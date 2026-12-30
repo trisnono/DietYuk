@@ -10,12 +10,17 @@ import {
   calculateBmr,
   calculateDailyCalorieTarget,
   createPaymentOrder,
+  downgradeExpiredSubscription,
   formatIdr,
+  formatSubscriptionStatusLabel,
   getActiveDay,
   getDaysUntilExpiration,
   getDayTotalCalories,
+  getNextUnlockedWorkoutDay,
   getProgressRatioLabel,
+  isSubscriptionExpired,
   isWithinQuietHours,
+  isWorkoutDayLocked,
   recordWeightEntry,
   sanitizeGoogleMapsUrl,
   shouldShowRenewalReminder,
@@ -209,6 +214,65 @@ describe("DietYuk business rules & Supabase client", () => {
     ).toEqual({ show: true, daysLeft: 2 });
 
     expect(getDaysUntilExpiration("2026-11-30T09:00:00+07:00", now)).toBe(2);
+    expect(
+      formatSubscriptionStatusLabel(
+        {
+          planTier: "bestie_plus",
+          subscriptionExpiresAt: "2026-12-16T10:00:00+07:00",
+        },
+        now,
+      ),
+    ).toBe("Aktif hingga 16 Des 2026 (18 hari lagi)");
+  });
+
+  it("auto-downgrades expired bestie_plus subscription to starter while preserving manual VIP without expiry", () => {
+    const base = createInitialDietYukState({ onboardingCompleted: true });
+    const now = new Date("2026-12-01T10:00:00+07:00");
+
+    // Expired Bestie+ -> downgraded to starter
+    const expiredUser = {
+      ...base.user,
+      planTier: "bestie_plus" as const,
+      billingCycle: "monthly" as const,
+      subscriptionExpiresAt: "2026-11-30T10:00:00+07:00",
+    };
+    expect(isSubscriptionExpired(expiredUser, now)).toBe(true);
+    const downgraded = downgradeExpiredSubscription(expiredUser, now);
+    expect(downgraded.downgraded).toBe(true);
+    expect(downgraded.user.planTier).toBe("starter");
+    expect(downgraded.user.billingCycle).toBeNull();
+    expect(downgraded.user.subscriptionExpiresAt).toBeNull();
+
+    // Active Bestie+ -> untouched
+    const activeUser = {
+      ...base.user,
+      planTier: "bestie_plus" as const,
+      billingCycle: "quarterly" as const,
+      subscriptionExpiresAt: "2026-12-15T10:00:00+07:00",
+    };
+    expect(isSubscriptionExpired(activeUser, now)).toBe(false);
+    expect(downgradeExpiredSubscription(activeUser, now).downgraded).toBe(false);
+
+    // Manual VIP without expiry -> untouched
+    const manualVipUser = {
+      ...base.user,
+      planTier: "bestie_plus" as const,
+      subscriptionExpiresAt: null,
+    };
+    expect(isSubscriptionExpired(manualVipUser, now)).toBe(false);
+    expect(downgradeExpiredSubscription(manualVipUser, now).downgraded).toBe(false);
+  });
+
+  it("locks future workout days so users cannot skip ahead", () => {
+    expect(getNextUnlockedWorkoutDay([])).toBe(1);
+    expect(isWorkoutDayLocked(1, [])).toBe(false);
+    expect(isWorkoutDayLocked(2, [])).toBe(true);
+    expect(isWorkoutDayLocked(5, [])).toBe(true);
+
+    expect(getNextUnlockedWorkoutDay([1])).toBe(2);
+    expect(isWorkoutDayLocked(1, [1])).toBe(false);
+    expect(isWorkoutDayLocked(2, [1])).toBe(false);
+    expect(isWorkoutDayLocked(3, [1])).toBe(true);
   });
 
   it("gates Strava sync to Bestie+ members and auto-completes Siang mission + 3/3 unlock", () => {

@@ -25,8 +25,10 @@ import {
   Shield,
   ShieldCheck,
   FastForward,
+  Lock,
 } from "lucide-react";
 import { useDietYuk } from "@/context/dietyuk-context";
+import { getNextUnlockedWorkoutDay, isWorkoutDayLocked } from "@/services/dietyuk-db";
 import { TodayMealTracker } from "@/components/track/TodayMealTracker";
 import { playWorkoutAudio } from "@/lib/workout-sound";
 import { ExerciseSimulationPlayer } from "./ExerciseSimulationPlayer";
@@ -268,7 +270,15 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
 
   const REST_DURATION = 15; // 15 detik jeda istirahat antar gerakan
 
+  const nextUnlockedDay = getNextUnlockedWorkoutDay(completedWorkoutDays, WORKOUT_PLANS.length);
+
   const startWorkoutPlayer = (plan: WorkoutDayPlan) => {
+    if (isWorkoutDayLocked(plan.day, completedWorkoutDays, WORKOUT_PLANS.length)) {
+      toast.info(
+        `Selesaikan Hari ${nextUnlockedDay} terlebih dahulu sebelum lanjut ke Hari ${plan.day}.`,
+      );
+      return;
+    }
     setSelectedDayPlan(null);
     setPlayingWorkout(plan);
     setCurrentExIndex(0);
@@ -592,6 +602,11 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
           const renderPlanCard = (plan: WorkoutDayPlan) => {
             const isCompleted = completedWorkoutDays.includes(plan.day);
             const isActive = plan.day === activeTodayPlan.day;
+            const isLocked = isWorkoutDayLocked(
+              plan.day,
+              completedWorkoutDays,
+              WORKOUT_PLANS.length,
+            );
 
             return (
               <div
@@ -600,9 +615,11 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                 className={`rounded-2xl p-4 transition cursor-pointer border flex items-center justify-between gap-3 ${
                   isActive
                     ? "bg-[#F4F8F5] border-[#5A8F6E]/40 hover:border-[#5A8F6E]/60"
-                    : isCompleted
-                      ? "bg-white border-[#EDEDED] hover:border-[#5A8F6E]/30"
-                      : "bg-white border-[#EDEDED] hover:border-[#5A8F6E]/35"
+                    : isLocked
+                      ? "bg-[#FAFAFA] border-[#EDEDED] opacity-80 hover:border-neutral-300"
+                      : isCompleted
+                        ? "bg-white border-[#EDEDED] hover:border-[#5A8F6E]/30"
+                        : "bg-white border-[#EDEDED] hover:border-[#5A8F6E]/35"
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -612,13 +629,17 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
                         ? "bg-[#5A8F6E]/15 text-[#5A8F6E]"
                         : isActive
                           ? "bg-[#5A8F6E] text-white shadow-xs"
-                          : plan.isRest
-                            ? "bg-[#F7F7F7] text-[#5A8F6E]"
-                            : "bg-[#F7F7F7] text-[#666666]"
+                          : isLocked
+                            ? "bg-[#F0F0F0] text-[#9A9A9A]"
+                            : plan.isRest
+                              ? "bg-[#F7F7F7] text-[#5A8F6E]"
+                              : "bg-[#F7F7F7] text-[#666666]"
                     }`}
                   >
                     {isCompleted ? (
                       <Check className="w-5 h-5 stroke-[2.5]" />
+                    ) : isLocked ? (
+                      <Lock className="w-4 h-4" />
                     ) : plan.isRest ? (
                       <Coffee className="w-5 h-5" />
                     ) : (
@@ -654,20 +675,33 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
 
                 <div className="flex items-center gap-2 shrink-0">
                   <button
+                    type="button"
+                    disabled={isLocked}
                     onClick={(e) => {
                       e.stopPropagation();
                       startWorkoutPlayer(plan);
                     }}
                     className={`p-2 rounded-xl text-xs font-bold transition flex items-center gap-1 ${
-                      isCompleted
-                        ? "bg-[#5A8F6E]/10 text-[#5A8F6E] hover:bg-[#5A8F6E]/20"
-                        : isActive
-                          ? "bg-[#5A8F6E] text-white hover:bg-[#4B785D]"
-                          : "bg-[#F7F7F7] text-[#1A1A1A] hover:bg-[#EDEDED]"
+                      isLocked
+                        ? "bg-[#F0F0F0] text-[#9A9A9A] cursor-not-allowed"
+                        : isCompleted
+                          ? "bg-[#5A8F6E]/10 text-[#5A8F6E] hover:bg-[#5A8F6E]/20"
+                          : isActive
+                            ? "bg-[#5A8F6E] text-white hover:bg-[#4B785D]"
+                            : "bg-[#F7F7F7] text-[#1A1A1A] hover:bg-[#EDEDED]"
                     }`}
                   >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span className="hidden sm:inline">Latihan</span>
+                    {isLocked ? (
+                      <>
+                        <Lock className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Terkunci</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span className="hidden sm:inline">Latihan</span>
+                      </>
+                    )}
                   </button>
                   <ChevronRight className="w-4 h-4 text-[#8A8A8A]" />
                 </div>
@@ -853,13 +887,29 @@ export function ProgramTab({ onGoToTrack, onGoToSaya, onGoToLatihan }: ProgramTa
             </div>
 
             <div className="pt-2 space-y-2">
-              <button
-                onClick={() => startWorkoutPlayer(selectedDayPlan)}
-                className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md transition"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Mulai Workout Ini Sekarang</span>
-              </button>
+              {isWorkoutDayLocked(
+                selectedDayPlan.day,
+                completedWorkoutDays,
+                WORKOUT_PLANS.length,
+              ) ? (
+                <button
+                  type="button"
+                  disabled
+                  className="w-full py-3 rounded-2xl bg-neutral-200 text-neutral-500 text-xs font-bold flex items-center justify-center gap-2 cursor-not-allowed"
+                >
+                  <Lock className="w-4 h-4" />
+                  <span>Selesaikan Hari {nextUnlockedDay} Terlebih Dahulu</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => startWorkoutPlayer(selectedDayPlan)}
+                  className="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md transition"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>Mulai Workout Ini Sekarang</span>
+                </button>
+              )}
               <button
                 onClick={() => setSelectedDayPlan(null)}
                 className="w-full py-2.5 rounded-2xl bg-neutral-100 text-neutral-700 text-xs font-bold hover:bg-neutral-200 transition"

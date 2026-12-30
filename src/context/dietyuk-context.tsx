@@ -17,6 +17,7 @@ import {
   calculateBmr,
   calculateDailyCalorieTarget,
   createDefaultState,
+  downgradeExpiredSubscription,
   getActiveDay,
   getCompletedMissionCount,
   getProgressRatioLabel,
@@ -29,6 +30,7 @@ import {
 } from "@/services/dietyuk-db";
 import {
   createMayarCheckoutServer,
+  syncExpiredSubscriptionServer,
   validateVoucherServer,
   verifyMayarOrderServer,
 } from "@/services/mayar-server";
@@ -422,6 +424,53 @@ export function DietYukProvider({ children }: { children: ReactNode }) {
       listener.subscription.unsubscribe();
     };
   }, [loadFromSupabaseSession]);
+
+  // Otomatis turunkan paket ke Starter jika masa aktif Bestie+ berakhir saat sesi berjalan
+  useEffect(() => {
+    if (db.user.planTier !== "bestie_plus" || !db.user.subscriptionExpiresAt) {
+      return;
+    }
+    const expMs = new Date(db.user.subscriptionExpiresAt).getTime();
+    if (!Number.isFinite(expMs)) return;
+
+    const triggerDowngrade = () => {
+      setDb((prev) => {
+        const { user: nextUser, downgraded } = downgradeExpiredSubscription(prev.user);
+        if (!downgraded) return prev;
+        return { ...prev, user: nextUser };
+      });
+      if (authUser && supabase) {
+        void supabase.auth
+          .getSession()
+          .then(({ data }) => {
+            const token = data.session?.access_token;
+            if (token) {
+              return syncExpiredSubscriptionServer({ data: { accessToken: token } });
+            }
+            return undefined;
+          })
+          .catch(() => {
+            // Non-fatal
+          });
+      }
+    };
+
+    const delayMs = expMs - Date.now();
+    if (delayMs <= 0) {
+      triggerDowngrade();
+      return;
+    }
+
+    // Clamp setTimeout delay to max 24h to avoid 32-bit timer overflow
+    const clampedDelay = Math.min(delayMs, 24 * 60 * 60 * 1000);
+    const timer = window.setTimeout(() => {
+      if (Date.now() >= expMs) {
+        triggerDowngrade();
+      }
+    }, clampedDelay);
+
+    return () => window.clearTimeout(timer);
+  }, [db.user.planTier, db.user.subscriptionExpiresAt, authUser]);
 
   const updateDb = useCallback((updater: (prev: DietYukDatabase) => DietYukDatabase) => {
     setDb((prev) => updater(prev));

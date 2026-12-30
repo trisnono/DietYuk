@@ -30,6 +30,7 @@ import {
   calculateBmi,
   calculateBmr,
   calculateDailyCalorieTarget,
+  formatSubscriptionStatusLabel,
 } from "@/services/dietyuk-db";
 import type { ActivityLevel, DietType, Gender, HealthGoal, WeightLogEntry } from "@/types/dietyuk";
 
@@ -249,6 +250,11 @@ export function ProfileView() {
                 ? "Belum masuk ke akun • Masuk untuk menyimpan progres ke cloud"
                 : `${authUser?.email || "Akun Terverifikasi"}${age ? ` • ${age} tahun` : ""} • ${user.gender === "laki-laki" ? "Laki-laki" : "Perempuan"}`}
             </p>
+            {!isGuest && formatSubscriptionStatusLabel(user) && (
+              <p className="text-[11px] font-medium text-[#5A8F6E] -mt-2 mb-3">
+                {formatSubscriptionStatusLabel(user)}
+              </p>
+            )}
 
             {/* Quick Metrics Badges */}
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs">

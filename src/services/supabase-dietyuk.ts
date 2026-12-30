@@ -5,8 +5,9 @@ import {
   supabaseAnonKey,
   supabaseUrl,
 } from "@/integrations/supabase/client";
-import { sanitizeGoogleMapsUrl } from "@/services/dietyuk-db";
+import { downgradeExpiredSubscription, sanitizeGoogleMapsUrl } from "@/services/dietyuk-db";
 import { hydratePaymentOrderFromRow } from "@/services/mayar-helpers";
+import { syncExpiredSubscriptionServer } from "@/services/mayar-server";
 import { deleteAuthUserServer } from "@/services/supabase-admin-server";
 import type {
   CircleChatMessage,
@@ -436,7 +437,7 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
     return null;
   }
 
-  const user: UserProfile = {
+  const rawUser: UserProfile = {
     id: profile.id,
     name: profile.full_name || profile.name || "Bestie",
     fullName: profile.full_name || profile.name || "Bestie",
@@ -479,6 +480,22 @@ export async function fetchUserStateFromSupabase(userId: string): Promise<DietYu
       : (seed.user.dailyCalorieTarget ?? 1600),
     weightHistory: seed.user.weightHistory ?? [],
   };
+
+  const { user, downgraded: subscriptionDowngraded } = downgradeExpiredSubscription(rawUser);
+  if (subscriptionDowngraded && supabase) {
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        const token = data.session?.access_token;
+        if (token) {
+          return syncExpiredSubscriptionServer({ data: { accessToken: token } });
+        }
+        return undefined;
+      })
+      .catch(() => {
+        // Non-fatal: state client sudah otomatis diturunkan ke starter
+      });
+  }
 
   const mealRows = mealsRes.data ?? [];
   const days: DailyProgress[] = (daysRes.data ?? []).map((dp) => {

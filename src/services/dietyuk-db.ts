@@ -283,6 +283,83 @@ export function shouldShowRenewalReminder(
   return { show: true, daysLeft };
 }
 
+export function formatSubscriptionStatusLabel(
+  user: Pick<UserProfile, "planTier" | "subscriptionExpiresAt">,
+  now = new Date(),
+): string | null {
+  if (user.planTier !== "bestie_plus" || !user.subscriptionExpiresAt) {
+    return null;
+  }
+  const daysLeft = getDaysUntilExpiration(user.subscriptionExpiresAt, now);
+  if (daysLeft === null || daysLeft < 0) {
+    return null;
+  }
+  const dateLabel = new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(user.subscriptionExpiresAt));
+  return daysLeft === 0
+    ? `Aktif hingga ${dateLabel} (berakhir hari ini)`
+    : `Aktif hingga ${dateLabel} (${daysLeft} hari lagi)`;
+}
+
+export function isSubscriptionExpired(
+  user: Pick<UserProfile, "planTier" | "subscriptionExpiresAt">,
+  now = new Date(),
+): boolean {
+  if (user.planTier !== "bestie_plus" || !user.subscriptionExpiresAt) {
+    return false;
+  }
+  const expMs = new Date(user.subscriptionExpiresAt).getTime();
+  if (!Number.isFinite(expMs)) {
+    return false;
+  }
+  return expMs <= now.getTime();
+}
+
+export function downgradeExpiredSubscription(
+  user: UserProfile,
+  now = new Date(),
+): { user: UserProfile; downgraded: boolean } {
+  if (!isSubscriptionExpired(user, now)) {
+    return { user, downgraded: false };
+  }
+  return {
+    user: {
+      ...user,
+      planTier: "starter",
+      billingCycle: null,
+      subscriptionExpiresAt: null,
+    },
+    downgraded: true,
+  };
+}
+
+export function getNextUnlockedWorkoutDay(
+  completedWorkoutDays: number[],
+  totalDays = 30,
+): number {
+  for (let day = 1; day <= totalDays; day += 1) {
+    if (!completedWorkoutDays.includes(day)) {
+      return day;
+    }
+  }
+  return totalDays;
+}
+
+export function isWorkoutDayLocked(
+  day: number,
+  completedWorkoutDays: number[],
+  totalDays = 30,
+): boolean {
+  if (completedWorkoutDays.includes(day)) {
+    return false;
+  }
+  const nextUnlockedDay = getNextUnlockedWorkoutDay(completedWorkoutDays, totalDays);
+  return day > nextUnlockedDay;
+}
+
 export function createPaymentOrder(planCycle: BillingCycle, now = new Date()): PaymentOrder {
   const amountIdr = planCycle === "monthly" ? 29000 : 59000;
   const expiresAt = new Date(now.getTime() + 15 * 60 * 1000);
